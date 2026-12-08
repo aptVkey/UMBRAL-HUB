@@ -970,3 +970,7 @@ h2,h3{color:var(--brand-navy)}
 .ecom-ga .ecom-note{margin-top:0}.ecom-ga .chart-card .ecom-note{margin-top:16px}
 .ecom-h-icon{width:16px;height:16px;display:inline;vertical-align:-2px;color:var(--brand-coral);margin-right:2px}
 .ecom-step{display:block;font-size:11.5px;color:var(--brand-gray);margin-top:4px}
+.ecom-pager{padding:14px 0 0;margin-top:4px;border-top:0}
+.ecom-pager .review-pager-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ecom-page-size{height:32px;width:auto;font-size:12.5px;padding-right:28px}
+.ecom-daily{scroll-margin-top:16px}

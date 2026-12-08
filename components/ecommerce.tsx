@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Bar,BarChart,CartesianGrid,Line,LineChart,XAxis,YAxis} from 'recharts';
-import {TrendingUp,Plus,Upload,Download,LoaderCircle,Save,Trash2,Euro,ShoppingCart,Target,Repeat,Percent,MousePointerClick,Receipt,Wallet,ArrowUp,ArrowDown,Info,ChartColumnBig,FileSpreadsheet,RefreshCw,Filter,TriangleAlert} from 'lucide-react';
+import {TrendingUp,Plus,Upload,Download,LoaderCircle,Save,Trash2,Euro,ShoppingCart,Target,Repeat,Percent,MousePointerClick,Receipt,Wallet,ArrowUp,ArrowDown,Info,ChartColumnBig,FileSpreadsheet,RefreshCw,Filter,TriangleAlert,ChevronLeft,ChevronRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
@@ -60,6 +60,7 @@ function MediaBuying(){
  const [form,setForm]=useState<Form|null>(null),[formError,setFormError]=useState(''),[busy,setBusy]=useState(false),[removing,setRemoving]=useState(false);
  const [importing,setImporting]=useState<{rows:MediaDay[],errors:string[],name:string}|null>(null);
  const [ga,setGa]=useState<{days:GaDay[],state:GaState|null,canSync:boolean}>({days:[],state:null,canSync:false}),[syncing,setSyncing]=useState(false);
+ const [page,setPage]=useState(1),[pageSize,setPageSize]=useState(20),tableRef=useRef<HTMLDivElement>(null);
  const fileRef=useRef<HTMLInputElement>(null),seq=useRef(0);
  const validRange=range.from<=range.to;
  async function load(){if(!validRange)return;const n=++seq.current;setError('');
@@ -111,7 +112,10 @@ function MediaBuying(){
   {key:'roi',label:'ROI (total)',value:pct(M.roi,0),icon:Percent,tone:'coral',cur:M.roi,prev:Mp.roi,help:METRIC_HELP.roi,sub:'Sobre o investimento'},
   {key:'roiWeb',label:'ROI (website)',value:pct(M.roiWeb,0),icon:Percent,tone:'navy',cur:M.roiWeb,prev:Mp.roiWeb,help:METRIC_HELP.roiWeb,sub:'Só receita do website'},
  ];
- const tableDays=[...current].reverse();
+ const tableAll=[...current].reverse(),pages=Math.max(1,Math.ceil(tableAll.length/pageSize)),curPage=Math.min(page,pages);
+ const tableDays=tableAll.slice((curPage-1)*pageSize,curPage*pageSize);
+ useEffect(()=>{setPage(1)},[range.from,range.to,pageSize]);
+ const goTo=(p:number)=>{setPage(Math.min(Math.max(1,p),pages));tableRef.current?.scrollIntoView({block:'start',behavior:'smooth'})};
 
  return <section className="ecom-media">
   <div className="ecom-toolbar">
@@ -164,12 +168,15 @@ function MediaBuying(){
      {T.traffic>0?<ChartContainer config={trafficConfig} className="results-chart short" role="img" aria-label="Gráfico do tráfego do website"><LineChart data={series.points} margin={{left:4,right:12,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={48} allowDecimals={false} tickLine={false} axisLine={false} tickFormatter={v=>int(v)}/><ChartTooltip content={<ChartTooltipContent formatter={v=><><span className="ecom-tip-label">Tráfego</span><strong>{int(Number(v))}</strong></>}/>}/><Line dataKey="traffic" type="monotone" stroke="var(--color-traffic)" strokeWidth={2} dot={series.points.length<=31?{r:4,fill:'var(--color-traffic)',stroke:'#fff',strokeWidth:2}:false} activeDot={{r:5}}/></LineChart></ChartContainer>:<p className="ecom-note">Sem tráfego registado neste período. Sincroniza o Google Analytics (acima) ou preenche o tráfego ao registar cada dia para veres a evolução e a CVR.</p>}</div>
    </div>
 
-   <div className="chart-card"><h3>Detalhe diário</h3><p>{canEdit?'Clica num dia para corrigir os valores.':'Valores registados em cada dia.'}</p>
+   <div className="chart-card ecom-daily" ref={tableRef}><h3>Detalhe diário</h3><p>{canEdit?'Clica num dia para corrigir os valores.':'Valores registados em cada dia.'}</p>
     {!tableDays.length?<p className="ecom-note">Não há dias registados neste período.</p>:
     <div className="table-scroll"><table className="results-table ecom-table"><thead><tr><th>Data</th>{CHANNELS.map(c=><th key={c.key}>{c.label.replace(' Ads','')}</th>)}<th>Investimento</th><th>Tráfego</th><th>Vendas web</th><th>Receita web</th><th>Vendas reservas</th><th>Receita reservas</th><th>CVR</th><th>ROAS</th></tr></thead>
      <tbody>{tableDays.map(d=>{const t=totals([d]),m=metrics(t);return <tr key={d.day} className={canEdit?'clickable':''} onClick={canEdit?()=>{setForm(toForm(d));setFormError('')}:undefined} tabIndex={canEdit?0:undefined} onKeyDown={canEdit?e=>{if(e.key==='Enter'){setForm(toForm(d));setFormError('')}}:undefined} title={d.notes||undefined}>
       <td>{fullDate(d.day)}{d.notes&&<span className="ecom-has-note" aria-label="Tem notas">•</span>}</td>{CHANNELS.map(c=><td key={c.key}>{eur(d.spend[c.key as ChannelKey],2)}</td>)}<td><strong>{eur(t.spendTotal,2)}</strong></td><td>{int(d.traffic)}</td><td>{int(d.webSales)}</td><td>{eur(d.webRevenue,2)}</td><td>{int(d.directSales)}</td><td>{eur(d.directRevenue,2)}</td><td>{pct(m.cvr,2)}</td><td>{times(m.roas)}</td></tr>})}</tbody>
      <tfoot><tr><td>Total</td>{CHANNELS.map(c=><td key={c.key}>{eur(T.spend[c.key as ChannelKey],2)}</td>)}<td>{eur(T.spendTotal,2)}</td><td>{int(T.traffic)}</td><td>{int(T.webSales)}</td><td>{eur(T.webRevenue,2)}</td><td>{int(T.directSales)}</td><td>{eur(T.directRevenue,2)}</td><td>{pct(M.cvr,2)}</td><td>{times(M.roas)}</td></tr></tfoot></table></div>}
+    {tableAll.length>20&&<nav className="review-pager ecom-pager" aria-label="Paginação do detalhe diário"><span className="review-pager-info">A mostrar {(curPage-1)*pageSize+1}–{Math.min(curPage*pageSize,tableAll.length)} de {int(tableAll.length)} dias
+      <select className="native-select ecom-page-size" aria-label="Dias por página" value={pageSize} onChange={e=>setPageSize(Number(e.target.value))}>{[20,50,100].map(n=><option key={n} value={n}>{n} por página</option>)}</select></span>
+     {pages>1&&<div className="review-pager-pages"><Button variant="outline" size="sm" disabled={curPage===1} onClick={()=>goTo(curPage-1)}><ChevronLeft/> Anterior</Button>{pageList(curPage,pages).map((p,i)=>p==='…'?<span key={'gap'+i} className="review-pager-gap">…</span>:<Button key={p} size="sm" variant={p===curPage?'default':'outline'} className={p===curPage?'primary-btn':''} aria-current={p===curPage?'page':undefined} aria-label={'Página '+p} onClick={()=>goTo(p)}>{p}</Button>)}<Button variant="outline" size="sm" disabled={curPage===pages} onClick={()=>goTo(curPage+1)}>Seguinte <ChevronRight/></Button></div>}</nav>}
    </div>
   </>}
 
@@ -227,6 +234,7 @@ function StackTooltip({active,payload,label,config}:{active?:boolean,payload?:{d
  </div>;
 }
 
+const pageList=(current:number,pages:number)=>{const set=new Set([1,pages,current-1,current,current+1].filter(p=>p>=1&&p<=pages));const out:(number|'…')[]=[];let last=0;for(const p of [...set].sort((a,b)=>a-b)){if(p-last>1)out.push('…');out.push(p);last=p}return out};
 const when=(iso:string)=>new Date(iso).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 /** Funil de compra e tráfego por canal, a partir do Google Analytics 4. */
 function GaSection({days,state,canSync,syncing,onSync,webSales,webRevenue}:{days:GaDay[],state:GaState|null,canSync:boolean,syncing:boolean,onSync:()=>void,webSales:number,webRevenue:number}){
