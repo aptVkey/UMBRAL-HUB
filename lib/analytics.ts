@@ -26,7 +26,7 @@ const CHANNEL_LABELS:Record<string,string>={
  "Organic Search":"Pesquisa orgânica","Paid Search":"Pesquisa paga","Direct":"Direto","Organic Social":"Social orgânico","Paid Social":"Social pago",
  "Referral":"Referências","Email":"Email","Unassigned":"Não atribuído","Display":"Display","Paid Video":"Vídeo pago","Organic Video":"Vídeo orgânico",
  "Paid Shopping":"Shopping pago","Organic Shopping":"Shopping orgânico","Cross-network":"Várias redes (PMax)","Affiliates":"Afiliados","Paid Other":"Outros pagos",
- "Audio":"Áudio","SMS":"SMS","Mobile Push Notifications":"Notificações push","(other)":"Outros",
+ "Audio":"Áudio","AI Assistant":"Assistentes de IA","SMS":"SMS","Mobile Push Notifications":"Notificações push","(other)":"Outros",
 };
 export const channelLabel=(k:string)=>CHANNEL_LABELS[k]||k;
 /** Canais ordenados do maior para o menor; acima de `max` juntam-se em "Outros". */
