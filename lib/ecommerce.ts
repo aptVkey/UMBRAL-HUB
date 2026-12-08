@@ -46,6 +46,7 @@ const ratio=(a:number,b:number)=>b>0?a/b:null;
 export function metrics(t:Totals){
  return {
   cac:ratio(t.spendTotal,t.sales),roas:ratio(t.revenue,t.spendTotal),roi:ratio(t.revenue-t.spendTotal,t.spendTotal),
+  roasWeb:ratio(t.webRevenue,t.spendTotal),roiWeb:ratio(t.webRevenue-t.spendTotal,t.spendTotal),
   cvr:ratio(t.webSales,t.traffic),aov:ratio(t.revenue,t.sales),aovWeb:ratio(t.webRevenue,t.webSales),aovDirect:ratio(t.directRevenue,t.directSales),
   webShareSales:ratio(t.webSales,t.sales),webShareRevenue:ratio(t.webRevenue,t.revenue),
  };
@@ -55,6 +56,8 @@ export const METRIC_HELP:Record<string,string>={
  cac:"Custo de aquisição: investimento em anúncios ÷ número total de vendas (website + reservas).",
  roas:"Retorno do investimento em anúncios: receita total ÷ investimento.",
  roi:"Retorno sobre o investimento: (receita total − investimento) ÷ investimento. Não desconta outros custos.",
+ roasWeb:"ROAS só com as vendas do website: receita do website ÷ investimento. Exclui o departamento de reservas.",
+ roiWeb:"ROI só com as vendas do website: (receita do website − investimento) ÷ investimento. Exclui o departamento de reservas.",
  cvr:"Taxa de conversão do website: vendas no website ÷ tráfego.",
  aov:"Valor médio por venda: receita total ÷ número total de vendas.",
 };
