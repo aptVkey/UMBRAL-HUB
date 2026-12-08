@@ -240,7 +240,7 @@ const when=(iso:string)=>new Date(iso).toLocaleString('pt-PT',{day:'2-digit',mon
 function GaSection({days,state,canSync,syncing,onSync,webSales}:{days:GaDay[],state:GaState|null,canSync:boolean,syncing:boolean,onSync:()=>void,webSales:number}){
  const F=sumDays(days),top=F.sessions;
  // Passos 1–4 do GA4; o passo final são as vendas do website do hub (o GA4 perde compras por causa dos cookies / Consent Mode).
- const steps=[...GA_STEPS.filter(s=>s.key!=='step3').map(s=>({key:s.key,label:s.label,hint:s.hint,value:F[s.key]})),{key:'sales',label:'Compraram',hint:'Vendas do website registadas no hub',value:webSales}];
+ const steps=[...GA_STEPS.filter(s=>s.key!=='step3').map(s=>({key:s.key,label:s.label,hint:s.hint,value:F[s.key]})),{key:'sales',label:'Purchase',hint:'Vendas do website registadas no hub (byumbral.com/bookingstep3/)',value:webSales}];
  const coverage=webSales?F.step3/webSales:null;
  const ready=!!state?.connected&&state.authorized;
  const status=!state?'Não foi possível ler o estado do Google Analytics.'
@@ -252,14 +252,14 @@ function GaSection({days,state,canSync,syncing,onSync,webSales}:{days:GaDay[],st
   <div className="ecom-ga-head"><div><h3>Funil de reserva do website <span className="ecom-ga-badge">Google Analytics + hub</span></h3><p>{status}</p>{state?.lastError&&ready&&<p className="ecom-ga-error"><TriangleAlert/>Última tentativa falhou: {state.lastError}</p>}</div>
    {canSync&&ready&&<Button variant="outline" size="sm" disabled={syncing} onClick={onSync}>{syncing?<LoaderCircle className="spin"/>:<RefreshCw/>} Sincronizar período</Button>}</div>
   {!ready?null:!days.length?<p className="ecom-note">Sem dados do Google Analytics neste período.{canSync?' Clica em “Sincronizar período” para os ir buscar.':''}</p>
-  :<div className="chart-card ecom-funnel"><h3><Filter className="ecom-h-icon"/> Sessões em cada passo da reserva</h3><p>Passos 1 a 4 medidos no Google Analytics; as compras são as vendas do website registadas no hub.</p>
+  :<div className="chart-card ecom-funnel"><h3><Filter className="ecom-h-icon"/> Sessões em cada etapa da reserva</h3><p>Total de sessões: <strong>{int(top)}</strong> · etapas 1 a 3 medidas no Google Analytics; a etapa 4 (Purchase) são as vendas do website registadas no hub.</p>
    <ol className="ecom-funnel-steps">{steps.map((st,i)=>{const v=st.value,share=top?v/top:0,prev=i>0?steps[i-1].value:0;
     return <li key={st.key} className={'ecom-funnel-step'+(st.key==='sales'?' is-sales':'')}>
-     <div className="ecom-funnel-label"><span className="ecom-funnel-n">{i+1}</span><div><strong>{st.label}</strong><small>{st.hint}</small></div></div>
+     <div className="ecom-funnel-label"><span className="ecom-funnel-n">{i+1}</span><div><strong><span className="ecom-funnel-stage">Etapa {i+1}</span>{st.label}</strong><small>{st.hint}</small></div></div>
      <div className="ecom-funnel-bar"><div className="ecom-track"><div style={{width:`${Math.min(1,share)*100}%`,background:st.key==='sales'?'#00939b':'#4a52b0'}}/></div></div>
-     <div className="ecom-funnel-value"><strong>{int(v)}</strong><em>{i===0?'100%':pct(top?share:null,share<0.1?2:1)}</em>{i>0&&<small>{st.key==='sales'?'CVR real do website':prev?`${pct(v/prev,1)} do passo anterior`:'—'}</small>}</div>
+     <div className="ecom-funnel-value"><strong>{int(v)}</strong><em>{i===0?'100%':pct(top?share:null,share<0.1?2:1)}</em>{i>0&&<small>{prev?`${pct(v/prev,1)} da etapa anterior${st.key==='sales'?' · CVR real':''}`:'—'}</small>}</div>
     </li>})}</ol>
-   <p className="ecom-note">Percentagens sobre as sessões no website. O GA4 só registou {int(F.step3)} sessões no bookingstep3 para {int(webSales)} vendas reais{coverage!==null?` (mede ${pct(Math.min(coverage,9.99),0)} das compras)`:''}: as restantes perdem-se nos cookies recusados / Consent Mode, por isso os passos 1 a 4 também estão abaixo do real.</p>
+   <p className="ecom-note">Percentagens sobre as sessões no website. O GA4 só registou {int(F.step3)} sessões no bookingstep3 para {int(webSales)} vendas reais{coverage!==null?` (mede ${pct(Math.min(coverage,9.99),0)} das compras)`:''}: as restantes perdem-se nos cookies recusados / Consent Mode, por isso as etapas 1 a 3 também estão abaixo do real.</p>
   </div>}
  </div>;
 }
