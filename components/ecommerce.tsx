@@ -94,13 +94,15 @@ function MediaBuying(){
   {key:'spend',label:'Investimento',value:eur(T.spendTotal),icon:Wallet,tone:'navy',cur:T.spendTotal,prev:Tp.spendTotal,lowerBetter:false,neutral:true,sub:`${current.length} ${current.length===1?'dia registado':'dias registados'}`},
   {key:'revenue',label:'Receita total',value:eur(T.revenue),icon:Euro,tone:'',cur:T.revenue,prev:Tp.revenue,sub:`Website ${eur(T.webRevenue)} · Reservas ${eur(T.directRevenue)}`},
   {key:'sales',label:'Vendas',value:int(T.sales),icon:ShoppingCart,tone:'coral',cur:T.sales,prev:Tp.sales,sub:`${int(T.webSales)} website · ${int(T.directSales)} reservas`},
-  {key:'cac',label:'CAC',value:eur(M.cac,2),icon:Target,tone:'navy',cur:M.cac,prev:Mp.cac,lowerBetter:true,help:METRIC_HELP.cac,sub:'Custo por venda'},
-  {key:'aov',label:'AOV',value:eur(M.aov,2),icon:Receipt,tone:'',cur:M.aov,prev:Mp.aov,help:METRIC_HELP.aov,sub:'Valor médio por venda'},
+  {key:'cvr',label:'CVR (website)',value:pct(M.cvr,2),icon:MousePointerClick,tone:'navy',cur:M.cvr,prev:Mp.cvr,help:METRIC_HELP.cvr,sub:`${int(T.webSales)} vendas · ${int(T.traffic)} visitas`},
+  {key:'cac',label:'CAC (total)',value:eur(M.cac,2),icon:Target,tone:'navy',cur:M.cac,prev:Mp.cac,lowerBetter:true,help:METRIC_HELP.cac,sub:'Custo por venda'},
+  {key:'cacWeb',label:'CAC (website)',value:eur(M.cacWeb,2),icon:Target,tone:'navy',cur:M.cacWeb,prev:Mp.cacWeb,lowerBetter:true,help:METRIC_HELP.cacWeb,sub:'Custo por venda do website'},
+  {key:'aov',label:'AOV (total)',value:eur(M.aov,2),icon:Receipt,tone:'',cur:M.aov,prev:Mp.aov,help:METRIC_HELP.aov,sub:'Valor médio por venda'},
+  {key:'aovWeb',label:'AOV (website)',value:eur(M.aovWeb,2),icon:Receipt,tone:'navy',cur:M.aovWeb,prev:Mp.aovWeb,help:METRIC_HELP.aovWeb,sub:'Valor médio por venda do website'},
   {key:'roas',label:'ROAS (total)',value:times(M.roas),icon:Repeat,tone:'',cur:M.roas,prev:Mp.roas,help:METRIC_HELP.roas,sub:'Receita por cada € investido'},
   {key:'roasWeb',label:'ROAS (website)',value:times(M.roasWeb),icon:Repeat,tone:'navy',cur:M.roasWeb,prev:Mp.roasWeb,help:METRIC_HELP.roasWeb,sub:'Só receita do website'},
   {key:'roi',label:'ROI (total)',value:pct(M.roi,0),icon:Percent,tone:'coral',cur:M.roi,prev:Mp.roi,help:METRIC_HELP.roi,sub:'Sobre o investimento'},
   {key:'roiWeb',label:'ROI (website)',value:pct(M.roiWeb,0),icon:Percent,tone:'navy',cur:M.roiWeb,prev:Mp.roiWeb,help:METRIC_HELP.roiWeb,sub:'Só receita do website'},
-  {key:'cvr',label:'CVR (website)',value:pct(M.cvr,2),icon:MousePointerClick,tone:'navy',cur:M.cvr,prev:Mp.cvr,help:METRIC_HELP.cvr,sub:`${int(T.webSales)} vendas · ${int(T.traffic)} visitas`},
  ];
  const tableDays=[...current].reverse();
 
