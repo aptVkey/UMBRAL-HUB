@@ -11,7 +11,7 @@ import {ChartContainer,ChartTooltip,ChartTooltipContent,ChartLegend,ChartLegendC
 import {Empty,EmptyHeader,EmptyTitle,EmptyDescription,EmptyMedia} from '@/components/ui/empty';
 import {Skeleton} from '@/components/ui/skeleton';
 import {toast} from 'sonner';
-import {GA_EVENTS,gaTotals,topChannels,type GaDay} from '@/lib/analytics';
+import {GA_STEPS,sumDays,type GaDay,type GaFunnel} from '@/lib/analytics';
 import {CHANNELS,SOURCES,PERIODS,CSV_COLUMNS,METRIC_HELP,mediaDaySchema,emptyDay,totals,metrics,periodRange,compareRange,COMPARES,daysBetween,addDays,parseCsv,toCsv,num,type PeriodId,type CompareId,type MediaDay,type SavedMediaDay,type ChannelKey} from '@/lib/ecommerce';
 
 const SUBTABS=[{id:'media',label:'Media Buying Results',icon:TrendingUp}] as const;
@@ -35,7 +35,7 @@ export default function Ecommerce(){
 
 type Api={error?:string,days?:SavedMediaDay[],range?:{first:string|null,last:string|null,count:number},canEdit?:boolean,day?:SavedMediaDay,imported?:number};
 type GaState={property:string,lastRunAt:string|null,lastOkAt:string|null,lastError:string,first:string|null,last:string|null,count:number,connected:boolean,authorized:boolean,authError:string};
-type GaApi={error?:string,days?:GaDay[],state?:GaState,canSync?:boolean};
+type GaApi={error?:string,days?:GaDay[],funnel?:GaFunnel|null,funnelError?:string,state?:GaState,canSync?:boolean};
 type Form={day:string,version:number,google:string,meta:string,tiktok:string,traffic:string,webSales:string,webRevenue:string,directSales:string,directRevenue:string,notes:string};
 const money=(n:number)=>n?String(n).replace('.',','):'';
 const toForm=(d:MediaDay):Form=>({day:d.day,version:d.version,google:money(d.spend.google),meta:money(d.spend.meta),tiktok:money(d.spend.tiktok),traffic:d.traffic?String(d.traffic):'',webSales:d.webSales?String(d.webSales):'',webRevenue:money(d.webRevenue),directSales:d.directSales?String(d.directSales):'',directRevenue:money(d.directRevenue),notes:d.notes});
@@ -59,7 +59,7 @@ function MediaBuying(){
  const [loading,setLoading]=useState(true),[error,setError]=useState('');
  const [form,setForm]=useState<Form|null>(null),[formError,setFormError]=useState(''),[busy,setBusy]=useState(false),[removing,setRemoving]=useState(false);
  const [importing,setImporting]=useState<{rows:MediaDay[],errors:string[],name:string}|null>(null);
- const [ga,setGa]=useState<{days:GaDay[],state:GaState|null,canSync:boolean}>({days:[],state:null,canSync:false}),[syncing,setSyncing]=useState(false);
+ const [ga,setGa]=useState<{days:GaDay[],funnel:GaFunnel|null,state:GaState|null,canSync:boolean}>({days:[],funnel:null,state:null,canSync:false}),[syncing,setSyncing]=useState(false);
  const [page,setPage]=useState(1),[pageSize,setPageSize]=useState(20),tableRef=useRef<HTMLDivElement>(null);
  const fileRef=useRef<HTMLInputElement>(null),seq=useRef(0);
  const validRange=range.from<=range.to;
@@ -69,7 +69,7 @@ function MediaBuying(){
    // O Google Analytics é complementar: se falhar, o resto da página carrega na mesma.
    const getGa=fetch(`/api/ecommerce/analytics?from=${range.from}&to=${range.to}`,{cache:'no-store'}).then(async r=>{const x=await r.json() as GaApi;return r.ok&&x.days&&x.state?x:null}).catch(()=>null);
    const [d,c,g]=await Promise.all([get(range.from,range.to),cmp?get(cmp.from,cmp.to):null,getGa]);if(n!==seq.current)return;
-   setDays(d.days!);setCmpDays(c?.days||[]);setInfo(d.range!);setCanEdit(!!d.canEdit);setGa(g?{days:g.days!,state:g.state!,canSync:!!g.canSync}:{days:[],state:null,canSync:false})}
+   setDays(d.days!);setCmpDays(c?.days||[]);setInfo(d.range!);setCanEdit(!!d.canEdit);setGa(g?{days:g.days!,funnel:g.funnel||null,state:g.state!,canSync:!!g.canSync}:{days:[],funnel:null,state:null,canSync:false})}
   catch(e){if(n===seq.current)setError(e instanceof Error&&e.message?e.message:'Não foi possível carregar os resultados.')}finally{if(n===seq.current)setLoading(false)}}
  useEffect(()=>{load()},[range.from,range.to,cmp?.from,cmp?.to]);// eslint-disable-line react-hooks/exhaustive-deps
 
@@ -94,7 +94,7 @@ function MediaBuying(){
  async function remove(){if(!form)return;setBusy(true);try{const r=await fetch(`/api/ecommerce/media?day=${form.day}&version=${form.version}`,{method:'DELETE'});const d=await r.json() as Api;if(!r.ok)throw Error(d.error);setDays(list=>list.filter(x=>x.day!==form.day));setRemoving(false);setForm(null);toast.success('Dia eliminado.');load()}catch(e){setRemoving(false);setFormError(e instanceof Error?e.message:'Não foi possível eliminar.')}finally{setBusy(false)}}
  async function pickFile(file:File){if(file.size>2_000_000){toast.error('O ficheiro é demasiado grande (máximo 2 MB).');return}const text=await file.text();setImporting({...parseCsv(text),name:file.name})}
  async function runImport(){if(!importing?.rows.length)return;setBusy(true);try{const r=await fetch('/api/ecommerce/media/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:importing.rows})});const d=await r.json() as Api;if(!r.ok)throw Error(d.error);toast.success(`${d.imported} dias importados.`);setImporting(null);load()}catch(e){toast.error(e instanceof Error?e.message:'Não foi possível importar.')}finally{setBusy(false)}}
- async function syncGa(){setSyncing(true);try{const r=await fetch('/api/ecommerce/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from:range.from,to:range.to})});const d=await r.json() as {error?:string,days?:number,sessions?:number};if(!r.ok)throw Error(d.error);toast.success(`Google Analytics sincronizado: ${int(Number(d.days)||0)} dias, ${int(d.sessions||0)} sessões.`);load()}catch(e){toast.error(e instanceof Error&&e.message?e.message:'Não foi possível sincronizar.');load()}finally{setSyncing(false)}}
+ async function syncGa(){setSyncing(true);try{const r=await fetch('/api/ecommerce/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from:range.from,to:range.to})});const d=await r.json() as {error?:string,days?:number};if(!r.ok)throw Error(d.error);toast.success(`Google Analytics sincronizado: ${int(Number(d.days)||0)} dias.`);load()}catch(e){toast.error(e instanceof Error&&e.message?e.message:'Não foi possível sincronizar.');load()}finally{setSyncing(false)}}
  function download(name:string,content:string){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+content],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
  const template=()=>download('modelo-media-buying.csv',[CSV_COLUMNS.join(';'),`${addDays(today,-1)};120,50;80;35,90;1450;6;1840,00;4;1320,00;`].join('\n'));
 
@@ -102,7 +102,7 @@ function MediaBuying(){
   {key:'spend',label:'Investimento',value:eur(T.spendTotal),icon:Wallet,tone:'navy',cur:T.spendTotal,prev:Tp.spendTotal,lowerBetter:false,neutral:true,sub:`${current.length} ${current.length===1?'dia registado':'dias registados'}`},
   {key:'revenue',label:'Receita total',value:eur(T.revenue),icon:Euro,tone:'',cur:T.revenue,prev:Tp.revenue,sub:`Website ${eur(T.webRevenue)} · Reservas ${eur(T.directRevenue)}`},
   {key:'sales',label:'Vendas',value:int(T.sales),icon:ShoppingCart,tone:'coral',cur:T.sales,prev:Tp.sales,sub:`${int(T.webSales)} website · ${int(T.directSales)} reservas`},
-  {key:'cvr',label:'CVR (website)',value:pct(M.cvr,2),icon:MousePointerClick,tone:'navy',cur:M.cvr,prev:Mp.cvr,help:METRIC_HELP.cvr,sub:`${int(T.webSales)} vendas · ${int(T.traffic)} visitas`},
+  {key:'cvr',label:'CVR (website)',value:pct(M.cvr,2),icon:MousePointerClick,tone:'navy',cur:M.cvr,prev:Mp.cvr,help:METRIC_HELP.cvr,sub:`${int(T.webSales)} vendas · ${int(T.traffic)} pessoas/dia somadas`},
   {key:'cac',label:'CAC (total)',value:eur(M.cac,2),icon:Target,tone:'navy',cur:M.cac,prev:Mp.cac,lowerBetter:true,help:METRIC_HELP.cac,sub:'Custo por venda'},
   {key:'cacWeb',label:'CAC (website)',value:eur(M.cacWeb,2),icon:Target,tone:'navy',cur:M.cacWeb,prev:Mp.cacWeb,lowerBetter:true,help:METRIC_HELP.cacWeb,sub:'Custo por venda do website'},
   {key:'aov',label:'AOV (total)',value:eur(M.aov,2),icon:Receipt,tone:'',cur:M.aov,prev:Mp.aov,help:METRIC_HELP.aov,sub:'Valor médio por venda'},
@@ -156,7 +156,7 @@ function MediaBuying(){
     </div>
    </div>
 
-   <GaSection days={ga.days.filter(d=>d.day>=range.from&&d.day<=range.to)} state={ga.state} canSync={ga.canSync} syncing={syncing} onSync={syncGa} webSales={T.webSales} webRevenue={T.webRevenue}/>
+   <GaSection days={ga.days.filter(d=>d.day>=range.from&&d.day<=range.to)} funnel={ga.funnel} state={ga.state} canSync={ga.canSync} syncing={syncing} onSync={syncGa} webSales={T.webSales}/>
 
    <div className="chart-card"><h3>Investimento {series.monthly?'mensal':'diário'} por canal</h3><p>Google, Meta e TikTok Ads, em euros.</p>
     <ChartContainer config={spendConfig} className="results-chart" role="img" aria-label="Gráfico do investimento por canal"><BarChart data={series.points} margin={{left:4,right:8,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={64} tickLine={false} axisLine={false} tickFormatter={v=>eur(v)}/><ChartTooltip cursor={{fillOpacity:.4}} content={<StackTooltip config={spendConfig}/>}/><ChartLegend content={<ChartLegendContent/>} itemSorter={null}/>{CHANNELS.map((c,i)=><Bar key={c.key} dataKey={c.key} stackId="s" fill={`var(--color-${c.key})`} maxBarSize={24} radius={i===CHANNELS.length-1?[4,4,0,0]:0} stroke="#fff" strokeWidth={1}/>)}</BarChart></ChartContainer></div>
@@ -164,7 +164,7 @@ function MediaBuying(){
    <div className="chart-grid">
     <div className="chart-card"><h3>Receita {series.monthly?'mensal':'diária'}</h3><p>Website e departamento de reservas.</p>
      <ChartContainer config={salesConfig} className="results-chart short" role="img" aria-label="Gráfico da receita por origem"><BarChart data={series.points} margin={{left:4,right:8,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={64} tickLine={false} axisLine={false} tickFormatter={v=>eur(v)}/><ChartTooltip cursor={{fillOpacity:.4}} content={<StackTooltip config={salesConfig}/>}/><ChartLegend content={<ChartLegendContent/>} itemSorter={null}/><Bar dataKey="web" stackId="r" fill="var(--color-web)" maxBarSize={24} stroke="#fff" strokeWidth={1}/><Bar dataKey="direct" stackId="r" fill="var(--color-direct)" maxBarSize={24} radius={[4,4,0,0]} stroke="#fff" strokeWidth={1}/></BarChart></ChartContainer></div>
-    <div className="chart-card"><h3>Tráfego {series.monthly?'mensal':'diário'}</h3><p>Sessões no website{ga.state?.count?' (Google Analytics)':''}.</p>
+    <div className="chart-card"><h3>Tráfego {series.monthly?'mensal':'diário'}</h3><p>Pessoas que entraram no website em cada {series.monthly?'mês (soma dos dias)':'dia'}{ga.state?.count?' · Google Analytics':''}.</p>
      {T.traffic>0?<ChartContainer config={trafficConfig} className="results-chart short" role="img" aria-label="Gráfico do tráfego do website"><LineChart data={series.points} margin={{left:4,right:12,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={48} allowDecimals={false} tickLine={false} axisLine={false} tickFormatter={v=>int(v)}/><ChartTooltip content={<ChartTooltipContent formatter={v=><><span className="ecom-tip-label">Tráfego</span><strong>{int(Number(v))}</strong></>}/>}/><Line dataKey="traffic" type="monotone" stroke="var(--color-traffic)" strokeWidth={2} dot={series.points.length<=31?{r:4,fill:'var(--color-traffic)',stroke:'#fff',strokeWidth:2}:false} activeDot={{r:5}}/></LineChart></ChartContainer>:<p className="ecom-note">Sem tráfego registado neste período. Sincroniza o Google Analytics (acima) ou preenche o tráfego ao registar cada dia para veres a evolução e a CVR.</p>}</div>
    </div>
 
@@ -236,10 +236,9 @@ function StackTooltip({active,payload,label,config}:{active?:boolean,payload?:{d
 
 const pageList=(current:number,pages:number)=>{const set=new Set([1,pages,current-1,current,current+1].filter(p=>p>=1&&p<=pages));const out:(number|'…')[]=[];let last=0;for(const p of [...set].sort((a,b)=>a-b)){if(p-last>1)out.push('…');out.push(p);last=p}return out};
 const when=(iso:string)=>new Date(iso).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-/** Funil de compra e tráfego por canal, a partir do Google Analytics 4. */
-function GaSection({days,state,canSync,syncing,onSync,webSales,webRevenue}:{days:GaDay[],state:GaState|null,canSync:boolean,syncing:boolean,onSync:()=>void,webSales:number,webRevenue:number}){
- const G=gaTotals(days),channels=topChannels(G.channels,7),maxChannel=channels[0]?.value||0;
- const steps=[{key:'sessions',label:'Sessões',value:G.sessions},...GA_EVENTS.map(e=>({key:e.key,label:e.label,value:G[e.key]}))];
+/** Funil de reserva do website (pessoas), a partir do Google Analytics 4. */
+function GaSection({days,funnel,state,canSync,syncing,onSync,webSales}:{days:GaDay[],funnel:GaFunnel|null,state:GaState|null,canSync:boolean,syncing:boolean,onSync:()=>void,webSales:number}){
+ const F=funnel||sumDays(days),top=F.users;
  const ready=!!state?.connected&&state.authorized;
  const status=!state?'Não foi possível ler o estado do Google Analytics.'
   :!state.connected?'A conta Google não está ligada. Um administrador tem de a ligar em Definições → Integrações.'
@@ -247,22 +246,17 @@ function GaSection({days,state,canSync,syncing,onSync,webSales,webRevenue}:{days
   :!state.authorized?'A conta Google está ligada, mas ainda não autorizou o Google Analytics. Um administrador tem de a desligar e voltar a ligar em Definições → Integrações.'
   :state.lastOkAt?`Propriedade ${state.property} · última sincronização ${when(state.lastOkAt)} · atualiza sozinho todos os dias`:`Propriedade ${state.property} · ainda não sincronizado`;
  return <div className="ecom-ga">
-  <div className="ecom-ga-head"><div><h3>Funil do website <span className="ecom-ga-badge">Google Analytics</span></h3><p>{status}</p>{state?.lastError&&ready&&<p className="ecom-ga-error"><TriangleAlert/>Última tentativa falhou: {state.lastError}</p>}</div>
+  <div className="ecom-ga-head"><div><h3>Funil de reserva do website <span className="ecom-ga-badge">Google Analytics</span></h3><p>{status}</p>{state?.lastError&&ready&&<p className="ecom-ga-error"><TriangleAlert/>Última tentativa falhou: {state.lastError}</p>}</div>
    {canSync&&ready&&<Button variant="outline" size="sm" disabled={syncing} onClick={onSync}>{syncing?<LoaderCircle className="spin"/>:<RefreshCw/>} Sincronizar período</Button>}</div>
   {!ready?null:!days.length?<p className="ecom-note">Sem dados do Google Analytics neste período.{canSync?' Clica em “Sincronizar período” para os ir buscar.':''}</p>
-  :<div className="ecom-grid">
-   <div className="chart-card ecom-channels"><h3><Filter className="ecom-h-icon"/> Funil de compra</h3><p>Sessões e eventos de e-commerce registados no website.</p>
-    <div className="ecom-channel-list">{steps.map((st,i)=>{const share=G.sessions?st.value/G.sessions:0,prev=i>0?steps[i-1].value:0;
-     return <div key={st.key} className="ecom-channel"><div className="ecom-channel-head"><span>{st.label}</span><strong>{int(st.value)}</strong><em>{i===0?'100%':pct(G.sessions?share:null,share<0.1?2:1)}</em></div>
-      <div className="ecom-track"><div style={{width:`${Math.min(1,share)*100}%`,background:'#4a52b0'}}/></div>
-      {i>0&&<small className="ecom-step">{prev?`${pct(st.value/prev,1)} do passo anterior`:'—'}</small>}</div>})}</div>
-    <p className="ecom-note">Percentagens sobre as sessões. Compras segundo o GA: {int(G.purchases)} ({eur(G.revenue)}); registadas no hub: {int(webSales)} ({eur(webRevenue)}). {G.views+G.carts+G.checkouts===0?'O website não está a enviar os eventos view_item, add_to_cart e begin_checkout para o GA4.':''}</p>
-   </div>
-   <div className="chart-card ecom-channels"><h3>Sessões por canal</h3><p>Origem do tráfego, pelos grupos de canais do GA4.</p>
-    <div className="ecom-channel-list">{channels.map(c=><div key={c.key} className="ecom-channel"><div className="ecom-channel-head"><span>{c.label}</span><strong>{int(c.value)}</strong><em>{pct(G.sessions?c.value/G.sessions:null,0)}</em></div>
-     <div className="ecom-track"><div style={{width:`${maxChannel?c.value/maxChannel*100:0}%`,background:'#00939b'}}/></div></div>)}</div>
-    <p className="ecom-note">{int(G.users)} utilizadores · {int(G.sessions)} sessões em {G.days} {G.days===1?'dia':'dias'}.</p>
-   </div>
+  :<div className="chart-card ecom-funnel"><h3><Filter className="ecom-h-icon"/> Pessoas em cada passo da reserva</h3><p>{funnel?'Pessoas únicas no período: quem voltou noutro dia conta uma vez.':'Soma das pessoas de cada dia (o GA4 não respondeu agora; quem voltou noutro dia pode contar mais do que uma vez).'}</p>
+   <ol className="ecom-funnel-steps">{GA_STEPS.map((st,i)=>{const v=F[st.key],share=top?v/top:0,prev=i>0?F[GA_STEPS[i-1].key]:0;
+    return <li key={st.key} className="ecom-funnel-step">
+     <div className="ecom-funnel-label"><span className="ecom-funnel-n">{i+1}</span><div><strong>{st.label}</strong><small>{st.hint}</small></div></div>
+     <div className="ecom-funnel-bar"><div className="ecom-track"><div style={{width:`${Math.min(1,share)*100}%`,background:'#4a52b0'}}/></div></div>
+     <div className="ecom-funnel-value"><strong>{int(v)}</strong><em>{i===0?'100%':pct(top?share:null,share<0.1?2:1)}</em>{i>0&&<small>{prev?`${pct(v/prev,1)} do passo anterior`:'—'}</small>}</div>
+    </li>})}</ol>
+   <p className="ecom-note">Percentagens sobre as pessoas que entraram no website. Chegaram ao bookingstep3 {int(F.step3)} pessoas; vendas do website registadas no hub: {int(webSales)}.</p>
   </div>}
  </div>;
 }

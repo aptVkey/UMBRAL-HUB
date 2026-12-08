@@ -1,10 +1,11 @@
 /**
- * Sincronização do Google Analytics 4 → tabela `analytics_days` (funil e canais) e campo "tráfego"
- * dos dias do Media Buying (sessões), para a CVR usar sempre o tráfego real do website.
+ * Google Analytics 4 → pessoas em cada passo da reserva (ver GA_STEPS).
+ * Por dia, guardado em `analytics_days`; as pessoas que entraram no website passam a ser o "tráfego"
+ * dos dias do Media Buying (para a CVR). Para um período, as pessoas únicas pedem-se ao GA4 na hora.
  */
 import {database} from "@/db/raw";
 import {gaReport,GoogleError} from "./google-server";
-import {GA_EVENTS,GA_FIRST_DAY,emptyGaDay,type GaDay} from "./analytics";
+import {GA_STEPS,GA_FIRST_DAY,emptyGaDay,emptyFunnel,type GaDay,type GaFunnel} from "./analytics";
 import {emptyDay} from "./ecommerce";
 
 export const gaProperty=()=>(process.env.GA4_PROPERTY_ID||"358698386").trim();
@@ -12,34 +13,47 @@ const SOURCE="Google Analytics";
 const isoDay=(v:string)=>`${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`;
 const n=(v:string|undefined)=>{const x=Number(v);return Number.isFinite(x)?x:0};
 
-/** Lê do GA4 os dias entre `from` e `to` (inclusive). Dias sem sessões não vêm na resposta. */
+/** Filtro do GA4 para cada passo: página começada por … ou evento. O primeiro passo (website) não tem filtro. */
+function stepFilter(s:typeof GA_STEPS[number]){
+ if("path" in s)return {filter:{fieldName:"pagePath",stringFilter:{matchType:"BEGINS_WITH",value:s.path}}};
+ if("event" in s)return {filter:{fieldName:"eventName",stringFilter:{matchType:"EXACT",value:s.event}}};
+ return undefined;
+}
+/** Um pedido por passo, para cada um contar pessoas únicas (somar páginas ou eventos contaria a mesma pessoa duas vezes). */
+async function stepReports(from:string,to:string,byDay:boolean){
+ const dateRanges=[{startDate:from<GA_FIRST_DAY?GA_FIRST_DAY:from,endDate:to}];
+ return Promise.all(GA_STEPS.map(async s=>({key:s.key,report:await gaReport(gaProperty(),{dateRanges,...(byDay?{dimensions:[{name:"date"}]}:{}),metrics:[{name:"totalUsers"}],...(stepFilter(s)?{dimensionFilter:stepFilter(s)}:{})})})));
+}
+
+/** Pessoas por dia entre `from` e `to` (inclusive). Dias sem visitas não vêm na resposta. */
 export async function fetchGaDays(from:string,to:string):Promise<GaDay[]>{
- const property=gaProperty(),dateRanges=[{startDate:from<GA_FIRST_DAY?GA_FIRST_DAY:from,endDate:to}];
- const [base,events,channels]=await Promise.all([
-  gaReport(property,{dateRanges,dimensions:[{name:"date"}],metrics:[{name:"sessions"},{name:"totalUsers"},{name:"purchaseRevenue"}]}),
-  gaReport(property,{dateRanges,dimensions:[{name:"date"},{name:"eventName"}],metrics:[{name:"eventCount"}],
-   dimensionFilter:{filter:{fieldName:"eventName",inListFilter:{values:GA_EVENTS.map(e=>e.event)}}}}),
-  gaReport(property,{dateRanges,dimensions:[{name:"date"},{name:"sessionDefaultChannelGroup"}],metrics:[{name:"sessions"}]}),
- ]);
- const days=new Map<string,GaDay>(),get=(raw:string)=>{const d=isoDay(raw);let x=days.get(d);if(!x){x=emptyGaDay(d);days.set(d,x)}return x};
- for(const r of base.rows||[]){const d=get(r.dimensionValues[0].value);d.sessions=n(r.metricValues[0].value);d.users=n(r.metricValues[1].value);d.revenue=Math.round(n(r.metricValues[2].value)*100)/100}
- for(const r of events.rows||[]){const e=GA_EVENTS.find(x=>x.event===r.dimensionValues[1].value);if(e)get(r.dimensionValues[0].value)[e.key]=n(r.metricValues[0].value)}
- for(const r of channels.rows||[]){const v=n(r.metricValues[0].value);if(v>0)get(r.dimensionValues[0].value).channels[r.dimensionValues[1].value||"(other)"]=v}
+ const days=new Map<string,GaDay>();
+ for(const {key,report} of await stepReports(from,to,true))for(const r of report.rows||[]){
+  const d=isoDay(r.dimensionValues[0].value);let x=days.get(d);if(!x){x=emptyGaDay(d);days.set(d,x)}x[key]=n(r.metricValues[0].value);
+ }
  return [...days.values()].filter(d=>d.day>=from&&d.day<=to).sort((a,b)=>a.day.localeCompare(b.day));
 }
 
+/** Pessoas únicas de um período inteiro (quem volta noutro dia conta uma vez). Guardado 10 minutos em memória. */
+const funnelCache=new Map<string,{at:number,value:GaFunnel}>();
+export async function fetchGaFunnel(from:string,to:string):Promise<GaFunnel>{
+ const key=`${from}..${to}`,hit=funnelCache.get(key);if(hit&&Date.now()-hit.at<600_000)return hit.value;
+ const f=emptyFunnel();for(const {key:k,report} of await stepReports(from,to,false))f[k]=n(report.rows?.[0]?.metricValues[0].value);
+ if(funnelCache.size>200)funnelCache.clear();funnelCache.set(key,{at:Date.now(),value:f});return f;
+}
+
 const CHUNK=400;
-/** Grava os dias do GA4 e copia as sessões para o tráfego do Media Buying (só muda os dias em que o valor é diferente). */
+/** Grava os dias do GA4 e copia as pessoas que entraram no website para o tráfego do Media Buying (só muda os dias em que o valor é diferente). */
 export async function storeGaDays(days:GaDay[]){
  const db=database(),now=new Date().toISOString();
  for(let i=0;i<days.length;i+=CHUNK){
   const part=days.slice(i,i+CHUNK);
   await db.batch(part.flatMap(d=>{const {day,...payload}=d;return [
    db.prepare("INSERT INTO analytics_days (day,payload,synced_at) VALUES (?,?,?) ON CONFLICT (day) DO UPDATE SET payload=EXCLUDED.payload,synced_at=EXCLUDED.synced_at").bind(day,JSON.stringify(payload),now),
-   ...(d.sessions>0?[db.prepare(`INSERT INTO media_buying_days (day,payload,version,updated_at,updated_by) VALUES (?1,?2,1,?3,?4)
+   ...(d.users>0?[db.prepare(`INSERT INTO media_buying_days (day,payload,version,updated_at,updated_by) VALUES (?1,?2,1,?3,?4)
      ON CONFLICT (day) DO UPDATE SET payload=jsonb_set(media_buying_days.payload::jsonb,'{traffic}',to_jsonb(?5::int))::text,version=media_buying_days.version+1,updated_at=EXCLUDED.updated_at
      WHERE coalesce((media_buying_days.payload::jsonb->>'traffic')::numeric,0)<>?5::numeric`)
-    .bind(day,JSON.stringify((({day:_d,version:_v,...rest})=>rest)({...emptyDay(day),traffic:d.sessions})),now,SOURCE,d.sessions)]:[]),
+    .bind(day,JSON.stringify((({day:_d,version:_v,...rest})=>rest)({...emptyDay(day),traffic:d.users})),now,SOURCE,d.users)]:[]),
   ]}));
  }
 }
@@ -56,7 +70,8 @@ export async function syncAnalytics(from:string,to:string){
  try{
   const days=await fetchGaDays(from,to);await storeGaDays(days);
   await setState({last_run_at:now,last_ok_at:now,last_error:"",last_range:`${from}..${to}`});
-  return {from,to,days:days.length,sessions:days.reduce((s,d)=>s+d.sessions,0)};
+  funnelCache.clear();
+  return {from,to,days:days.length,users:days.reduce((s,d)=>s+d.users,0)};
  }catch(e){
   await setState({last_run_at:now,last_error:e instanceof GoogleError?e.message:"A sincronização falhou."}).catch(()=>{});
   throw e;

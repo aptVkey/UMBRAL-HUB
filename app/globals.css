@@ -974,3 +974,10 @@ h2,h3{color:var(--brand-navy)}
 .ecom-pager .review-pager-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ecom-page-size{height:32px;width:auto;font-size:12.5px;padding-right:28px}
 .ecom-daily{scroll-margin-top:16px}
+.ecom-funnel-steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px}
+.ecom-funnel-step{display:grid;grid-template-columns:minmax(220px,1.1fr) 2fr minmax(150px,auto);align-items:center;gap:18px}
+.ecom-funnel-label{display:flex;align-items:center;gap:10px;min-width:0}.ecom-funnel-label strong{display:block;font-size:13.5px;font-weight:600;color:var(--brand-ink)}.ecom-funnel-label small{display:block;font-size:11.5px;color:var(--brand-gray)}
+.ecom-funnel-n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:600;background:var(--brand-navy-soft);color:var(--brand-navy)}
+.ecom-funnel .ecom-track{margin-top:0;height:12px}
+.ecom-funnel-value{display:grid;grid-template-columns:auto auto;justify-content:end;column-gap:10px;text-align:right}.ecom-funnel-value strong{font-size:16px;color:var(--brand-navy);font-variant-numeric:tabular-nums}.ecom-funnel-value em{font-style:normal;font-size:12.5px;color:var(--brand-gray);align-self:center;min-width:46px}.ecom-funnel-value small{grid-column:1/-1;font-size:11.5px;color:var(--brand-gray)}
+@media (max-width:760px){.ecom-funnel-step{grid-template-columns:1fr auto;gap:6px 12px}.ecom-funnel-bar{grid-column:1/-1;grid-row:2}}

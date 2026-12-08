@@ -1,38 +1,22 @@
-/** Tráfego do website vindo do Google Analytics 4 (um registo por dia), partilhado entre o servidor e a página. */
+/** Pessoas (utilizadores do GA4) em cada passo da reserva no website, partilhado entre o servidor e a página. */
 export const GA_FIRST_DAY="2020-01-01";
-/** Passos do funil de compra, pelos eventos recomendados de e-commerce do GA4. */
-export const GA_EVENTS=[
- {key:"views",event:"view_item",label:"Viram um alojamento"},
- {key:"carts",event:"add_to_cart",label:"Adicionaram ao carrinho"},
- {key:"checkouts",event:"begin_checkout",label:"Iniciaram o checkout"},
- {key:"purchases",event:"purchase",label:"Compraram"},
+/**
+ * Passos do funil de reserva do byumbral.com. Cada passo conta pessoas (utilizadores únicos), não visitas:
+ * entraram no website → bookingstep1 → bookingstep2 → preencheram o pagamento → bookingstep3.
+ */
+export const GA_STEPS=[
+ {key:"users",label:"Entraram no website",hint:"Utilizadores do website"},
+ {key:"step1",label:"Viram o alojamento",hint:"Página /bookingstep1/",path:"/bookingstep1"},
+ {key:"step2",label:"Iniciaram o checkout",hint:"Página /bookingstep2/ (clicaram em Reservar)",path:"/bookingstep2"},
+ {key:"payment",label:"Preencheram os dados de pagamento",hint:"Formulário do bookingstep2 (evento add_payment_info)",event:"add_payment_info"},
+ {key:"step3",label:"Compraram",hint:"Página /bookingstep3/ (clicaram em Pague agora)",path:"/bookingstep3"},
 ] as const;
-export type GaEventKey=typeof GA_EVENTS[number]["key"];
-export type GaDay={day:string,sessions:number,users:number,revenue:number,channels:Record<string,number>}&Record<GaEventKey,number>;
-export const emptyGaDay=(day:string):GaDay=>({day,sessions:0,users:0,views:0,carts:0,checkouts:0,purchases:0,revenue:0,channels:{}});
-
-export type GaTotals=Omit<GaDay,"day">&{days:number};
-export function gaTotals(days:GaDay[]):GaTotals{
- const t:GaTotals={...emptyGaDay(""),days:days.length};delete (t as Partial<GaDay>).day;
- for(const d of days){
-  t.sessions+=d.sessions;t.users+=d.users;t.revenue+=d.revenue;for(const e of GA_EVENTS)t[e.key]+=d[e.key];
-  for(const [k,v] of Object.entries(d.channels))t.channels[k]=(t.channels[k]||0)+v;
- }
- return t;
-}
-
-/** Nomes dos grupos de canais predefinidos do GA4 (a API devolve-os em inglês). */
-const CHANNEL_LABELS:Record<string,string>={
- "Organic Search":"Pesquisa orgânica","Paid Search":"Pesquisa paga","Direct":"Direto","Organic Social":"Social orgânico","Paid Social":"Social pago",
- "Referral":"Referências","Email":"Email","Unassigned":"Não atribuído","Display":"Display","Paid Video":"Vídeo pago","Organic Video":"Vídeo orgânico",
- "Paid Shopping":"Shopping pago","Organic Shopping":"Shopping orgânico","Cross-network":"Várias redes (PMax)","Affiliates":"Afiliados","Paid Other":"Outros pagos",
- "Audio":"Áudio","AI Assistant":"Assistentes de IA","SMS":"SMS","Mobile Push Notifications":"Notificações push","(other)":"Outros",
-};
-export const channelLabel=(k:string)=>CHANNEL_LABELS[k]||k;
-/** Canais ordenados do maior para o menor; acima de `max` juntam-se em "Outros". */
-export function topChannels(channels:Record<string,number>,max=6){
- const list=Object.entries(channels).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
- if(list.length<=max)return list.map(([k,v])=>({key:k,label:channelLabel(k),value:v}));
- const rest=list.slice(max-1).reduce((n,[,v])=>n+v,0);
- return [...list.slice(0,max-1).map(([k,v])=>({key:k,label:channelLabel(k),value:v})),{key:"__rest",label:"Outros",value:rest}];
+export type GaStepKey=typeof GA_STEPS[number]["key"];
+export type GaFunnel=Record<GaStepKey,number>;
+export type GaDay={day:string}&GaFunnel;
+export const emptyFunnel=():GaFunnel=>({users:0,step1:0,step2:0,payment:0,step3:0});
+export const emptyGaDay=(day:string):GaDay=>({day,...emptyFunnel()});
+/** Soma dos dias. Atenção: quem volta noutro dia conta outra vez — para pessoas únicas do período usa-se o GA4 diretamente. */
+export function sumDays(days:GaDay[]):GaFunnel{
+ const t=emptyFunnel();for(const d of days)for(const s of GA_STEPS)t[s.key]+=d[s.key]||0;return t;
 }
