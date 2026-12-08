@@ -7,7 +7,8 @@ import {seal,open} from "./secret-box";
 import {newId} from "./property";
 
 export const GOOGLE_ID="google";
-export const GOOGLE_SCOPES="openid email https://www.googleapis.com/auth/business.manage";
+export const GA_SCOPE="https://www.googleapis.com/auth/analytics.readonly";
+export const GOOGLE_SCOPES=`openid email https://www.googleapis.com/auth/business.manage ${GA_SCOPE}`;
 const TOKEN_URL="https://oauth2.googleapis.com/token";
 export const callbackUrl=(request:Request)=>`${new URL(request.url).origin}/api/integrations/google/callback`;
 export const googleConfigured=()=>!!(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&process.env.INTEGRATIONS_KEY);
@@ -19,12 +20,12 @@ export function authUrl(request:Request,state:string){
 }
 async function tokenRequest(body:Record<string,string>){
  const r=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:process.env.GOOGLE_CLIENT_ID!,client_secret:process.env.GOOGLE_CLIENT_SECRET!,...body})});
- const data=await r.json().catch(()=>({})) as {access_token?:string,refresh_token?:string,expires_in?:number,error?:string,error_description?:string};
+ const data=await r.json().catch(()=>({})) as {access_token?:string,refresh_token?:string,expires_in?:number,scope?:string,error?:string,error_description?:string};
  if(!r.ok||!data.access_token){
   if(data.error==="invalid_grant")throw new GoogleError("A ligação à conta Google expirou ou foi revogada. Liga a conta de novo em Definições → Integrações.",401);
   throw new GoogleError(`A Google recusou o pedido de acesso (${data.error||r.status}).`);
  }
- return data as {access_token:string,refresh_token?:string,expires_in:number};
+ return data as {access_token:string,refresh_token?:string,expires_in:number,scope?:string};
 }
 
 /** Troca o código do login pelo token e guarda o refresh token cifrado. */
@@ -48,19 +49,23 @@ export async function disconnect(){
  await database().prepare("DELETE FROM integrations WHERE id=?").bind(GOOGLE_ID).run();cached=null;
 }
 
-let cached:{token:string,until:number}|null=null;
+let cached:{token:string,until:number,scope:string}|null=null;
 async function accessToken(){
  if(cached&&cached.until>Date.now()+60_000)return cached.token;
  const row=await database().prepare("SELECT secret_enc FROM integrations WHERE id=?").bind(GOOGLE_ID).first<{secret_enc:string}>();
  if(!row?.secret_enc)throw new GoogleError("A conta Google não está ligada. Liga-a em Definições → Integrações.",409);
  const {refresh_token}=JSON.parse(await open(row.secret_enc)) as {refresh_token:string};
  const t=await tokenRequest({refresh_token,grant_type:"refresh_token"});
- cached={token:t.access_token,until:Date.now()+t.expires_in*1000};return t.access_token;
+ cached={token:t.access_token,until:Date.now()+t.expires_in*1000,scope:t.scope||""};return t.access_token;
 }
-/** O hub só lê perfis/reviews e responde a reviews. Nunca edita nem apaga conteúdo do perfil (nem apaga respostas). */
+/** Se a ligação atual autorizou a leitura do Google Analytics (as ligações antigas só têm o Business Profile). */
+export async function hasAnalyticsScope(){await accessToken();return !!cached?.scope.split(" ").includes(GA_SCOPE)}
+const GA_REPORT=/^https:\/\/analyticsdata\.googleapis\.com\/v1beta\/properties\/\d+:runReport$/;
+/** O hub só lê perfis/reviews, responde a reviews e lê relatórios do Analytics. Nunca edita nem apaga conteúdo do perfil (nem apaga respostas). */
 function onlyReadOrReply(url:string,init:RequestInit){
  const m=(init.method||"GET").toUpperCase();
  if(m==="GET")return;
+ if(m==="POST"&&GA_REPORT.test(url))return;
  if(m==="PUT"&&/^https:\/\/mybusiness\.googleapis\.com\/v4\/accounts\/[^/]+\/locations\/[^/]+\/reviews\/[^/]+\/reply$/.test(url))return;
  throw new GoogleError("Operação não permitida: o hub só lê e responde a reviews.",405);
 }
@@ -149,4 +154,25 @@ export async function publishGoogleReply(propertyId:string,reviewId:string,comme
  const link=await database().prepare("SELECT external_ref FROM property_integrations WHERE property_id=? AND provider=?").bind(propertyId,GOOGLE_ID).first<{external_ref:string}>();
  if(!link)throw new GoogleError("Este alojamento já não está ligado a um perfil Google.",409);
  await api(`https://mybusiness.googleapis.com/v4/${link.external_ref}/reviews/${encodeURIComponent(reviewId)}/reply`,{method:"PUT",body:JSON.stringify({comment})});
+}
+
+export type GaReport={dimensionHeaders?:{name:string}[],metricHeaders?:{name:string}[],rows?:{dimensionValues:{value:string}[],metricValues:{value:string}[]}[],rowCount?:number};
+/** Relatório da Google Analytics Data API (só leitura). Percorre as páginas até ter todas as linhas. */
+export async function gaReport(property:string,body:Record<string,unknown>):Promise<GaReport>{
+ if(!await hasAnalyticsScope())throw new GoogleError("A ligação Google ainda não autorizou o Google Analytics. Um administrador tem de voltar a ligar a conta em Definições → Integrações.",409);
+ const url=`https://analyticsdata.googleapis.com/v1beta/properties/${property}:runReport`,limit=100000,rows:NonNullable<GaReport["rows"]>=[];
+ for(let offset=0;;offset+=limit){
+  onlyReadOrReply(url,{method:"POST"});
+  const r=await fetch(url,{method:"POST",headers:{Authorization:`Bearer ${await accessToken()}`,"Content-Type":"application/json"},body:JSON.stringify({...body,limit,offset})});
+  const data=await r.json().catch(()=>({})) as GaReport&{error?:{message?:string}};
+  if(!r.ok){
+   const msg=data.error?.message||"";
+   if(r.status===429)throw new GoogleError("A Google limitou os pedidos ao Analytics. Tenta daqui a alguns minutos.",429);
+   if(/has not been used|is disabled|SERVICE_DISABLED/i.test(msg))throw new GoogleError("A Google Analytics Data API não está ativa no projeto Google Cloud da app. Ativa-a na consola Google Cloud e tenta de novo.",403);
+   if(r.status===403)throw new GoogleError(`A conta Google ligada não tem acesso à propriedade ${property} do Google Analytics. Dá-lhe acesso de Leitor no Analytics (Administração → Gestão do acesso à propriedade).`,403);
+   throw new GoogleError(`Erro do Google Analytics (${r.status})${msg?`: ${msg}`:""}.`);
+  }
+  rows.push(...(data.rows||[]));
+  if(!data.rows?.length||rows.length>=(data.rowCount||0))return {...data,rows};
+ }
 }

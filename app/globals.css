@@ -960,3 +960,13 @@ h2,h3{color:var(--brand-navy)}
 .ecom-tip-row{display:flex;align-items:center;gap:7px;padding:2px 0}.ecom-tip-row i{width:9px;height:9px;border-radius:2px;flex:none}
 .ecom-tip-row span{flex:1;color:var(--brand-gray)}.ecom-tip-row strong{font-variant-numeric:tabular-nums;font-weight:600}
 .ecom-tip-total{margin-top:5px;padding-top:6px;border-top:1px solid #eceef4}.ecom-tip-total span{color:var(--brand-ink);font-weight:600}.ecom-tip-total strong{color:var(--brand-navy)}
+
+.ecom-ga{display:grid;gap:16px}
+.ecom-ga-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:16px 20px;background:#fff;border:1px solid var(--border);border-radius:10px}
+.ecom-ga-head h3{font-size:15px;font-weight:600;color:var(--brand-navy);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ecom-ga-head p{font-size:12.5px;color:var(--brand-gray);margin-top:3px}
+.ecom-ga-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--brand-navy-soft);color:var(--brand-navy)}
+.ecom-ga-error{display:flex;align-items:center;gap:6px;color:#a64b43!important}.ecom-ga-error svg{width:14px;height:14px;flex:none}
+.ecom-ga .ecom-note{margin-top:0}.ecom-ga .chart-card .ecom-note{margin-top:16px}
+.ecom-h-icon{width:16px;height:16px;display:inline;vertical-align:-2px;color:var(--brand-coral);margin-right:2px}
+.ecom-step{display:block;font-size:11.5px;color:var(--brand-gray);margin-top:4px}

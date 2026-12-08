@@ -3,5 +3,8 @@
   "buildCommand": "next build",
   "installCommand": "pnpm install --frozen-lockfile",
   "regions": ["lhr1"],
-  "crons": [{ "path": "/api/notifications/retry", "schedule": "0 7 * * *" }]
+  "crons": [
+    { "path": "/api/notifications/retry", "schedule": "0 7 * * *" },
+    { "path": "/api/ecommerce/analytics/cron", "schedule": "0 5 * * *" }
+  ]
 }
