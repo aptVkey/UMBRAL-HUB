@@ -1,0 +1,188 @@
+"use client";
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Bar,BarChart,CartesianGrid,Line,LineChart,XAxis,YAxis} from 'recharts';
+import {TrendingUp,Plus,Upload,Download,LoaderCircle,Save,Trash2,Euro,ShoppingCart,Target,Repeat,Percent,MousePointerClick,Receipt,Wallet,ArrowUp,ArrowDown,Info,ChartColumnBig,FileSpreadsheet} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Textarea} from '@/components/ui/textarea';
+import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import {AlertDialog,AlertDialogContent,AlertDialogHeader,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel,AlertDialogAction} from '@/components/ui/alert-dialog';
+import {ChartContainer,ChartTooltip,ChartTooltipContent,ChartLegend,ChartLegendContent,type ChartConfig} from '@/components/ui/chart';
+import {Empty,EmptyHeader,EmptyTitle,EmptyDescription,EmptyMedia} from '@/components/ui/empty';
+import {Skeleton} from '@/components/ui/skeleton';
+import {toast} from 'sonner';
+import {CHANNELS,SOURCES,PERIODS,CSV_COLUMNS,METRIC_HELP,mediaDaySchema,emptyDay,totals,metrics,periodRange,previousRange,daysBetween,addDays,parseCsv,toCsv,num,type PeriodId,type MediaDay,type SavedMediaDay,type ChannelKey} from '@/lib/ecommerce';
+
+const SUBTABS=[{id:'media',label:'Media Buying Results',icon:TrendingUp}] as const;
+const eur=(n:number|null,d=0)=>n===null?'—':new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const int=(n:number)=>new Intl.NumberFormat('pt-PT').format(n);
+const pct=(n:number|null,d=1)=>n===null?'—':`${(n*100).toFixed(d).replace('.',',')}%`;
+const times=(n:number|null)=>n===null?'—':`${n.toFixed(2).replace('.',',')}×`;
+const localToday=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const MONTHS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const dayLabel=(d:string)=>`${Number(d.slice(8))} ${MONTHS[Number(d.slice(5,7))-1]}`;
+const fullDate=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+
+export default function Ecommerce(){
+ const [tab,setTab]=useState<typeof SUBTABS[number]['id']>('media');
+ return <div className="ecom">
+  <div className="page-heading"><div><div className="eyebrow">ECOMMERCE</div><h1>Ecommerce</h1><p>Investimento em marketing digital, tráfego e vendas do website e do departamento de reservas.</p></div></div>
+  <div className="ecom-subtabs" role="tablist" aria-label="Secções de Ecommerce">{SUBTABS.map(s=><button key={s.id} type="button" role="tab" aria-selected={tab===s.id} className={tab===s.id?'on':''} onClick={()=>setTab(s.id)}><s.icon/> {s.label}</button>)}</div>
+  {tab==='media'&&<MediaBuying/>}
+ </div>;
+}
+
+type Api={error?:string,days?:SavedMediaDay[],range?:{first:string|null,last:string|null,count:number},canEdit?:boolean,day?:SavedMediaDay,imported?:number};
+type Form={day:string,version:number,google:string,meta:string,tiktok:string,traffic:string,webSales:string,webRevenue:string,directSales:string,directRevenue:string,notes:string};
+const money=(n:number)=>n?String(n).replace('.',','):'';
+const toForm=(d:MediaDay):Form=>({day:d.day,version:d.version,google:money(d.spend.google),meta:money(d.spend.meta),tiktok:money(d.spend.tiktok),traffic:d.traffic?String(d.traffic):'',webSales:d.webSales?String(d.webSales):'',webRevenue:money(d.webRevenue),directSales:d.directSales?String(d.directSales):'',directRevenue:money(d.directRevenue),notes:d.notes});
+const fromForm=(f:Form)=>({day:f.day,version:f.version,spend:{google:num(f.google),meta:num(f.meta),tiktok:num(f.tiktok)},traffic:num(f.traffic),webSales:num(f.webSales),webRevenue:num(f.webRevenue),directSales:num(f.directSales),directRevenue:num(f.directRevenue),notes:f.notes});
+
+const spendConfig=Object.fromEntries(CHANNELS.map(c=>[c.key,{label:c.label,color:c.color}])) satisfies ChartConfig;
+const salesConfig={web:{label:SOURCES.web.label,color:SOURCES.web.color},direct:{label:SOURCES.direct.label,color:SOURCES.direct.color}} satisfies ChartConfig;
+const trafficConfig={traffic:{label:'Tráfego',color:'#4a52b0'}} satisfies ChartConfig;
+
+function MediaBuying(){
+ const today=localToday();
+ const [period,setPeriod]=useState<PeriodId>('30d'),[custom,setCustom]=useState({from:addDays(today,-29),to:today});
+ const range=period==='custom'?custom:periodRange(period,today),prev=previousRange(range);
+ const [days,setDays]=useState<SavedMediaDay[]>([]),[info,setInfo]=useState<{first:string|null,last:string|null,count:number}>({first:null,last:null,count:0}),[canEdit,setCanEdit]=useState(false);
+ const [loading,setLoading]=useState(true),[error,setError]=useState('');
+ const [form,setForm]=useState<Form|null>(null),[formError,setFormError]=useState(''),[busy,setBusy]=useState(false),[removing,setRemoving]=useState(false);
+ const [importing,setImporting]=useState<{rows:MediaDay[],errors:string[],name:string}|null>(null);
+ const fileRef=useRef<HTMLInputElement>(null),seq=useRef(0);
+ const validRange=range.from<=range.to&&daysBetween(range.from,range.to)<=750;
+ async function load(){if(!validRange)return;const n=++seq.current;setError('');
+  try{const r=await fetch(`/api/ecommerce/media?from=${prev.from}&to=${range.to}`,{cache:'no-store'});const d=await r.json() as Api;if(n!==seq.current)return;if(!r.ok||!d.days||!d.range)throw Error(d.error);setDays(d.days);setInfo(d.range);setCanEdit(!!d.canEdit)}
+  catch(e){if(n===seq.current)setError(e instanceof Error&&e.message?e.message:'Não foi possível carregar os resultados.')}finally{if(n===seq.current)setLoading(false)}}
+ useEffect(()=>{load()},[range.from,range.to]);// eslint-disable-line react-hooks/exhaustive-deps
+
+ const current=useMemo(()=>days.filter(d=>d.day>=range.from&&d.day<=range.to),[days,range.from,range.to]);
+ const previous=useMemo(()=>days.filter(d=>d.day>=prev.from&&d.day<=prev.to),[days,prev.from,prev.to]);
+ const T=totals(current),M=metrics(T),Tp=totals(previous),Mp=metrics(Tp);
+ const hasPrev=previous.length>0;
+ // Gráficos: por dia até 92 dias; acima disso, por mês. Dias (ou meses) sem registo ficam vazios, não a zero.
+ const series=useMemo(()=>{
+  const byDay=new Map(current.map(d=>[d.day,d])),monthly=daysBetween(range.from,range.to)>92,buckets=new Map<string,{label:string,google:number|null,meta:number|null,tiktok:number|null,web:number|null,direct:number|null,traffic:number|null}>();
+  for(let d=range.from;d<=range.to;d=addDays(d,1)){const key=monthly?d.slice(0,7):d,label=monthly?`${MONTHS[Number(d.slice(5,7))-1]} ${d.slice(2,4)}`:dayLabel(d);
+   const b=buckets.get(key)||{label,google:null,meta:null,tiktok:null,web:null,direct:null,traffic:null};const x=byDay.get(d);
+   if(x){const add=(a:number|null,v:number)=>(a??0)+v;b.google=add(b.google,x.spend.google);b.meta=add(b.meta,x.spend.meta);b.tiktok=add(b.tiktok,x.spend.tiktok);b.web=add(b.web,x.webRevenue);b.direct=add(b.direct,x.directRevenue);b.traffic=add(b.traffic,x.traffic)}buckets.set(key,b)}
+  return {points:[...buckets.values()],monthly};
+ },[current,range.from,range.to]);
+
+ function openNew(){const yesterday=addDays(today,-1),known=new Set(days.map(d=>d.day));const day=!known.has(yesterday)?yesterday:!known.has(today)?today:yesterday;const existing=days.find(d=>d.day===day);setForm(toForm(existing||emptyDay(day)));setFormError('')}
+ function changeDay(day:string){if(!form)return;const existing=days.find(d=>d.day===day);setForm(existing?toForm(existing):{...toForm(emptyDay(day)),google:form.google,meta:form.meta,tiktok:form.tiktok,traffic:form.traffic,webSales:form.webSales,webRevenue:form.webRevenue,directSales:form.directSales,directRevenue:form.directRevenue,notes:form.notes,day,version:0})}
+ async function save(){if(!form)return;const p=mediaDaySchema.safeParse(fromForm(form));if(!p.success){setFormError(p.error.issues[0].message);return}setBusy(true);setFormError('');
+  try{const r=await fetch('/api/ecommerce/media',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(p.data)});const d=await r.json() as Api;if(!r.ok||!d.day)throw Error(d.error);const saved=d.day;setDays(list=>[...list.filter(x=>x.day!==saved.day),saved].sort((a,b)=>a.day.localeCompare(b.day)));setForm(null);toast.success(`Valores de ${fullDate(p.data.day)} guardados.`);load()}
+  catch(e){setFormError(e instanceof Error?e.message:'Não foi possível guardar.')}finally{setBusy(false)}}
+ async function remove(){if(!form)return;setBusy(true);try{const r=await fetch(`/api/ecommerce/media?day=${form.day}&version=${form.version}`,{method:'DELETE'});const d=await r.json() as Api;if(!r.ok)throw Error(d.error);setDays(list=>list.filter(x=>x.day!==form.day));setRemoving(false);setForm(null);toast.success('Dia eliminado.');load()}catch(e){setRemoving(false);setFormError(e instanceof Error?e.message:'Não foi possível eliminar.')}finally{setBusy(false)}}
+ async function pickFile(file:File){if(file.size>2_000_000){toast.error('O ficheiro é demasiado grande (máximo 2 MB).');return}const text=await file.text();setImporting({...parseCsv(text),name:file.name})}
+ async function runImport(){if(!importing?.rows.length)return;setBusy(true);try{const r=await fetch('/api/ecommerce/media/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:importing.rows})});const d=await r.json() as Api;if(!r.ok)throw Error(d.error);toast.success(`${d.imported} dias importados.`);setImporting(null);load()}catch(e){toast.error(e instanceof Error?e.message:'Não foi possível importar.')}finally{setBusy(false)}}
+ function download(name:string,content:string){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+content],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ const template=()=>download('modelo-media-buying.csv',[CSV_COLUMNS.join(';'),`${addDays(today,-1)};120,50;80;35,90;1450;6;1840,00;4;1320,00;`].join('\n'));
+
+ const kpis=[
+  {key:'spend',label:'Investimento',value:eur(T.spendTotal),icon:Wallet,tone:'navy',cur:T.spendTotal,prev:Tp.spendTotal,lowerBetter:false,neutral:true,sub:`${current.length} ${current.length===1?'dia registado':'dias registados'}`},
+  {key:'revenue',label:'Receita total',value:eur(T.revenue),icon:Euro,tone:'',cur:T.revenue,prev:Tp.revenue,sub:`Website ${eur(T.webRevenue)} · Reservas ${eur(T.directRevenue)}`},
+  {key:'sales',label:'Vendas',value:int(T.sales),icon:ShoppingCart,tone:'coral',cur:T.sales,prev:Tp.sales,sub:`${int(T.webSales)} website · ${int(T.directSales)} reservas`},
+  {key:'cac',label:'CAC',value:eur(M.cac,2),icon:Target,tone:'navy',cur:M.cac,prev:Mp.cac,lowerBetter:true,help:METRIC_HELP.cac,sub:'Custo por venda'},
+  {key:'roas',label:'ROAS',value:times(M.roas),icon:Repeat,tone:'',cur:M.roas,prev:Mp.roas,help:METRIC_HELP.roas,sub:'Receita por cada € investido'},
+  {key:'roi',label:'ROI',value:pct(M.roi,0),icon:Percent,tone:'coral',cur:M.roi,prev:Mp.roi,help:METRIC_HELP.roi,sub:'Sobre o investimento'},
+  {key:'cvr',label:'CVR (website)',value:pct(M.cvr,2),icon:MousePointerClick,tone:'navy',cur:M.cvr,prev:Mp.cvr,help:METRIC_HELP.cvr,sub:`${int(T.webSales)} vendas · ${int(T.traffic)} visitas`},
+  {key:'aov',label:'AOV',value:eur(M.aov,2),icon:Receipt,tone:'',cur:M.aov,prev:Mp.aov,help:METRIC_HELP.aov,sub:'Valor médio por venda'},
+ ];
+ const tableDays=[...current].reverse();
+
+ return <section className="ecom-media">
+  <div className="ecom-toolbar">
+   <div className="period-toggle" role="group" aria-label="Período">{PERIODS.map(p=><Button key={p.id} size="sm" variant={period===p.id?'default':'outline'} aria-pressed={period===p.id} onClick={()=>{if(p.id==='custom')setCustom(range);setPeriod(p.id)}}>{p.label}</Button>)}</div>
+   <div className="ecom-actions">
+    <Button variant="outline" size="sm" disabled={!current.length} onClick={()=>download(`media-buying_${range.from}_${range.to}.csv`,toCsv(current))}><Download/> Exportar CSV</Button>
+    {canEdit&&<><Button variant="outline" size="sm" onClick={()=>fileRef.current?.click()}><Upload/> Importar CSV</Button><input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)pickFile(f)}}/>
+     <Button className="primary-btn" size="sm" onClick={openNew}><Plus/> Registar dia</Button></>}
+   </div>
+  </div>
+  {period==='custom'&&<div className="ecom-custom"><label>De<Input type="date" value={custom.from} max={custom.to} onChange={e=>e.target.value&&setCustom(c=>({...c,from:e.target.value}))}/></label><label>Até<Input type="date" value={custom.to} min={custom.from} onChange={e=>e.target.value&&setCustom(c=>({...c,to:e.target.value}))}/></label>{!validRange&&<span className="field-error">Escolhe um período até 2 anos, com a data inicial antes da final.</span>}</div>}
+  <p className="ecom-range">{fullDate(range.from)} – {fullDate(range.to)} · {daysBetween(range.from,range.to)} dias{hasPrev?` · comparado com ${dayLabel(prev.from)} – ${dayLabel(prev.to)}`:''}</p>
+
+  {loading?<div className="ecom-loading"><Skeleton className="h-[120px] w-full"/><Skeleton className="h-[300px] w-full"/></div>
+  :error?<div className="error-banner">{error}<Button variant="outline" size="sm" onClick={load}>Tentar novamente</Button></div>
+  :!info.count?<div className="panel"><Empty className="small-empty"><EmptyHeader><EmptyMedia variant="icon"><ChartColumnBig/></EmptyMedia><EmptyTitle>Ainda não há resultados registados</EmptyTitle><EmptyDescription>{canEdit?'Regista o investimento, o tráfego e as vendas de cada dia, ou importa o histórico a partir de uma folha de cálculo (CSV).':'Quando a equipa registar os resultados diários, os indicadores aparecem aqui.'}</EmptyDescription></EmptyHeader>{canEdit&&<div className="ecom-empty-actions"><Button className="primary-btn" onClick={openNew}><Plus/> Registar dia</Button><Button variant="outline" onClick={template}><FileSpreadsheet/> Descarregar modelo CSV</Button></div>}</Empty></div>
+  :<>
+   <div className="ecom-kpis">{kpis.map(k=>{const d=k.cur!==null&&k.prev!==null&&hasPrev&&k.prev!==0?(k.cur-k.prev)/Math.abs(k.prev):null;const good=d===null||k.neutral?null:(k.lowerBetter?d<0:d>0);
+    return <div className="ecom-kpi" key={k.key}><div className="ecom-kpi-top"><span className={'kpi-icon '+k.tone}><k.icon/></span><span className="ecom-kpi-label">{k.label}{k.help&&<span className="ecom-help" title={k.help} aria-label={k.help}><Info/></span>}</span></div>
+     <strong>{k.value}</strong>
+     <div className="ecom-kpi-foot">{d!==null&&Math.abs(d)>=0.005?<span className={'ecom-delta '+(good===null?'':good?'up':'down')}>{d>0?<ArrowUp/>:<ArrowDown/>}{pct(Math.abs(d),0)}<em>vs. anterior</em></span>:hasPrev&&d!==null?<span className="ecom-delta">Sem alteração</span>:null}<small>{k.sub}</small></div>
+    </div>})}</div>
+
+   <div className="ecom-grid">
+    <div className="chart-card ecom-split"><h3>Website vs Reservas</h3><p>Divisão das vendas entre o website e o departamento de reservas.</p>
+     <SplitBar label="Nº de vendas" web={T.webSales} direct={T.directSales} fmt={int}/>
+     <SplitBar label="Receita" web={T.webRevenue} direct={T.directRevenue} fmt={v=>eur(v)}/>
+     <div className="ecom-legend"><span><i style={{background:SOURCES.web.color}}/>{SOURCES.web.label}</span><span><i style={{background:SOURCES.direct.color}}/>{SOURCES.direct.label}</span></div>
+     <dl className="ecom-aov"><div><dt>AOV website</dt><dd>{eur(M.aovWeb,2)}</dd></div><div><dt>AOV reservas</dt><dd>{eur(M.aovDirect,2)}</dd></div></dl>
+    </div>
+    <div className="chart-card ecom-channels"><h3>Investimento por canal</h3><p>Peso de cada canal no investimento do período.</p>
+     <div className="ecom-channel-list">{CHANNELS.map(c=>{const v=T.spend[c.key as ChannelKey],share=T.spendTotal?v/T.spendTotal:0;return <div key={c.key} className="ecom-channel"><div className="ecom-channel-head"><span><i style={{background:c.color}}/>{c.label}</span><strong>{eur(v)}</strong><em>{pct(T.spendTotal?share:null,0)}</em></div><div className="ecom-track"><div style={{width:`${share*100}%`,background:c.color}}/></div></div>})}</div>
+     <p className="ecom-note">As vendas não são atribuídas a cada canal: o ROAS e o CAC usam o investimento total.</p>
+    </div>
+   </div>
+
+   <div className="chart-card"><h3>Investimento {series.monthly?'mensal':'diário'} por canal</h3><p>Google, Meta e TikTok Ads, em euros.</p>
+    <ChartContainer config={spendConfig} className="results-chart" role="img" aria-label="Gráfico do investimento por canal"><BarChart data={series.points} margin={{left:4,right:8,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={64} tickLine={false} axisLine={false} tickFormatter={v=>eur(v)}/><ChartTooltip cursor={{fillOpacity:.4}} content={<ChartTooltipContent formatter={(v,n)=><><span className="ecom-tip-label">{spendConfig[n as ChannelKey]?.label}</span><strong>{eur(Number(v),2)}</strong></>}/>}/><ChartLegend content={<ChartLegendContent/>} itemSorter={null}/>{CHANNELS.map((c,i)=><Bar key={c.key} dataKey={c.key} stackId="s" fill={`var(--color-${c.key})`} maxBarSize={24} radius={i===CHANNELS.length-1?[4,4,0,0]:0} stroke="#fff" strokeWidth={1}/>)}</BarChart></ChartContainer></div>
+
+   <div className="chart-grid">
+    <div className="chart-card"><h3>Receita {series.monthly?'mensal':'diária'}</h3><p>Website e departamento de reservas.</p>
+     <ChartContainer config={salesConfig} className="results-chart short" role="img" aria-label="Gráfico da receita por origem"><BarChart data={series.points} margin={{left:4,right:8,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={64} tickLine={false} axisLine={false} tickFormatter={v=>eur(v)}/><ChartTooltip cursor={{fillOpacity:.4}} content={<ChartTooltipContent formatter={(v,n)=><><span className="ecom-tip-label">{salesConfig[n as 'web'|'direct']?.label}</span><strong>{eur(Number(v),2)}</strong></>}/>}/><ChartLegend content={<ChartLegendContent/>} itemSorter={null}/><Bar dataKey="web" stackId="r" fill="var(--color-web)" maxBarSize={24} stroke="#fff" strokeWidth={1}/><Bar dataKey="direct" stackId="r" fill="var(--color-direct)" maxBarSize={24} radius={[4,4,0,0]} stroke="#fff" strokeWidth={1}/></BarChart></ChartContainer></div>
+    <div className="chart-card"><h3>Tráfego {series.monthly?'mensal':'diário'}</h3><p>Visitas ao website.</p>
+     <ChartContainer config={trafficConfig} className="results-chart short" role="img" aria-label="Gráfico do tráfego do website"><LineChart data={series.points} margin={{left:4,right:12,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={48} allowDecimals={false} tickLine={false} axisLine={false} tickFormatter={v=>int(v)}/><ChartTooltip content={<ChartTooltipContent formatter={v=><><span className="ecom-tip-label">Tráfego</span><strong>{int(Number(v))}</strong></>}/>}/><Line dataKey="traffic" type="monotone" stroke="var(--color-traffic)" strokeWidth={2} dot={series.points.length<=31?{r:4,fill:'var(--color-traffic)',stroke:'#fff',strokeWidth:2}:false} activeDot={{r:5}}/></LineChart></ChartContainer></div>
+   </div>
+
+   <div className="chart-card"><h3>Detalhe diário</h3><p>{canEdit?'Clica num dia para corrigir os valores.':'Valores registados em cada dia.'}</p>
+    {!tableDays.length?<p className="ecom-note">Não há dias registados neste período.</p>:
+    <div className="table-scroll"><table className="results-table ecom-table"><thead><tr><th>Data</th>{CHANNELS.map(c=><th key={c.key}>{c.label.replace(' Ads','')}</th>)}<th>Investimento</th><th>Tráfego</th><th>Vendas web</th><th>Receita web</th><th>Vendas reservas</th><th>Receita reservas</th><th>CVR</th><th>ROAS</th></tr></thead>
+     <tbody>{tableDays.map(d=>{const t=totals([d]),m=metrics(t);return <tr key={d.day} className={canEdit?'clickable':''} onClick={canEdit?()=>{setForm(toForm(d));setFormError('')}:undefined} tabIndex={canEdit?0:undefined} onKeyDown={canEdit?e=>{if(e.key==='Enter'){setForm(toForm(d));setFormError('')}}:undefined} title={d.notes||undefined}>
+      <td>{fullDate(d.day)}{d.notes&&<span className="ecom-has-note" aria-label="Tem notas">•</span>}</td>{CHANNELS.map(c=><td key={c.key}>{eur(d.spend[c.key as ChannelKey],2)}</td>)}<td><strong>{eur(t.spendTotal,2)}</strong></td><td>{int(d.traffic)}</td><td>{int(d.webSales)}</td><td>{eur(d.webRevenue,2)}</td><td>{int(d.directSales)}</td><td>{eur(d.directRevenue,2)}</td><td>{pct(m.cvr,2)}</td><td>{times(m.roas)}</td></tr>})}</tbody>
+     <tfoot><tr><td>Total</td>{CHANNELS.map(c=><td key={c.key}>{eur(T.spend[c.key as ChannelKey],2)}</td>)}<td>{eur(T.spendTotal,2)}</td><td>{int(T.traffic)}</td><td>{int(T.webSales)}</td><td>{eur(T.webRevenue,2)}</td><td>{int(T.directSales)}</td><td>{eur(T.directRevenue,2)}</td><td>{pct(M.cvr,2)}</td><td>{times(M.roas)}</td></tr></tfoot></table></div>}
+   </div>
+  </>}
+
+  <Dialog open={!!form} onOpenChange={v=>{if(!v&&!busy)setForm(null)}}><DialogContent className="ecom-dialog" aria-describedby="ecom-form-desc">{form&&(()=>{const preview=fromForm(form),t=totals([preview]),m=metrics(t);return <>
+   <DialogHeader><DialogTitle>{form.version?'Editar dia':'Registar dia'}</DialogTitle><DialogDescription id="ecom-form-desc">Valores do dia em euros. Usa vírgula ou ponto para os cêntimos.</DialogDescription></DialogHeader>
+   <fieldset disabled={busy} className="ecom-form">
+    <label className="ecom-field">Data<Input type="date" value={form.day} max={today} disabled={form.version>0} onChange={e=>e.target.value&&changeDay(e.target.value)}/>{form.version>0&&<small>Para mudar a data, elimina este dia e regista outro.</small>}</label>
+    <div className="ecom-form-block"><h4>Investimento em anúncios</h4><div className="ecom-form-grid">{CHANNELS.map(c=><label key={c.key} className="ecom-field"><span><i style={{background:c.color}}/>{c.label}</span><Input inputMode="decimal" value={form[c.key as ChannelKey]} placeholder="0,00 €" onChange={e=>setForm({...form,[c.key]:e.target.value})}/></label>)}</div></div>
+    <div className="ecom-form-block"><h4>Website</h4><div className="ecom-form-grid">
+     <label className="ecom-field">Tráfego (visitas)<Input inputMode="numeric" value={form.traffic} placeholder="0" onChange={e=>setForm({...form,traffic:e.target.value})}/></label>
+     <label className="ecom-field">Vendas<Input inputMode="numeric" value={form.webSales} placeholder="0" onChange={e=>setForm({...form,webSales:e.target.value})}/></label>
+     <label className="ecom-field">Receita<Input inputMode="decimal" value={form.webRevenue} placeholder="0,00 €" onChange={e=>setForm({...form,webRevenue:e.target.value})}/></label>
+    </div></div>
+    <div className="ecom-form-block"><h4>Departamento de reservas</h4><div className="ecom-form-grid two">
+     <label className="ecom-field">Vendas<Input inputMode="numeric" value={form.directSales} placeholder="0" onChange={e=>setForm({...form,directSales:e.target.value})}/></label>
+     <label className="ecom-field">Receita<Input inputMode="decimal" value={form.directRevenue} placeholder="0,00 €" onChange={e=>setForm({...form,directRevenue:e.target.value})}/></label>
+    </div></div>
+    <label className="ecom-field">Notas<Textarea rows={2} maxLength={500} value={form.notes} placeholder="Ex.: campanha Black Friday, problema no pixel…" onChange={e=>setForm({...form,notes:e.target.value})}/></label>
+    <div className="ecom-preview"><div><span>Investimento</span><strong>{eur(t.spendTotal,2)}</strong></div><div><span>Receita</span><strong>{eur(t.revenue,2)}</strong></div><div><span>ROAS</span><strong>{times(m.roas)}</strong></div><div><span>CVR</span><strong>{pct(m.cvr,2)}</strong></div></div>
+   </fieldset>
+   {formError&&<p className="field-error" role="alert">{formError}</p>}
+   <div className="settings-actions">{form.version>0?<Button variant="ghost" className="ecom-remove" disabled={busy} onClick={()=>setRemoving(true)}><Trash2/> Eliminar dia</Button>:<span/>}<div><Button variant="outline" disabled={busy} onClick={()=>setForm(null)}>Cancelar</Button><Button className="primary-btn" disabled={busy} onClick={save}>{busy?<LoaderCircle className="spin"/>:<Save/>} Guardar</Button></div></div>
+  </>})()}</DialogContent></Dialog>
+
+  <AlertDialog open={removing} onOpenChange={v=>{if(!v&&!busy)setRemoving(false)}}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Eliminar este dia?</AlertDialogTitle><AlertDialogDescription>Os valores de {form?fullDate(form.day):''} são eliminados de forma permanente.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel><AlertDialogAction className="confirm-action" disabled={busy} onClick={e=>{e.preventDefault();remove()}}>Eliminar</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+
+  <Dialog open={!!importing} onOpenChange={v=>{if(!v&&!busy)setImporting(null)}}><DialogContent className="ecom-dialog" aria-describedby="ecom-import-desc">{importing&&<>
+   <DialogHeader><DialogTitle>Importar CSV</DialogTitle><DialogDescription id="ecom-import-desc">{importing.name}</DialogDescription></DialogHeader>
+   <p className="ecom-import-summary"><strong>{importing.rows.length}</strong> {importing.rows.length===1?'dia válido':'dias válidos'}{importing.rows.length?` (${importing.rows[0].day} a ${importing.rows[importing.rows.length-1].day})`:''}. Os dias que já existirem são substituídos pelos valores do ficheiro.</p>
+   {importing.errors.length>0&&<div className="error-banner"><strong>{importing.errors.length} {importing.errors.length===1?'linha com erro não será importada':'linhas com erro não serão importadas'}:</strong><ul>{importing.errors.slice(0,8).map(e=><li key={e}>{e}</li>)}</ul>{importing.errors.length>8&&<p>… e mais {importing.errors.length-8}.</p>}</div>}
+   <p className="ecom-note">Colunas esperadas (separadas por ; ou ,): {CSV_COLUMNS.join(', ')}. Datas em AAAA-MM-DD ou DD/MM/AAAA. <button type="button" className="ecom-link" onClick={template}>Descarregar modelo</button></p>
+   <div className="settings-actions"><span/><div><Button variant="outline" disabled={busy} onClick={()=>setImporting(null)}>Cancelar</Button><Button className="primary-btn" disabled={busy||!importing.rows.length} onClick={runImport}>{busy?<LoaderCircle className="spin"/>:<Upload/>} Importar {importing.rows.length} dias</Button></div></div>
+  </>}</DialogContent></Dialog>
+ </section>;
+}
+
+function SplitBar({label,web,direct,fmt}:{label:string,web:number,direct:number,fmt:(v:number)=>string}){
+ const total=web+direct,ws=total?web/total:0;
+ return <div className="ecom-splitbar"><div className="ecom-splitbar-head"><span>{label}</span><span>{total?`${pct(ws,0)} website · ${pct(1-ws,0)} reservas`:'Sem vendas'}</span></div>
+  <div className="ecom-split-track" role="img" aria-label={`${label}: website ${fmt(web)}, reservas ${fmt(direct)}`}>{total>0&&<>{web>0&&<div style={{flexGrow:web,background:SOURCES.web.color}}/>}{direct>0&&<div style={{flexGrow:direct,background:SOURCES.direct.color}}/>}</>}</div>
+  <div className="ecom-splitbar-values"><span>{fmt(web)}</span><span>{fmt(direct)}</span></div></div>;
+}

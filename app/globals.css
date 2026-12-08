@@ -892,3 +892,64 @@ h2,h3{color:var(--brand-navy)}
 .gb-dirty{margin-top:10px;font-size:12.5px;color:#947132}
 .gb-rec-dialog{max-width:640px;max-height:90vh;overflow:auto}
 .gb-note{margin-top:18px}.gb-note .gb-langs{margin:8px 0}
+
+/* Ecommerce → Media Buying Results */
+.ecom-subtabs{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#fff;border:1px solid var(--border);margin:-8px 0 22px;max-width:100%;overflow-x:auto}
+.ecom-subtabs button{display:flex;align-items:center;gap:8px;padding:9px 16px;border:0;border-radius:7px;background:none;font-family:"Montserrat Umbral",sans-serif;font-size:13px;font-weight:600;color:var(--brand-gray);white-space:nowrap;cursor:pointer}
+.ecom-subtabs button svg{width:16px;height:16px}
+.ecom-subtabs button.on{background:var(--brand-navy);color:#fff;box-shadow:0 2px 6px rgba(42,49,117,.2)}.ecom-subtabs button.on svg{color:var(--brand-coral)}
+.ecom-media{display:grid;gap:20px}
+.ecom-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ecom-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ecom-custom{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:-8px}
+.ecom-custom label{display:grid;gap:4px;font-size:12px;font-weight:500;color:var(--brand-gray)}.ecom-custom input{min-height:38px;width:170px}
+.ecom-range{font-size:12.5px;color:var(--brand-gray);margin-top:-8px}
+.ecom-loading{display:grid;gap:16px}
+.ecom-empty-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ecom-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.ecom-kpi{padding:18px 20px;display:grid;gap:8px;align-content:start;border-right:1px solid var(--border);border-bottom:1px solid var(--border);min-width:0}
+.ecom-kpi:nth-child(4n){border-right:0}.ecom-kpi:nth-last-child(-n+4){border-bottom:0}
+.ecom-kpi-top{display:flex;align-items:center;gap:10px}.ecom-kpi .kpi-icon{width:34px;height:34px}.ecom-kpi .kpi-icon svg{width:16px;height:16px}
+.ecom-kpi-label{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--brand-gray);font-weight:500}
+.ecom-help{display:inline-grid;place-items:center;color:#9aa1b5;cursor:help}.ecom-help svg{width:13px;height:13px}
+.ecom-kpi>strong{font-family:"Montserrat Umbral",sans-serif;font-size:25px;line-height:1.15;font-weight:600;color:var(--brand-navy);letter-spacing:-.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ecom-kpi-foot{display:grid;gap:3px}.ecom-kpi-foot small{font-size:12px;color:var(--brand-gray);overflow-wrap:anywhere}
+.ecom-delta{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--brand-gray)}.ecom-delta svg{width:13px;height:13px}.ecom-delta em{font-style:normal;font-weight:400;margin-left:4px;color:var(--brand-gray)}
+.ecom-delta.up{color:#1d7a46}.ecom-delta.down{color:#b33642}
+.ecom-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.ecom-split,.ecom-channels{padding-bottom:20px}
+.ecom-splitbar{margin-top:18px}
+.ecom-splitbar-head,.ecom-splitbar-values{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--brand-gray)}
+.ecom-splitbar-head span:first-child{font-weight:600;color:var(--brand-ink)}
+.ecom-split-track{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden;background:#eef0f5;margin:7px 0 5px}
+.ecom-split-track>div{min-width:3px}
+.ecom-splitbar-values span{font-variant-numeric:tabular-nums;color:var(--brand-ink);font-weight:500}
+.ecom-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--brand-gray)}
+.ecom-legend span,.ecom-channel-head span,.ecom-field span{display:inline-flex;align-items:center;gap:7px}
+.ecom-legend i,.ecom-channel-head i,.ecom-field i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.ecom-aov{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
+.ecom-aov>div{padding:10px 12px;border-radius:8px;background:#f7f8fb}.ecom-aov dt{font-size:12px;color:var(--brand-gray)}.ecom-aov dd{margin:2px 0 0;font-size:16px;font-weight:600;color:var(--brand-navy);font-variant-numeric:tabular-nums}
+.ecom-channel-list{display:grid;gap:16px;margin-top:18px}
+.ecom-channel-head{display:flex;align-items:center;gap:10px;font-size:13.5px}.ecom-channel-head span{flex:1;color:var(--brand-ink);font-weight:500}
+.ecom-channel-head strong{font-variant-numeric:tabular-nums;color:var(--brand-navy)}.ecom-channel-head em{font-style:normal;width:42px;text-align:right;font-size:12.5px;color:var(--brand-gray)}
+.ecom-track{height:8px;border-radius:4px;background:#eef0f5;margin-top:7px;overflow:hidden}.ecom-track>div{height:100%;border-radius:4px}
+.ecom-note{font-size:12px;color:var(--brand-gray);margin-top:16px;line-height:1.5}
+.ecom-tip-label{color:var(--brand-gray);margin-right:10px}
+.ecom-table td,.ecom-table th{text-align:right}.ecom-table td:first-child,.ecom-table th:first-child{text-align:left}
+.ecom-table td{font-variant-numeric:tabular-nums;font-size:13px}
+.ecom-table tr.clickable{cursor:pointer}.ecom-table tr.clickable:hover td,.ecom-table tr.clickable:focus-visible td{background:#f7f8fc}
+.ecom-table tfoot td{font-weight:600;color:var(--brand-navy);border-top:1px solid var(--border);border-bottom:0;background:#fafbfd}
+.ecom-has-note{color:var(--brand-coral);margin-left:6px}
+.ecom-dialog{max-width:620px;max-height:92vh;overflow:auto}
+.ecom-form{border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0}
+.ecom-form-block h4{font-size:13px;font-weight:600;color:var(--brand-navy);margin-bottom:8px}
+.ecom-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ecom-form-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ecom-field{display:grid;gap:5px;font-size:12.5px;font-weight:500;color:var(--brand-gray);min-width:0}.ecom-field small{font-weight:400;font-size:11.5px}
+.ecom-field input{font-variant-numeric:tabular-nums}
+.ecom-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px;border-radius:8px;background:var(--brand-navy-soft)}
+.ecom-preview span{display:block;font-size:11.5px;color:var(--brand-gray)}.ecom-preview strong{font-size:14px;color:var(--brand-navy);font-variant-numeric:tabular-nums}
+.ecom-remove{color:#a64b43}
+.ecom-import-summary{font-size:14px;line-height:1.6}
+.ecom-link{border:0;background:none;padding:0;color:var(--brand-navy);font-weight:600;text-decoration:underline;cursor:pointer;font-size:12px}
+@media (max-width:1100px){.ecom-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ecom-kpi:nth-child(4n){border-right:1px solid var(--border)}.ecom-kpi:nth-child(2n){border-right:0}.ecom-kpi:nth-last-child(-n+4){border-bottom:1px solid var(--border)}.ecom-kpi:nth-last-child(-n+2){border-bottom:0}.ecom-grid{grid-template-columns:1fr}}
+@media (max-width:640px){.ecom-kpi{padding:14px}.ecom-kpi>strong{font-size:20px}.ecom-form-grid,.ecom-form-grid.two{grid-template-columns:1fr}.ecom-preview{grid-template-columns:1fr 1fr}.ecom-subtabs{margin-top:-14px}}
