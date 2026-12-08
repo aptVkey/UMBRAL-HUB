@@ -63,10 +63,10 @@ export const METRIC_HELP:Record<string,string>={
 export const isoDay=(d:Date)=>d.toISOString().slice(0,10);
 export const addDays=(day:string,n:number)=>isoDay(new Date(Date.parse(day+"T00:00:00Z")+n*864e5));
 export const daysBetween=(a:string,b:string)=>Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5)+1;
-export const PERIODS=[{id:"7d",label:"7 dias"},{id:"30d",label:"30 dias"},{id:"month",label:"Este mês"},{id:"lastMonth",label:"Mês passado"},{id:"90d",label:"90 dias"},{id:"year",label:"Este ano"},{id:"custom",label:"Personalizado"}] as const;
+export const PERIODS=[{id:"7d",label:"7 dias"},{id:"30d",label:"30 dias"},{id:"month",label:"Este mês"},{id:"lastMonth",label:"Mês passado"},{id:"90d",label:"90 dias"},{id:"year",label:"Este ano"},{id:"lastYear",label:"Ano passado"},{id:"lifetime",label:"Desde sempre"},{id:"custom",label:"Personalizado"}] as const;
 export type PeriodId=typeof PERIODS[number]["id"];
-/** Intervalo (inclusive) de um período, a contar de hoje. */
-export function periodRange(id:PeriodId,today:string):{from:string,to:string}{
+/** Intervalo (inclusive) de um período, a contar de hoje. "Desde sempre" começa no primeiro dia registado. */
+export function periodRange(id:PeriodId,today:string,firstDay?:string|null):{from:string,to:string}{
  const [y,m]=today.split("-").map(Number),pad=(n:number)=>String(n).padStart(2,"0");
  switch(id){
   case "7d":return {from:addDays(today,-6),to:today};
@@ -75,11 +75,25 @@ export function periodRange(id:PeriodId,today:string):{from:string,to:string}{
   case "month":return {from:`${y}-${pad(m)}-01`,to:today};
   case "lastMonth":{const ly=m===1?y-1:y,lm=m===1?12:m-1,end=addDays(`${y}-${pad(m)}-01`,-1);return {from:`${ly}-${pad(lm)}-01`,to:end}}
   case "year":return {from:`${y}-01-01`,to:today};
+  case "lastYear":return {from:`${y-1}-01-01`,to:`${y-1}-12-31`};
+  case "lifetime":return {from:firstDay&&firstDay<today?firstDay:today,to:today};
   default:return {from:addDays(today,-29),to:today};
  }
 }
 /** Período anterior com o mesmo número de dias (para comparar). */
 export const previousRange=(r:{from:string,to:string})=>{const n=daysBetween(r.from,r.to);return {from:addDays(r.from,-n),to:addDays(r.from,-1)}};
+/** A mesma data noutro ano (29 de fevereiro passa a 28 quando o ano não é bissexto). */
+export function shiftYears(day:string,n:number){const [y,m,d]=day.split("-").map(Number),ny=y+n,last=new Date(Date.UTC(ny,m,0)).getUTCDate();return `${ny}-${String(m).padStart(2,"0")}-${String(Math.min(d,last)).padStart(2,"0")}`}
+export const COMPARES=[{id:"previous",label:"Período anterior"},{id:"lastYear",label:"Mesmo período do ano anterior"},{id:"year",label:"Mesmo período de um ano específico"},{id:"none",label:"Sem comparação"}] as const;
+export type CompareId=typeof COMPARES[number]["id"];
+/** Intervalo com que se compara: período anterior, mesmo período do ano anterior ou de um ano escolhido (o ano da data inicial passa a ser esse). */
+export function compareRange(mode:CompareId,r:{from:string,to:string},year?:number):{from:string,to:string}|null{
+ if(mode==="none")return null;
+ if(mode==="previous")return previousRange(r);
+ const offset=mode==="lastYear"?-1:(year??Number(r.from.slice(0,4))-1)-Number(r.from.slice(0,4));
+ if(!offset)return null;
+ return {from:shiftYears(r.from,offset),to:shiftYears(r.to,offset)};
+}
 
 /* ---------------------------------------------------------------- CSV */
 export const CSV_COLUMNS=["data","google_ads","meta_ads","tiktok_ads","trafego","vendas_website","receita_website","vendas_reservas","receita_reservas","notas"] as const;

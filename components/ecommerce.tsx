@@ -11,7 +11,7 @@ import {ChartContainer,ChartTooltip,ChartTooltipContent,ChartLegend,ChartLegendC
 import {Empty,EmptyHeader,EmptyTitle,EmptyDescription,EmptyMedia} from '@/components/ui/empty';
 import {Skeleton} from '@/components/ui/skeleton';
 import {toast} from 'sonner';
-import {CHANNELS,SOURCES,PERIODS,CSV_COLUMNS,METRIC_HELP,mediaDaySchema,emptyDay,totals,metrics,periodRange,previousRange,daysBetween,addDays,parseCsv,toCsv,num,type PeriodId,type MediaDay,type SavedMediaDay,type ChannelKey} from '@/lib/ecommerce';
+import {CHANNELS,SOURCES,PERIODS,CSV_COLUMNS,METRIC_HELP,mediaDaySchema,emptyDay,totals,metrics,periodRange,compareRange,COMPARES,daysBetween,addDays,parseCsv,toCsv,num,type PeriodId,type CompareId,type MediaDay,type SavedMediaDay,type ChannelKey} from '@/lib/ecommerce';
 
 const SUBTABS=[{id:'media',label:'Media Buying Results',icon:TrendingUp}] as const;
 const eur=(n:number|null,d=0)=>n===null?'—':new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
@@ -45,20 +45,29 @@ const trafficConfig={traffic:{label:'Tráfego',color:'#4a52b0'}} satisfies Chart
 function MediaBuying(){
  const today=localToday();
  const [period,setPeriod]=useState<PeriodId>('30d'),[custom,setCustom]=useState({from:addDays(today,-29),to:today});
- const range=period==='custom'?custom:periodRange(period,today),prev=previousRange(range);
- const [days,setDays]=useState<SavedMediaDay[]>([]),[info,setInfo]=useState<{first:string|null,last:string|null,count:number}>({first:null,last:null,count:0}),[canEdit,setCanEdit]=useState(false);
+ const [compare,setCompare]=useState<CompareId>('previous'),[compareYear,setCompareYear]=useState(Number(today.slice(0,4))-1);
+ const [days,setDays]=useState<SavedMediaDay[]>([]),[cmpDays,setCmpDays]=useState<SavedMediaDay[]>([]),[info,setInfo]=useState<{first:string|null,last:string|null,count:number}>({first:null,last:null,count:0}),[canEdit,setCanEdit]=useState(false);
+ // "Desde sempre" vai do primeiro dia registado até hoje; antes de o saber, pede tudo desde 2000.
+ const range=period==='custom'?custom:period==='lifetime'&&!info.first?{from:'2000-01-01',to:today}:periodRange(period,today,info.first);
+ const cmpMode:CompareId=period==='lifetime'?'none':compare,cmp=compareRange(cmpMode,range,compareYear);
+ const firstYear=Number((info.first||today).slice(0,4)),thisYear=Number(today.slice(0,4)),rangeYear=Number(range.from.slice(0,4));
+ const yearOptions=Array.from({length:Math.max(0,thisYear-firstYear+1)},(_,i)=>thisYear-i).filter(y=>y!==rangeYear);
+ const cmpShort=cmpMode==='previous'?'vs. período anterior':cmpMode==='lastYear'?'vs. ano anterior':`vs. ${compareYear}`;
  const [loading,setLoading]=useState(true),[error,setError]=useState('');
  const [form,setForm]=useState<Form|null>(null),[formError,setFormError]=useState(''),[busy,setBusy]=useState(false),[removing,setRemoving]=useState(false);
  const [importing,setImporting]=useState<{rows:MediaDay[],errors:string[],name:string}|null>(null);
  const fileRef=useRef<HTMLInputElement>(null),seq=useRef(0);
- const validRange=range.from<=range.to&&daysBetween(range.from,range.to)<=750;
+ const validRange=range.from<=range.to;
  async function load(){if(!validRange)return;const n=++seq.current;setError('');
-  try{const r=await fetch(`/api/ecommerce/media?from=${prev.from}&to=${range.to}`,{cache:'no-store'});const d=await r.json() as Api;if(n!==seq.current)return;if(!r.ok||!d.days||!d.range)throw Error(d.error);setDays(d.days);setInfo(d.range);setCanEdit(!!d.canEdit)}
+  try{
+   const get=async(f:string,t:string)=>{const r=await fetch(`/api/ecommerce/media?from=${f}&to=${t}`,{cache:'no-store'});const d=await r.json() as Api;if(!r.ok||!d.days||!d.range)throw Error(d.error);return d};
+   const [d,c]=await Promise.all([get(range.from,range.to),cmp?get(cmp.from,cmp.to):null]);if(n!==seq.current)return;
+   setDays(d.days!);setCmpDays(c?.days||[]);setInfo(d.range!);setCanEdit(!!d.canEdit)}
   catch(e){if(n===seq.current)setError(e instanceof Error&&e.message?e.message:'Não foi possível carregar os resultados.')}finally{if(n===seq.current)setLoading(false)}}
- useEffect(()=>{load()},[range.from,range.to]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{load()},[range.from,range.to,cmp?.from,cmp?.to]);// eslint-disable-line react-hooks/exhaustive-deps
 
  const current=useMemo(()=>days.filter(d=>d.day>=range.from&&d.day<=range.to),[days,range.from,range.to]);
- const previous=useMemo(()=>days.filter(d=>d.day>=prev.from&&d.day<=prev.to),[days,prev.from,prev.to]);
+ const previous=cmp?cmpDays:[];
  const T=totals(current),M=metrics(T),Tp=totals(previous),Mp=metrics(Tp);
  const hasPrev=previous.length>0;
  // Gráficos: por dia até 92 dias; acima disso, por mês. Dias (ou meses) sem registo ficam vazios, não a zero.
@@ -102,8 +111,12 @@ function MediaBuying(){
      <Button className="primary-btn" size="sm" onClick={openNew}><Plus/> Registar dia</Button></>}
    </div>
   </div>
-  {period==='custom'&&<div className="ecom-custom"><label>De<Input type="date" value={custom.from} max={custom.to} onChange={e=>e.target.value&&setCustom(c=>({...c,from:e.target.value}))}/></label><label>Até<Input type="date" value={custom.to} min={custom.from} onChange={e=>e.target.value&&setCustom(c=>({...c,to:e.target.value}))}/></label>{!validRange&&<span className="field-error">Escolhe um período até 2 anos, com a data inicial antes da final.</span>}</div>}
-  <p className="ecom-range">{fullDate(range.from)} – {fullDate(range.to)} · {daysBetween(range.from,range.to)} dias{hasPrev?` · comparado com ${dayLabel(prev.from)} – ${dayLabel(prev.to)}`:''}</p>
+  <div className="ecom-custom">{period==='custom'&&<><label>De<Input type="date" value={custom.from} max={custom.to} onChange={e=>e.target.value&&setCustom(c=>({...c,from:e.target.value}))}/></label><label>Até<Input type="date" value={custom.to} min={custom.from} onChange={e=>e.target.value&&setCustom(c=>({...c,to:e.target.value}))}/></label>{!validRange&&<span className="field-error">A data inicial tem de ser anterior à final.</span>}</>}
+   <label>Comparar com<select className="native-select ecom-compare" value={cmpMode} disabled={period==='lifetime'} onChange={e=>{const v=e.target.value as CompareId;setCompare(v);if(v==='year'&&!yearOptions.includes(compareYear)&&yearOptions.length)setCompareYear(yearOptions.find(y=>y<rangeYear)??yearOptions[0])}}>{COMPARES.map(c=><option key={c.id} value={c.id} disabled={c.id==='year'&&!yearOptions.length}>{c.label}</option>)}</select></label>
+   {cmpMode==='year'&&<label>Ano<select className="native-select ecom-compare-year" value={compareYear} onChange={e=>setCompareYear(Number(e.target.value))}>{yearOptions.map(y=><option key={y} value={y}>{y}</option>)}</select></label>}
+   {period==='lifetime'&&<span className="ecom-hint">“Desde sempre” não tem período de comparação.</span>}
+  </div>
+  <p className="ecom-range">{fullDate(range.from)} – {fullDate(range.to)} · {daysBetween(range.from,range.to)} dias{cmp?` · comparado com ${dayLabel(cmp.from)} ${cmp.from.slice(0,4)} – ${dayLabel(cmp.to)} ${cmp.to.slice(0,4)}${hasPrev?'':' (sem dados nesse período)'}`:''}</p>
 
   {loading?<div className="ecom-loading"><Skeleton className="h-[120px] w-full"/><Skeleton className="h-[300px] w-full"/></div>
   :error?<div className="error-banner">{error}<Button variant="outline" size="sm" onClick={load}>Tentar novamente</Button></div>
@@ -112,7 +125,7 @@ function MediaBuying(){
    <div className="ecom-kpis">{kpis.map(k=>{const d=k.cur!==null&&k.prev!==null&&hasPrev&&k.prev!==0?(k.cur-k.prev)/Math.abs(k.prev):null;const good=d===null||k.neutral?null:(k.lowerBetter?d<0:d>0);
     return <div className="ecom-kpi" key={k.key}><div className="ecom-kpi-top"><span className={'kpi-icon '+k.tone}><k.icon/></span><span className="ecom-kpi-label">{k.label}{k.help&&<span className="ecom-help" title={k.help} aria-label={k.help}><Info/></span>}</span></div>
      <strong>{k.value}</strong>
-     <div className="ecom-kpi-foot">{d!==null&&Math.abs(d)>=0.005?<span className={'ecom-delta '+(good===null?'':good?'up':'down')}>{d>0?<ArrowUp/>:<ArrowDown/>}{pct(Math.abs(d),0)}<em>vs. anterior</em></span>:hasPrev&&d!==null?<span className="ecom-delta">Sem alteração</span>:null}<small>{k.sub}</small></div>
+     <div className="ecom-kpi-foot">{d!==null&&Math.abs(d)>=0.005?<span className={'ecom-delta '+(good===null?'':good?'up':'down')}>{d>0?<ArrowUp/>:<ArrowDown/>}{pct(Math.abs(d),0)}<em>{cmpShort}</em></span>:hasPrev&&d!==null?<span className="ecom-delta">Sem alteração</span>:null}<small>{k.sub}</small></div>
     </div>})}</div>
 
    <div className="ecom-grid">

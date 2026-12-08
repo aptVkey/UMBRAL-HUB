@@ -11,7 +11,7 @@ export async function GET(request:Request){
  try{
   const sp=new URL(request.url).searchParams,from=sp.get("from")||"",to=sp.get("to")||"";
   if(!DAY_RE.test(from)||!DAY_RE.test(to)||from>to)return reply({error:"Período inválido."},400);
-  if(daysBetween(from,to)>1500)return reply({error:"Escolhe um período até 4 anos."},400);
+  if(daysBetween(from,to)>36600)return reply({error:"Período demasiado longo."},400);
   const [days,first]=await Promise.all([listDays(from,to),database().prepare("SELECT MIN(day) AS first,MAX(day) AS last,COUNT(*) AS n FROM media_buying_days").first<{first:string|null,last:string|null,n:number}>()]);
   return reply({days,range:{first:first?.first||null,last:first?.last||null,count:Number(first?.n||0)},canEdit:g.access.areas.ecommerce==="edit"});
  }catch(e){console.error("Load media buying",e);return reply({error:"Não foi possível carregar os resultados. Tenta novamente."},503)}
