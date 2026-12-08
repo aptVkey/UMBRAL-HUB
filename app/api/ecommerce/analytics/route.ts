@@ -1,6 +1,6 @@
 import {guard} from "@/lib/access-server";
 import {DAY_RE,daysBetween,addDays} from "@/lib/ecommerce";
-import {listGaDays,gaState,syncAnalytics,fetchGaFunnel} from "@/lib/analytics-server";
+import {listGaDays,gaState,syncAnalytics} from "@/lib/analytics-server";
 import {connection,hasAnalyticsScope,GoogleError,googleConfigured} from "@/lib/google-server";
 export const dynamic="force-dynamic";
 export const maxDuration=300;
@@ -16,10 +16,7 @@ export async function GET(request:Request){
   if(!validRange(from,to))return reply({error:"Período inválido."},400);
   const [days,state,conn]=await Promise.all([listGaDays(from,to),gaState(),googleConfigured()?connection():null]);
   let authorized=false,authError="";if(conn){try{authorized=await hasAnalyticsScope()}catch(e){authError=e instanceof GoogleError?e.message:"Não foi possível validar a ligação Google."}}
-  // Pessoas únicas do período, pedidas ao GA4 na hora (se falhar, a página soma os dias guardados).
-  let funnel=null,funnelError="";
-  if(authorized&&days.length){try{funnel=await fetchGaFunnel(from,to)}catch(e){funnelError=e instanceof GoogleError?e.message:"Não foi possível obter as pessoas únicas do período."}}
-  return reply({days,funnel,funnelError,state:{...state,connected:!!conn,authorized,authError},canSync:g.access.areas.ecommerce==="edit"});
+  return reply({days,state:{...state,connected:!!conn,authorized,authError},canSync:g.access.areas.ecommerce==="edit"});
  }catch(e){console.error("Load analytics",e);return reply({error:"Não foi possível carregar o tráfego do Google Analytics."},503)}
 }
 
