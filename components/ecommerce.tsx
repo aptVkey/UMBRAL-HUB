@@ -146,11 +146,11 @@ function MediaBuying(){
    </div>
 
    <div className="chart-card"><h3>Investimento {series.monthly?'mensal':'diário'} por canal</h3><p>Google, Meta e TikTok Ads, em euros.</p>
-    <ChartContainer config={spendConfig} className="results-chart" role="img" aria-label="Gráfico do investimento por canal"><BarChart data={series.points} margin={{left:4,right:8,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={64} tickLine={false} axisLine={false} tickFormatter={v=>eur(v)}/><ChartTooltip cursor={{fillOpacity:.4}} content={<ChartTooltipContent formatter={(v,n)=><><span className="ecom-tip-label">{spendConfig[n as ChannelKey]?.label}</span><strong>{eur(Number(v),2)}</strong></>}/>}/><ChartLegend content={<ChartLegendContent/>} itemSorter={null}/>{CHANNELS.map((c,i)=><Bar key={c.key} dataKey={c.key} stackId="s" fill={`var(--color-${c.key})`} maxBarSize={24} radius={i===CHANNELS.length-1?[4,4,0,0]:0} stroke="#fff" strokeWidth={1}/>)}</BarChart></ChartContainer></div>
+    <ChartContainer config={spendConfig} className="results-chart" role="img" aria-label="Gráfico do investimento por canal"><BarChart data={series.points} margin={{left:4,right:8,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={64} tickLine={false} axisLine={false} tickFormatter={v=>eur(v)}/><ChartTooltip cursor={{fillOpacity:.4}} content={<StackTooltip config={spendConfig}/>}/><ChartLegend content={<ChartLegendContent/>} itemSorter={null}/>{CHANNELS.map((c,i)=><Bar key={c.key} dataKey={c.key} stackId="s" fill={`var(--color-${c.key})`} maxBarSize={24} radius={i===CHANNELS.length-1?[4,4,0,0]:0} stroke="#fff" strokeWidth={1}/>)}</BarChart></ChartContainer></div>
 
    <div className="chart-grid">
     <div className="chart-card"><h3>Receita {series.monthly?'mensal':'diária'}</h3><p>Website e departamento de reservas.</p>
-     <ChartContainer config={salesConfig} className="results-chart short" role="img" aria-label="Gráfico da receita por origem"><BarChart data={series.points} margin={{left:4,right:8,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={64} tickLine={false} axisLine={false} tickFormatter={v=>eur(v)}/><ChartTooltip cursor={{fillOpacity:.4}} content={<ChartTooltipContent formatter={(v,n)=><><span className="ecom-tip-label">{salesConfig[n as 'web'|'direct']?.label}</span><strong>{eur(Number(v),2)}</strong></>}/>}/><ChartLegend content={<ChartLegendContent/>} itemSorter={null}/><Bar dataKey="web" stackId="r" fill="var(--color-web)" maxBarSize={24} stroke="#fff" strokeWidth={1}/><Bar dataKey="direct" stackId="r" fill="var(--color-direct)" maxBarSize={24} radius={[4,4,0,0]} stroke="#fff" strokeWidth={1}/></BarChart></ChartContainer></div>
+     <ChartContainer config={salesConfig} className="results-chart short" role="img" aria-label="Gráfico da receita por origem"><BarChart data={series.points} margin={{left:4,right:8,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={64} tickLine={false} axisLine={false} tickFormatter={v=>eur(v)}/><ChartTooltip cursor={{fillOpacity:.4}} content={<StackTooltip config={salesConfig}/>}/><ChartLegend content={<ChartLegendContent/>} itemSorter={null}/><Bar dataKey="web" stackId="r" fill="var(--color-web)" maxBarSize={24} stroke="#fff" strokeWidth={1}/><Bar dataKey="direct" stackId="r" fill="var(--color-direct)" maxBarSize={24} radius={[4,4,0,0]} stroke="#fff" strokeWidth={1}/></BarChart></ChartContainer></div>
     <div className="chart-card"><h3>Tráfego {series.monthly?'mensal':'diário'}</h3><p>Visitas ao website.</p>
      {T.traffic>0?<ChartContainer config={trafficConfig} className="results-chart short" role="img" aria-label="Gráfico do tráfego do website"><LineChart data={series.points} margin={{left:4,right:12,top:8}}><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}/><YAxis width={48} allowDecimals={false} tickLine={false} axisLine={false} tickFormatter={v=>int(v)}/><ChartTooltip content={<ChartTooltipContent formatter={v=><><span className="ecom-tip-label">Tráfego</span><strong>{int(Number(v))}</strong></>}/>}/><Line dataKey="traffic" type="monotone" stroke="var(--color-traffic)" strokeWidth={2} dot={series.points.length<=31?{r:4,fill:'var(--color-traffic)',stroke:'#fff',strokeWidth:2}:false} activeDot={{r:5}}/></LineChart></ChartContainer>:<p className="ecom-note">Sem tráfego registado neste período. Preenche o tráfego ao registar cada dia (ou na coluna “trafego” do CSV) para veres a evolução e a CVR.</p>}</div>
    </div>
@@ -202,4 +202,18 @@ function SplitBar({label,web,direct,fmt}:{label:string,web:number,direct:number,
  return <div className="ecom-splitbar"><div className="ecom-splitbar-head"><span>{label}</span><span>{total?`${pct(ws,0)} website · ${pct(1-ws,0)} reservas`:'Sem vendas'}</span></div>
   <div className="ecom-split-track" role="img" aria-label={`${label}: website ${fmt(web)}, reservas ${fmt(direct)}`}>{total>0&&<>{web>0&&<div style={{flexGrow:web,background:SOURCES.web.color}}/>}{direct>0&&<div style={{flexGrow:direct,background:SOURCES.direct.color}}/>}</>}</div>
   <div className="ecom-splitbar-values"><span>{fmt(web)}</span><span>{fmt(direct)}</span></div></div>;
+}
+
+
+/** Tooltip dos gráficos empilhados: cada parte (pela ordem da pilha, de cima para baixo) e o total. */
+function StackTooltip({active,payload,label,config}:{active?:boolean,payload?:{dataKey?:string|number,value?:number|string|null,color?:string}[],label?:string,config:Record<string,{label:string,color:string}>}){
+ if(!active||!payload?.length)return null;
+ const items=payload.filter(p=>p.dataKey!==undefined&&config[String(p.dataKey)]).map(p=>({key:String(p.dataKey),value:Number(p.value)||0}));
+ if(!items.length)return null;
+ const total=items.reduce((n,i)=>n+i.value,0);
+ return <div className="ecom-tip">
+  <div className="ecom-tip-title">{label}</div>
+  {[...items].reverse().map(i=><div key={i.key} className="ecom-tip-row"><i style={{background:config[i.key].color}}/><span>{config[i.key].label}</span><strong>{eur(i.value,2)}</strong></div>)}
+  <div className="ecom-tip-row ecom-tip-total"><span>Total</span><strong>{eur(total,2)}</strong></div>
+ </div>;
 }
