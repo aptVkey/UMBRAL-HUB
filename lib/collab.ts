@@ -33,6 +33,11 @@ export type Totals={bookings:number;nights:number;revenueCents:number};
 export type SavedCollaborator=Collaborator&{updatedAt:string;shareToken:string|null;totals:Totals};
 export function newCollaborator(kind:Kind):Collaborator{return {id:newId(),version:0,kind,name:"",status:"Rascunho",contactName:"",contactEmail:"",contactPhone:"",website:"",category:"Agência de viagens",commission:"",start:"",end:"",promoCode:"",discount:"",notes:""};}
 export const normalizePromo=(code:string)=>code.trim().toUpperCase();
+/**
+ * Valor descontado aos clientes com o código promocional. A receita registada é o valor faturado (já com desconto),
+ * por isso o preço sem desconto é receita ÷ (1 − d) e o desconto é receita × d ÷ (100 − d). Sem percentagem válida devolve null.
+ */
+export function discountGiven(revenue:number,discount:string){const d=Number(discount);if(discount===""||!Number.isFinite(d)||d<=0||d>=100)return null;return revenue*d/(100-d);}
 export function percentLabel(v:string){return v===""?"Por definir":`${Number(v).toLocaleString("pt-PT",{maximumFractionDigits:2})}%`;}
 export function agreementStatus(c:Collaborator,today=new Date().toISOString().slice(0,10)){if(c.status!=="Ativo")return c.status;if(c.end&&c.end<today)return "Expirado";if(c.start&&c.start>today)return "Agendado";return "Ativo";}
 
