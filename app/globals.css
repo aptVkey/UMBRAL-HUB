@@ -900,9 +900,28 @@ h2,h3{color:var(--brand-navy)}
 .ecom-subtabs button.on{background:var(--brand-navy);color:#fff;box-shadow:0 2px 6px rgba(42,49,117,.2)}.ecom-subtabs button.on svg{color:var(--brand-coral)}
 .ecom-media{display:grid;gap:20px}
 .ecom-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.ecom-actions{display:flex;gap:8px;flex-wrap:wrap}
-.ecom-custom{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:-8px}
-.ecom-custom label{display:grid;gap:4px;font-size:12px;font-weight:500;color:var(--brand-gray)}.ecom-custom input{min-height:38px;width:170px}
+.ecom-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ecom-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;background:#fff;border:1px solid var(--brand-line);border-radius:50px}
+.ecom-seg button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 15px;border-radius:50px;font-size:13px;font-weight:500;color:var(--brand-gray);white-space:nowrap;transition:background .15s,color .15s}
+.ecom-seg button svg{width:14px;height:14px}
+.ecom-seg button:hover{background:var(--brand-navy-soft);color:var(--brand-navy)}
+.ecom-seg button.is-active{background:var(--brand-navy);color:#fff}
+.ecom-seg button:focus-visible,.ecom-cmp select:focus-visible{outline:2px solid var(--brand-turquoise);outline-offset:2px}
+.ecom-dates{display:inline-flex;align-items:center;gap:6px;padding:3px 6px;background:#fff;border:1px solid var(--brand-line);border-radius:50px}
+.ecom-dates input{height:32px;width:136px;border:0;box-shadow:none;border-radius:50px;font-size:13px;padding:0 10px}
+.ecom-dates span{color:var(--brand-gray);font-size:13px}
+.ecom-dates.is-invalid{border-color:var(--brand-coral)}
+.ecom-cmp{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 6px 0 13px;background:#fff;border:1px solid var(--brand-line);border-radius:50px;color:var(--brand-gray)}
+.ecom-cmp>svg{width:14px;height:14px;flex:none}
+.ecom-cmp-label{font-size:12.5px;color:var(--brand-gray);white-space:nowrap;padding-left:2px}
+.ecom-cmp.is-on{border-color:var(--brand-navy);color:var(--brand-navy)}
+.ecom-cmp select{width:auto;height:32px;border:0;background:transparent;font-size:13px;font-weight:500;color:inherit;padding:0 8px;border-radius:50px;cursor:pointer;max-width:100%}
+.ecom-cmp select:disabled{cursor:not-allowed;opacity:.55}
+.ecom-cmp .ecom-cmp-year{border-left:1px solid var(--brand-line);border-radius:0}
+.ecom-range-error{margin-top:-8px}
+@media (max-width:640px){.ecom-filters{width:100%}.ecom-seg{width:100%;overflow-x:auto}.ecom-seg button{padding:0 11px}.ecom-dates,.ecom-cmp{width:100%}.ecom-dates input{flex:1;width:auto;min-width:0}.ecom-cmp select:first-of-type{flex:1;min-width:0}}
+.ecom-actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.ecom-subbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:-6px}.ecom-subbar .ecom-range{margin-top:0}
 .ecom-range{font-size:12.5px;color:var(--brand-gray);margin-top:-8px}
 .ecom-loading{display:grid;gap:16px}
 .ecom-empty-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -953,8 +972,6 @@ h2,h3{color:var(--brand-navy)}
 .ecom-link{border:0;background:none;padding:0;color:var(--brand-navy);font-weight:600;text-decoration:underline;cursor:pointer;font-size:12px}
 @media (max-width:1100px){.ecom-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ecom-kpi:nth-child(4n){border-right:1px solid var(--border)}.ecom-kpi:nth-child(2n){border-right:0}.ecom-kpi:nth-last-child(-n+4){border-bottom:1px solid var(--border)}.ecom-kpi:nth-last-child(-n+2){border-bottom:0}.ecom-grid{grid-template-columns:1fr}}
 @media (max-width:640px){.ecom-kpi{padding:14px}.ecom-kpi>strong{font-size:20px}.ecom-form-grid,.ecom-form-grid.two{grid-template-columns:1fr}.ecom-preview{grid-template-columns:1fr 1fr}.ecom-subtabs{margin-top:-14px}}
-.ecom-custom .native-select{height:38px;width:auto;min-width:150px;font-size:13px}.ecom-custom .ecom-compare{min-width:270px}
-.ecom-hint{font-size:12px;color:var(--brand-gray);align-self:center;padding-bottom:9px}
 .ecom-tip{min-width:190px;padding:9px 11px;border-radius:8px;background:#fff;border:1px solid #e3e5ee;box-shadow:0 6px 18px rgba(20,24,60,.12);font-size:12px;color:var(--brand-ink)}
 .ecom-tip-title{font-weight:600;margin-bottom:6px;color:var(--brand-navy)}
 .ecom-tip-row{display:flex;align-items:center;gap:7px;padding:2px 0}.ecom-tip-row i{width:9px;height:9px;border-radius:2px;flex:none}

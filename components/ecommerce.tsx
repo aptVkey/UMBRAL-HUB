@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Bar,BarChart,CartesianGrid,Line,LineChart,XAxis,YAxis} from 'recharts';
-import {TrendingUp,Plus,Upload,Download,LoaderCircle,Save,Trash2,Euro,ShoppingCart,Target,Repeat,Percent,MousePointerClick,Receipt,Wallet,ArrowUp,ArrowDown,Info,ChartColumnBig,FileSpreadsheet,RefreshCw,Filter,TriangleAlert,ChevronLeft,ChevronRight} from 'lucide-react';
+import {TrendingUp,Plus,Upload,Download,LoaderCircle,Save,Trash2,Euro,ShoppingCart,Target,Repeat,Percent,MousePointerClick,Receipt,Wallet,ArrowUp,ArrowDown,Info,ChartColumnBig,FileSpreadsheet,RefreshCw,Filter,TriangleAlert,ChevronLeft,ChevronRight,CalendarDays,ArrowLeftRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
@@ -47,10 +47,10 @@ const trafficConfig={traffic:{label:'Tráfego',color:'#4a52b0'}} satisfies Chart
 
 function MediaBuying(){
  const today=localToday();
- const [period,setPeriod]=useState<PeriodId>('30d'),[custom,setCustom]=useState({from:addDays(today,-29),to:today});
+ const [period,setPeriod]=useState<PeriodId>('month'),[custom,setCustom]=useState({from:addDays(today,-29),to:today});
  const [compare,setCompare]=useState<CompareId>('previous'),[compareYear,setCompareYear]=useState(Number(today.slice(0,4))-1);
  const [days,setDays]=useState<SavedMediaDay[]>([]),[cmpDays,setCmpDays]=useState<SavedMediaDay[]>([]),[info,setInfo]=useState<{first:string|null,last:string|null,count:number}>({first:null,last:null,count:0}),[canEdit,setCanEdit]=useState(false);
- // "Desde sempre" vai do primeiro dia registado até hoje; antes de o saber, pede tudo desde 2000.
+ // "Lifetime" vai do primeiro dia registado até hoje; antes de o saber, pede tudo desde 2000.
  const range=period==='custom'?custom:period==='lifetime'&&!info.first?{from:'2000-01-01',to:today}:periodRange(period,today,info.first);
  const cmpMode:CompareId=period==='lifetime'?'none':compare,cmp=compareRange(cmpMode,range,compareYear);
  const firstYear=Number((info.first||today).slice(0,4)),thisYear=Number(today.slice(0,4)),rangeYear=Number(range.from.slice(0,4));
@@ -119,19 +119,25 @@ function MediaBuying(){
 
  return <section className="ecom-media">
   <div className="ecom-toolbar">
-   <div className="period-toggle" role="group" aria-label="Período">{PERIODS.map(p=><Button key={p.id} size="sm" variant={period===p.id?'default':'outline'} aria-pressed={period===p.id} onClick={()=>{if(p.id==='custom')setCustom(range);setPeriod(p.id)}}>{p.label}</Button>)}</div>
+   <div className="ecom-filters">
+    <div className="ecom-seg" role="group" aria-label="Período">{PERIODS.map(p=><button type="button" key={p.id} className={period===p.id?'is-active':''} aria-pressed={period===p.id} onClick={()=>{if(p.id==='custom'&&period!=='custom')setCustom(range);setPeriod(p.id)}}>{p.id==='custom'&&<CalendarDays/>}{p.label}</button>)}</div>
+    {period==='custom'&&<div className={`ecom-dates${validRange?'':' is-invalid'}`}><Input type="date" aria-label="De" value={custom.from} max={today} onChange={e=>e.target.value&&setCustom(c=>({...c,from:e.target.value}))}/><span aria-hidden>→</span><Input type="date" aria-label="Até" value={custom.to} max={today} onChange={e=>e.target.value&&setCustom(c=>({...c,to:e.target.value}))}/></div>}
+    <div className={`ecom-cmp${cmpMode==='none'?'':' is-on'}`} title={period==='lifetime'?'O Lifetime não tem período de comparação.':undefined}>
+     <ArrowLeftRight/><span className="ecom-cmp-label">Comparar com</span>
+     <select aria-label="Comparar com" value={cmpMode} disabled={period==='lifetime'} onChange={e=>{const v=e.target.value as CompareId;setCompare(v);if(v==='year'&&!yearOptions.includes(compareYear)&&yearOptions.length)setCompareYear(yearOptions.find(y=>y<rangeYear)??yearOptions[0])}}>{COMPARES.map(c=><option key={c.id} value={c.id} disabled={c.id==='year'&&!yearOptions.length} title={c.id==='lastYear'?'Mesmo período do ano passado':c.id==='year'?'Mesmo período de outro ano':undefined}>{c.label}</option>)}</select>
+     {cmpMode==='year'&&<select aria-label="Ano" className="ecom-cmp-year" value={compareYear} onChange={e=>setCompareYear(Number(e.target.value))}>{yearOptions.map(y=><option key={y} value={y}>{y}</option>)}</select>}
+    </div>
+   </div>
+  </div>
+  {period==='custom'&&!validRange&&<p className="field-error ecom-range-error">A data inicial tem de ser anterior à final.</p>}
+  <div className="ecom-subbar">
+   <p className="ecom-range">{range.from===range.to?fullDate(range.from):`${fullDate(range.from)} – ${fullDate(range.to)}`} · {daysBetween(range.from,range.to)} {daysBetween(range.from,range.to)===1?'dia':'dias'}{cmp?` · comparado com ${dayLabel(cmp.from)} ${cmp.from.slice(0,4)} – ${dayLabel(cmp.to)} ${cmp.to.slice(0,4)}${hasPrev?'':' (sem dados nesse período)'}`:''}</p>
    <div className="ecom-actions">
     <Button variant="outline" size="sm" disabled={!current.length} onClick={()=>download(`media-buying_${range.from}_${range.to}.csv`,toCsv(current))}><Download/> Exportar CSV</Button>
     {canEdit&&<><Button variant="outline" size="sm" onClick={()=>fileRef.current?.click()}><Upload/> Importar CSV</Button><input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)pickFile(f)}}/>
      <Button className="primary-btn" size="sm" onClick={openNew}><Plus/> Registar dia</Button></>}
    </div>
   </div>
-  <div className="ecom-custom">{period==='custom'&&<><label>De<Input type="date" value={custom.from} max={custom.to} onChange={e=>e.target.value&&setCustom(c=>({...c,from:e.target.value}))}/></label><label>Até<Input type="date" value={custom.to} min={custom.from} onChange={e=>e.target.value&&setCustom(c=>({...c,to:e.target.value}))}/></label>{!validRange&&<span className="field-error">A data inicial tem de ser anterior à final.</span>}</>}
-   <label>Comparar com<select className="native-select ecom-compare" value={cmpMode} disabled={period==='lifetime'} onChange={e=>{const v=e.target.value as CompareId;setCompare(v);if(v==='year'&&!yearOptions.includes(compareYear)&&yearOptions.length)setCompareYear(yearOptions.find(y=>y<rangeYear)??yearOptions[0])}}>{COMPARES.map(c=><option key={c.id} value={c.id} disabled={c.id==='year'&&!yearOptions.length}>{c.label}</option>)}</select></label>
-   {cmpMode==='year'&&<label>Ano<select className="native-select ecom-compare-year" value={compareYear} onChange={e=>setCompareYear(Number(e.target.value))}>{yearOptions.map(y=><option key={y} value={y}>{y}</option>)}</select></label>}
-   {period==='lifetime'&&<span className="ecom-hint">“Desde sempre” não tem período de comparação.</span>}
-  </div>
-  <p className="ecom-range">{fullDate(range.from)} – {fullDate(range.to)} · {daysBetween(range.from,range.to)} dias{cmp?` · comparado com ${dayLabel(cmp.from)} ${cmp.from.slice(0,4)} – ${dayLabel(cmp.to)} ${cmp.to.slice(0,4)}${hasPrev?'':' (sem dados nesse período)'}`:''}</p>
 
   {loading?<div className="ecom-loading"><Skeleton className="h-[120px] w-full"/><Skeleton className="h-[300px] w-full"/></div>
   :error?<div className="error-banner">{error}<Button variant="outline" size="sm" onClick={load}>Tentar novamente</Button></div>
