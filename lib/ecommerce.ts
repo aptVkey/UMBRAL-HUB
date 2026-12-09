@@ -68,13 +68,13 @@ export const METRIC_HELP:Record<string,string>={
 export const isoDay=(d:Date)=>d.toISOString().slice(0,10);
 export const addDays=(day:string,n:number)=>isoDay(new Date(Date.parse(day+"T00:00:00Z")+n*864e5));
 export const daysBetween=(a:string,b:string)=>Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5)+1;
-export const PERIODS=[{id:"today",label:"Hoje"},{id:"7d",label:"7D"},{id:"month",label:"Este mês"},{id:"year",label:"Este ano"},{id:"lifetime",label:"Lifetime"},{id:"custom",label:"Personalizado"}] as const;
+export const PERIODS=[{id:"yesterday",label:"Ontem"},{id:"7d",label:"7D"},{id:"month",label:"Este mês"},{id:"year",label:"Este ano"},{id:"lifetime",label:"Lifetime"},{id:"custom",label:"Personalizado"}] as const;
 export type PeriodId=typeof PERIODS[number]["id"];
 /** Intervalo (inclusive) de um período, a contar de hoje. "Lifetime" começa no primeiro dia registado. */
 export function periodRange(id:PeriodId,today:string,firstDay?:string|null):{from:string,to:string}{
  const [y,m]=today.split("-").map(Number),pad=(n:number)=>String(n).padStart(2,"0");
  switch(id){
-  case "today":return {from:today,to:today};
+  case "yesterday":{const d=addDays(today,-1);return {from:d,to:d}}
   case "7d":return {from:addDays(today,-6),to:today};
   case "month":return {from:`${y}-${pad(m)}-01`,to:today};
   case "year":return {from:`${y}-01-01`,to:today};
