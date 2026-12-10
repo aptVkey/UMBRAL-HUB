@@ -1,0 +1,66 @@
+/**
+ * Wallet dos afiliados: o afiliado recebe em crédito o mesmo valor de desconto que o cliente recebeu com o seu código.
+ * O crédito de cada resultado fica pendente até ao dia do check-in; depois pode ser trocado por prémios do catálogo.
+ * Partilhado entre o servidor, o hub e o link público do afiliado.
+ */
+import {z} from "zod";
+
+export const REWARD_CATEGORIES=[
+ {id:"ferias",label:"Semanas de férias"},
+ {id:"voucher",label:"Vouchers"},
+ {id:"produto",label:"Produtos"},
+] as const;
+export type RewardCategory=typeof REWARD_CATEGORIES[number]["id"];
+export const categoryLabel=(id:string)=>REWARD_CATEGORIES.find(c=>c.id===id)?.label||id;
+
+export const REDEMPTION_STATUS={
+ pendente:{label:"Pendente",hint:"À espera de aprovação da equipa Umbral"},
+ aprovado:{label:"Aprovado",hint:"Aprovado; a equipa vai combinar a entrega"},
+ entregue:{label:"Entregue",hint:"Prémio entregue"},
+ recusado:{label:"Recusado",hint:"O valor voltou ao saldo"},
+ cancelado:{label:"Cancelado",hint:"O valor voltou ao saldo"},
+} as const;
+export type RedemptionStatus=keyof typeof REDEMPTION_STATUS;
+/** Estados que ocupam saldo (o valor já não pode ser usado noutro pedido). */
+export const HOLDS_BALANCE:RedemptionStatus[]=["pendente","aprovado","entregue"];
+/** Mudanças de estado que a equipa pode fazer. */
+export const TRANSITIONS:Record<RedemptionStatus,RedemptionStatus[]>={pendente:["aprovado","recusado"],aprovado:["entregue","cancelado"],entregue:[],recusado:[],cancelado:[]};
+export const ACTION_LABEL:Record<string,string>={aprovado:"Aprovar",recusado:"Recusar",entregue:"Marcar como entregue",cancelado:"Cancelar"};
+/** Pedidos pendentes em simultâneo por afiliado (evita abusos no link público). */
+export const MAX_PENDING=5;
+
+/** Crédito de um resultado, em cêntimos: desconto dado = receita × d ÷ (100 − d), porque a receita registada já tem o desconto aplicado. */
+export function creditCents(revenueCents:number,pct:number|null){if(pct===null||!Number.isFinite(pct)||pct<=0||pct>=100)return 0;return Math.round(revenueCents*pct/(100-pct));}
+
+export type Reward={id:string;name:string;category:RewardCategory;costCents:number;description:string;active:boolean};
+export type Redemption={id:string;ownerId:string;ownerName?:string;rewardId:string|null;rewardName:string;category:string;costCents:number;status:RedemptionStatus;affiliateNote:string;teamNote:string;createdAt:string;decidedAt:string|null;decidedBy:string|null};
+export type Adjustment={id:string;amountCents:number;reason:string;createdAt:string;createdBy:string};
+export type CreditLine={resultId:string;date:string;checkin:string;bookings:number;revenueCents:number;discountPct:number|null;creditCents:number;available:boolean};
+export type WalletBalance={
+ /** Pode ser usado agora. */
+ availableCents:number;
+ /** Ainda à espera do check-in. */
+ pendingCents:number;nextCheckin:string|null;
+ /** Ocupado por pedidos pendentes. */
+ reservedCents:number;
+ /** Aprovado ou entregue. */
+ spentCents:number;
+ /** Total ganho (disponível + pendente + ajustes). */
+ earnedCents:number;adjustmentsCents:number;
+};
+export type Wallet={balance:WalletBalance;credits:CreditLine[];redemptions:Redemption[];adjustments:Adjustment[]};
+
+export const rewardSchema=z.object({
+ id:z.string().uuid(),
+ name:z.string().trim().min(2,"Indica o nome do prémio.").max(120,"Máximo de 120 caracteres."),
+ category:z.enum(REWARD_CATEGORIES.map(c=>c.id) as [RewardCategory,...RewardCategory[]]),
+ costCents:z.number().int().min(100,"O custo mínimo é 1 €.").max(10_000_000,"O custo máximo é 100 000 €."),
+ description:z.string().trim().max(600,"Máximo de 600 caracteres."),
+ active:z.boolean(),
+});
+export const redeemSchema=z.object({token:z.string().regex(/^[A-Za-z0-9_-]{20,64}$/),rewardId:z.string().uuid(),note:z.string().trim().max(500,"Máximo de 500 caracteres.")});
+export const decideSchema=z.object({action:z.literal("decide"),id:z.string().uuid(),to:z.enum(["aprovado","recusado","entregue","cancelado"]),teamNote:z.string().trim().max(500,"Máximo de 500 caracteres.")});
+export const adjustSchema=z.object({action:z.literal("adjust"),ownerId:z.string().uuid(),amountCents:z.number().int().refine(v=>v!==0,"Indica um valor diferente de zero.").refine(v=>Math.abs(v)<=10_000_000,"O valor máximo é 100 000 €."),reason:z.string().trim().min(3,"Indica o motivo do ajuste.").max(300,"Máximo de 300 caracteres.")});
+
+/** Data de hoje em Lisboa (AAAA-MM-DD), para decidir se o check-in já chegou. */
+export const lisbonToday=(d=new Date())=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Lisbon"}).format(d);

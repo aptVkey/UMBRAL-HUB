@@ -9,9 +9,9 @@ export function present(r:Row):SavedCollaborator{return {...JSON.parse(r.payload
 /** Token de 192 bits; é a única credencial do link público do afiliado. */
 export function newToken(){const b=crypto.getRandomValues(new Uint8Array(24));return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 export async function findOne(id:string){const r=await database().prepare(`${SELECT_WITH_TOTALS} WHERE c.id=? GROUP BY c.id`).bind(id).first<Row>();return r?present(r):null;}
-export type DbResult={id:string;date:string;bookings:number;nights:number;revenue_cents:number;note:string};
-export const toResult=(r:DbResult):ResultRow=>({id:r.id,date:r.date,bookings:r.bookings,nights:r.nights,revenueCents:r.revenue_cents,note:r.note});
-export async function resultsFor(ownerId:string){const {results}=await database().prepare("SELECT id,date,bookings,nights,revenue_cents,note FROM collaborator_results WHERE owner_id=? ORDER BY date DESC,created_at DESC").bind(ownerId).all<DbResult>();return results.map(toResult);}
+export type DbResult={id:string;date:string;bookings:number;nights:number;revenue_cents:number;note:string;checkin:string|null};
+export const toResult=(r:DbResult):ResultRow=>({id:r.id,date:r.date,bookings:r.bookings,nights:r.nights,revenueCents:r.revenue_cents,note:r.note,checkin:r.checkin});
+export async function resultsFor(ownerId:string){const {results}=await database().prepare("SELECT id,date,bookings,nights,revenue_cents,note,checkin FROM collaborator_results WHERE owner_id=? ORDER BY date DESC,created_at DESC").bind(ownerId).all<DbResult>();return results.map(toResult);}
 export type ApplyCollabResult={ok:true,collaborator:SavedCollaborator}|{ok:false,status:number,error:string,issues?:{path:(string|number)[],message:string}[]};
 /**
  * Grava um parceiro ou afiliado (criação ou atualização), com a verificação de código
