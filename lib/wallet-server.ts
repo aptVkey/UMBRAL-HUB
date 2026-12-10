@@ -4,7 +4,7 @@
  */
 import {database} from "@/db/raw";
 import {newId} from "@/lib/property";
-import {HOLDS_BALANCE,MAX_PENDING,TRANSITIONS,lisbonToday,type Adjustment,type CreditLine,type Redemption,type RedemptionStatus,type Reward,type Wallet} from "./wallet";
+import {HOLDS_BALANCE,MAX_PENDING,TRANSITIONS,lisbonToday,points,type Adjustment,type CreditLine,type Redemption,type RedemptionStatus,type Reward,type Wallet} from "./wallet";
 
 /** Crédito de um resultado em cêntimos (o mesmo cálculo de `creditCents`). */
 const CREDIT_SQL="CASE WHEN r.discount_pct>0 AND r.discount_pct<100 THEN round(r.revenue_cents*r.discount_pct/(100-r.discount_pct)) ELSE 0 END";
@@ -82,7 +82,7 @@ export async function requestRedemption(ownerId:string,rewardId:string,note:stri
  const rw=reward.results[0] as {active:boolean,cost_cents:number|string}|undefined;
  if(!rw||!rw.active)return {ok:false,status:404,error:"Este prémio já não está disponível."};
  if(Number((pending.results[0] as any)?.n)>=MAX_PENDING)return {ok:false,status:409,error:`Tens ${MAX_PENDING} pedidos à espera de aprovação. Aguarda a resposta da equipa antes de fazer outro.`};
- return {ok:false,status:409,error:`O teu saldo disponível (${(Number((avail.results[0] as any)?.v)/100).toLocaleString("pt-PT",{style:"currency",currency:"EUR"})}) não chega para este prémio.`};
+ return {ok:false,status:409,error:`Os teus pontos disponíveis (${points(Number((avail.results[0] as any)?.v)||0)}) não chegam para este prémio.`};
 }
 
 /** A equipa aprova, recusa, marca como entregue ou cancela um pedido (só nas transições permitidas). */

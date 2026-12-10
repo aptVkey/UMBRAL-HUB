@@ -1052,3 +1052,4 @@ h2,h3{color:var(--brand-navy)}
 .wallet-public .ecom-seg{max-width:100%;overflow-x:auto}
 .wallet-visible{grid-column:1/-1;font-size:14px;color:var(--brand-ink)}
 @media(max-width:600px){.wallet-balance{grid-template-columns:repeat(3,minmax(0,1fr))}.wallet-balance>div{padding:14px 12px;border-right:1px solid var(--border)!important;border-bottom:0!important}.wallet-balance>div:last-child{border-right:0!important}.wallet-balance .wallet-balance-main{grid-column:1/-1;border-right:0!important;padding:18px 16px}.wallet-balance strong{font-size:15px;white-space:nowrap;overflow-wrap:normal}.wallet-balance .wallet-balance-main strong{font-size:26px}.wallet-balance span{font-size:11px;align-items:flex-start}.wallet-balance small{font-size:10.5px}.wallet-moves li{flex-wrap:wrap}.wallet-move-end{margin-left:45px;flex-direction:row;align-items:center}}
+.wallet-balance .wallet-balance-main strong em{font-style:normal;font-size:.55em;font-weight:500;color:#d5d8f0}
