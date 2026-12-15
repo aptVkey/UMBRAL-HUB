@@ -760,6 +760,8 @@ h2,h3{color:var(--brand-navy)}
 .bro-facts span{font-size:11.5px;color:var(--brand-gray)}
 .bro-facts strong{font-size:14px;font-weight:700;color:var(--brand-navy);line-height:1.25}
 .bro-facts small{font-size:11px;color:var(--brand-gray);line-height:1.35}.bro-facts small+small{margin-top:2px}
+.bro-fact-row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:8px;row-gap:2px}
+.bro-fact-row small{white-space:nowrap}
 .bro-fee-gap{flex:1 0 4px}
 .bro-fee{font-size:11px;line-height:1.35;color:var(--brand-gray)}
 .bro-fee b{color:var(--brand-coral);font-weight:700;white-space:nowrap}
