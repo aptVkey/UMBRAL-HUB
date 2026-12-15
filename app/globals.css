@@ -809,7 +809,6 @@ h2,h3{color:var(--brand-navy)}
 .bro-legal h3{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--brand-navy)}.bro-legal svg{width:16px;height:16px;flex:none}
 .bro-legal p{display:flex;gap:8px;align-items:flex-start}.bro-legal p svg{margin-top:2px}
 .bro-legal a{display:inline-flex;align-items:center;gap:8px;color:var(--brand-navy);font-weight:600}
-.bro-footer{display:flex;align-items:center;gap:12px;justify-content:center;padding:8px 0 4px;color:var(--brand-gray)}.bro-footer img{width:30px;height:30px}.bro-footer strong{display:block;font-family:"Montserrat Umbral",sans-serif;color:var(--brand-navy);font-size:13px}.bro-footer span{font-size:12px}
 /* recomendações */
 .bro-recs{display:grid;gap:10px}
 .bro-rec{background:#f7f7fa;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}

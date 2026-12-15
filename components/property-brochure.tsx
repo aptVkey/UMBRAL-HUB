@@ -15,7 +15,6 @@ const telHref=(v:string)=>'tel:'+v.replace(/[^\d+]/g,'');
 const waHref=(v:string)=>{let d=v.replace(/\D/g,'');if(d.length===9)d='351'+d;return `https://wa.me/${d}`};
 /** Os textos do livro podem trazer **negrito** (colado de mensagens): mostra-o como negrito em vez de asteriscos. */
 const rich=(text:string)=>text.split(/\*\*([^*\n][^*]*?)\*\*/g).map((part,i)=>i%2?<strong key={i}>{part}</strong>:part);
-const LOCALE:Record<Lang,string>={pt:'pt-PT',en:'en-GB',fr:'fr-FR',es:'es-ES',de:'de-DE'};
 const LANG_KEY='umbral-guestbook-lang';
 
 /** Língua: ?lang= no link, depois a última escolhida neste telemóvel, depois a do telemóvel; por omissão português. */
@@ -140,7 +139,6 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
      <p>{t.aima}</p>
      <a href={COMPLAINTS_URL} target="_blank" rel="noopener noreferrer"><BookOpen/> {t.complaints}</a>
     </div>
-    <footer className="bro-footer"><img src="/umbral-icon.png" alt=""/><div><strong>Umbral</strong><span>{t.updated} {new Date(p.updatedAt).toLocaleDateString(LOCALE[lang],{day:'numeric',month:'long',year:'numeric'})}</span></div></footer>
    </div>}
   </main>
 
