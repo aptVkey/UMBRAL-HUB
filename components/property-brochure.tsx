@@ -59,7 +59,7 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
  const welcome=texts.find(x=>x.key==='welcome'),guide=texts.filter(x=>x.key!=='welcome');
  const fee=(v?:string)=>{const n=Number((v||'').replace(',','.').replace(/[^\d.]/g,''));return v?.trim()?(n>0&&/^[\d\s.,€]+$/.test(v.trim())?n.toLocaleString(LOCALE[lang],{style:'currency',currency:'EUR',maximumFractionDigits:n%1?2:0}):v.trim()):''};
  const early=fee(p.earlyFee),late=fee(p.lateFee),cond=early||late?t.ifAvailable:'';
- const facts=[p.checkin&&{icon:<LogIn/>,label:t.checkin,value:`${t.from} ${p.checkin}`,extra:[p.checkinEnd&&`${t.until} ${p.checkinEnd}`,early&&`${t.earlyFee}: +${early} (${cond})`].filter(Boolean) as string[]},p.checkout&&{icon:<LogOut/>,label:t.checkout,value:`${t.until} ${p.checkout}`,extra:late?[`${t.lateFee}: +${late} (${cond})`]:[]},p.quietFrom&&p.quietTo&&{icon:<Moon/>,label:t.quiet,value:`${p.quietFrom} – ${p.quietTo}`,extra:[]}].filter(Boolean) as {icon:React.ReactNode,label:string,value:string,extra:string[]}[];
+ const facts=[p.checkin&&{icon:<LogIn/>,label:t.checkin,value:`${t.from} ${p.checkin}`,extra:p.checkinEnd?[`${t.until} ${p.checkinEnd}`]:[],fee:early?{label:t.earlyFee,price:early}:null},p.checkout&&{icon:<LogOut/>,label:t.checkout,value:`${t.until} ${p.checkout}`,extra:[],fee:late?{label:t.lateFee,price:late}:null},p.quietFrom&&p.quietTo&&{icon:<Moon/>,label:t.quiet,value:`${p.quietFrom} – ${p.quietTo}`,extra:[],fee:null}].filter(Boolean) as {icon:React.ReactNode,label:string,value:string,extra:string[],fee:{label:string,price:string}|null}[];
  const recGroups=REC_CATEGORIES.map(c=>({c,items:data.recommendations.filter(r=>r.category===c)})).filter(g=>g.items.length);
  const tabs=([['inicio',t.home,Home],['guia',t.info,BookOpen],recGroups.length?['perto',t.nearby,MapPinned]:null,['emergencias',t.emergency,Siren],['contactos',t.contacts,Phone]].filter(Boolean)) as [Tab,string,React.ComponentType][];
  // Separador no endereço (#guia…): o botão "voltar" do telemóvel volta ao separador anterior.
@@ -102,7 +102,7 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
 
   <main className="bro-main">
    {tab==='inicio'&&<div className="bro-view">
-    {facts.length>0&&<div className="bro-facts">{facts.map(f=><div key={f.label}>{f.icon}<span>{f.label}</span><strong>{f.value}</strong>{f.extra.map(x=><small key={x}>{x}</small>)}</div>)}</div>}
+    {facts.length>0&&<div className="bro-facts">{facts.map(f=><div key={f.label}>{f.icon}<span>{f.label}</span><strong>{f.value}</strong>{f.extra.map(x=><small key={x}>{x}</small>)}{f.fee&&<i className="bro-fee-gap" aria-hidden="true"/>}{f.fee&&<div className="bro-fee"><b>+{f.fee.price}</b><p>{f.fee.label}<em>{cond}</em></p></div>}</div>)}</div>}
     {welcome&&<div className="bro-card bro-welcome"><Sparkles/><div><p className={longWelcome&&!moreWelcome?'clamp':''}>{rich(welcome.body)}</p>{longWelcome&&<button type="button" className="bro-link" onClick={()=>setMoreWelcome(v=>!v)}>{moreWelcome?t.readLess:t.readMore}</button>}</div></div>}
     <div className="bro-tiles">
      {p.wifiNetwork&&<button type="button" className="bro-tile" onClick={()=>setSheet({kind:'wifi'})}><span className="bro-tile-icon"><Wifi/></span><strong>{t.wifi}</strong></button>}

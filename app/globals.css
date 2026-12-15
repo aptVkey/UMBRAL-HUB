@@ -760,6 +760,12 @@ h2,h3{color:var(--brand-navy)}
 .bro-facts span{font-size:11.5px;color:var(--brand-gray)}
 .bro-facts strong{font-size:14px;font-weight:700;color:var(--brand-navy);line-height:1.25}
 .bro-facts small{font-size:11px;color:var(--brand-gray);line-height:1.35}.bro-facts small+small{margin-top:2px}
+.bro-fee-gap{flex:1 0 10px}
+.bro-fee{padding-top:12px;border-top:1px dashed #e4e6f0;display:flex;align-items:center;gap:10px}
+.bro-fee b{flex:none;display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:50px;background:#fdecee;color:var(--brand-coral);font:800 12.5px/1 "Montserrat Umbral",sans-serif;white-space:nowrap}
+.bro-fee p{min-width:0;font-size:12px;font-weight:600;color:var(--brand-navy);line-height:1.3}
+.bro-fee em{display:block;font-style:normal;font-weight:400;font-size:11px;color:var(--brand-gray);margin-top:1px}
+@media (max-width:559px){.bro-fee{flex-direction:column;align-items:flex-start;gap:6px;padding-top:10px}.bro-fee b{height:22px;padding:0 8px;font-size:11.5px}.bro-fee p{font-size:11px}.bro-fee em{font-size:10.5px}}
 .bro-welcome{display:flex;gap:12px;align-items:flex-start}.bro-welcome>svg{width:20px;height:20px;color:var(--brand-coral);flex:none;margin-top:2px}
 .bro-welcome p{font-size:14.5px;line-height:1.65;white-space:pre-line}
 .bro-welcome p.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
