@@ -74,6 +74,8 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
   <div className="bro-rec-actions"><a href={recMapUrl(r,p.city)} target="_blank" rel="noopener noreferrer"><Navigation/> {t.openMap}</a>{r.phone&&<a href={telHref(r.phone)}><Phone/> {t.call}</a>}{r.website&&<a href={r.website} target="_blank" rel="noopener noreferrer"><Globe/> {t.website}</a>}</div>
  </div>};
  const longWelcome=(welcome?.body.length||0)>280;
+ // O cartão de ajuda entra na grelha de atalhos: ocupa 2 colunas quando a última linha tem só um atalho (computador), senão a linha toda.
+ const tileCount=(p.wifiNetwork?1:0)+guide.length+(recGroups.length?1:0);
 
  return <div className="bro">
   {data.preview&&<div className="bro-preview"><Eye/> {t.preview}</div>}
@@ -100,9 +102,9 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
      {p.wifiNetwork&&<button type="button" className="bro-tile" onClick={()=>setSheet({kind:'wifi'})}><span className="bro-tile-icon"><Wifi/></span><strong>{t.wifi}</strong></button>}
      {guide.map(x=>{const Icon=TEXT_ICON[x.key];return <button type="button" key={x.key} className="bro-tile" onClick={()=>setSheet({kind:'text',key:x.key})}><span className="bro-tile-icon"><Icon/></span><strong>{TEXT_TITLE[x.key][lang]}</strong></button>})}
      {recGroups.length>0&&<button type="button" className="bro-tile" onClick={()=>go('perto')}><span className="bro-tile-icon"><MapPinned/></span><strong>{t.recommendations}</strong></button>}
-    </div>
-    {p.phone&&<div className="bro-help"><div><strong>{t.help}</strong><span>{t.helpText}</span></div>
+    {p.phone&&<div className={'bro-help'+(tileCount%3===1?' span2':'')}><div><strong>{t.help}</strong><span>{t.helpText}</span></div>
      <div className="bro-help-actions">{p.whatsapp&&<a href={waHref(p.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle/> {t.whatsapp}</a>}<a href={telHref(p.phone)}><Phone/> {t.call}</a></div></div>}
+    </div>
     <a className="bro-book" href="https://byumbral.com" target="_blank" rel="noopener noreferrer"><div><span>{t.bookAgain}</span><strong>{t.bookAgainText}</strong></div><span className="bro-book-go"><ArrowUpRight/></span></a>
    </div>}
 
