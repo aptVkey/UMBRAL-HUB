@@ -69,6 +69,8 @@ export default function GuestbookEditor({draft,patch,savedName,canEdit,cityCount
     <GField label="Silêncio a partir das" value={g.quietFrom} onChange={v=>set({quietFrom:v})} type="time"/>
     <GField label="Silêncio até às" value={g.quietTo} onChange={v=>set({quietTo:v})} type="time"/>
     <GField label="Tabela de quebras e danos (link)" value={g.damageUrl} onChange={v=>set({damageUrl:v})} placeholder="https://" type="url"/>
+    <GField label="Custo do check-in antecipado (€)" value={g.earlyFee} onChange={v=>set({earlyFee:v})} placeholder="Ex.: 20 — vazio se não houver"/>
+    <GField label="Custo da saída tardia (€)" value={g.lateFee} onChange={v=>set({lateFee:v})} placeholder="Ex.: 20 — vazio se não houver"/>
    </div>
    <p className="field-help">Check-in e check-out vêm das Regras (época alta): {pol('checkin')?`check-in a partir das ${pol('checkin')}${pol('checkinEnd')?` até às ${pol('checkinEnd')}`:''}`:'check-in por preencher'} · {pol('checkout')?`check-out até às ${pol('checkout')}`:'check-out por preencher'}. Morada, email, registo, comodidades e fotos vêm das outras secções da ficha.</p>
   </div>

@@ -759,7 +759,7 @@ h2,h3{color:var(--brand-navy)}
 .bro-facts svg{width:18px;height:18px;color:var(--brand-coral);margin-bottom:6px}
 .bro-facts span{font-size:11.5px;color:var(--brand-gray)}
 .bro-facts strong{font-size:14px;font-weight:700;color:var(--brand-navy);line-height:1.25}
-.bro-facts small{font-size:11px;color:var(--brand-gray)}
+.bro-facts small{font-size:11px;color:var(--brand-gray);line-height:1.35}.bro-facts small+small{margin-top:2px}
 .bro-welcome{display:flex;gap:12px;align-items:flex-start}.bro-welcome>svg{width:20px;height:20px;color:var(--brand-coral);flex:none;margin-top:2px}
 .bro-welcome p{font-size:14.5px;line-height:1.65;white-space:pre-line}
 .bro-welcome p.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}

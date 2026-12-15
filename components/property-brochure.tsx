@@ -5,7 +5,7 @@ import {Toaster} from '@/components/ui/sonner';
 import {toast} from 'sonner';
 import {LANGS,LANG_LABEL,UI,TEXT_TITLE,GUEST_TEXTS,REC_CATEGORIES,REC_LABEL,COMPLAINTS_URL,pick,recMapUrl,isLang,type Lang,type GuestTextKey,type Translations,type Recommendation,type RecCategory} from '@/lib/guestbook';
 
-type Book={name:string,type:string,city:string,region:string,address:string,postal:string,license:string,email:string,phone:string,whatsapp:boolean,checkin:string,checkinEnd:string,checkout:string,quietFrom:string,quietTo:string,wifiNetwork:string,wifiPassword:string,damageUrl:string,texts:Record<GuestTextKey,Translations>,updatedAt:string};
+type Book={name:string,type:string,city:string,region:string,address:string,postal:string,license:string,email:string,phone:string,whatsapp:boolean,checkin:string,checkinEnd:string,checkout:string,quietFrom:string,quietTo:string,wifiNetwork:string,wifiPassword:string,damageUrl:string,earlyFee?:string,lateFee?:string,texts:Record<GuestTextKey,Translations>,updatedAt:string};
 type Rec=Recommendation&{distanceM?:number|null};
 type Data={preview:boolean,property:Book,recommendations:Rec[]};
 const TEXT_ICON:Record<GuestTextKey,React.ComponentType>={welcome:Sparkles,arrival:DoorOpen,departure:DoorClosed,houseRules:ScrollText,services:ConciergeBell,appliances:WashingMachine,waste:Recycle,parking:ParkingCircle,safety:FireExtinguisher};
@@ -57,7 +57,9 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
  const mapUrl=p.address||p.city?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,p.address,p.postal,p.city].filter(Boolean).join(', '))}`:'';
  const texts=GUEST_TEXTS.map(g=>({key:g.key as GuestTextKey,body:pick(p.texts?.[g.key],lang)})).filter(x=>x.body);
  const welcome=texts.find(x=>x.key==='welcome'),guide=texts.filter(x=>x.key!=='welcome');
- const facts=[p.checkin&&{icon:<LogIn/>,label:t.checkin,value:`${t.from} ${p.checkin}`,extra:p.checkinEnd?`${t.until} ${p.checkinEnd}`:''},p.checkout&&{icon:<LogOut/>,label:t.checkout,value:`${t.until} ${p.checkout}`,extra:''},p.quietFrom&&p.quietTo&&{icon:<Moon/>,label:t.quiet,value:`${p.quietFrom} – ${p.quietTo}`,extra:''}].filter(Boolean) as {icon:React.ReactNode,label:string,value:string,extra:string}[];
+ const fee=(v?:string)=>{const n=Number((v||'').replace(',','.').replace(/[^\d.]/g,''));return v?.trim()?(n>0&&/^[\d\s.,€]+$/.test(v.trim())?n.toLocaleString(LOCALE[lang],{style:'currency',currency:'EUR',maximumFractionDigits:n%1?2:0}):v.trim()):''};
+ const early=fee(p.earlyFee),late=fee(p.lateFee),cond=early||late?t.ifAvailable:'';
+ const facts=[p.checkin&&{icon:<LogIn/>,label:t.checkin,value:`${t.from} ${p.checkin}`,extra:[p.checkinEnd&&`${t.until} ${p.checkinEnd}`,early&&`${t.earlyFee}: +${early} (${cond})`].filter(Boolean) as string[]},p.checkout&&{icon:<LogOut/>,label:t.checkout,value:`${t.until} ${p.checkout}`,extra:late?[`${t.lateFee}: +${late} (${cond})`]:[]},p.quietFrom&&p.quietTo&&{icon:<Moon/>,label:t.quiet,value:`${p.quietFrom} – ${p.quietTo}`,extra:[]}].filter(Boolean) as {icon:React.ReactNode,label:string,value:string,extra:string[]}[];
  const recGroups=REC_CATEGORIES.map(c=>({c,items:data.recommendations.filter(r=>r.category===c)})).filter(g=>g.items.length);
  const tabs=([['inicio',t.home,Home],['guia',t.info,BookOpen],recGroups.length?['perto',t.nearby,MapPinned]:null,['emergencias',t.emergency,Siren],['contactos',t.contacts,Phone]].filter(Boolean)) as [Tab,string,React.ComponentType][];
  // Separador no endereço (#guia…): o botão "voltar" do telemóvel volta ao separador anterior.
@@ -100,7 +102,7 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
 
   <main className="bro-main">
    {tab==='inicio'&&<div className="bro-view">
-    {facts.length>0&&<div className="bro-facts">{facts.map(f=><div key={f.label}>{f.icon}<span>{f.label}</span><strong>{f.value}</strong>{f.extra&&<small>{f.extra}</small>}</div>)}</div>}
+    {facts.length>0&&<div className="bro-facts">{facts.map(f=><div key={f.label}>{f.icon}<span>{f.label}</span><strong>{f.value}</strong>{f.extra.map(x=><small key={x}>{x}</small>)}</div>)}</div>}
     {welcome&&<div className="bro-card bro-welcome"><Sparkles/><div><p className={longWelcome&&!moreWelcome?'clamp':''}>{rich(welcome.body)}</p>{longWelcome&&<button type="button" className="bro-link" onClick={()=>setMoreWelcome(v=>!v)}>{moreWelcome?t.readLess:t.readMore}</button>}</div></div>}
     <div className="bro-tiles">
      {p.wifiNetwork&&<button type="button" className="bro-tile" onClick={()=>setSheet({kind:'wifi'})}><span className="bro-tile-icon"><Wifi/></span><strong>{t.wifi}</strong></button>}
@@ -114,7 +116,7 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
    {tab==='guia'&&<div className="bro-view">
     <div className="bro-view-head"><h2>{t.info}</h2><p>{t.infoIntro}</p></div>
     {p.wifiNetwork&&<section className="bro-wifi" aria-label={t.wifi}><div className="bro-wifi-icon"><Wifi/></div>{wifiRows}</section>}
-    {guide.filter(x=>x.key!=='arrival').map(x=>{const Icon=TEXT_ICON[x.key];return <section key={x.key} id={x.key} className="bro-card bro-guide">
+    {guide.filter(x=>x.key!=='arrival'&&x.key!=='departure').map(x=>{const Icon=TEXT_ICON[x.key];return <section key={x.key} id={x.key} className="bro-card bro-guide">
      <h3><span className="bro-tile-icon sm"><Icon/></span>{TEXT_TITLE[x.key][lang]}</h3><div className="bro-text">{rich(x.body)}</div>{x.key==='houseRules'&&rulesExtra}
     </section>})}
    </div>}

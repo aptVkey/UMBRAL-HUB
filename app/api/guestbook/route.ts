@@ -27,7 +27,7 @@ export async function GET(request:Request){
   return reply({preview,property:{
    name:p.name,type:p.type,city:p.city,region:p.region,address:p.address,postal:p.postal,license:p.license,email:p.email,
    phone:g.contactPhone||p.phone,whatsapp:g.whatsapp,checkin:pol("checkin"),checkinEnd:pol("checkinEnd"),checkout:pol("checkout"),
-   quietFrom:g.quietFrom,quietTo:g.quietTo,wifiNetwork:g.wifiNetwork,wifiPassword:g.wifiPassword,damageUrl:g.damageUrl,texts:g.texts,
+   quietFrom:g.quietFrom,quietTo:g.quietTo,wifiNetwork:g.wifiNetwork,wifiPassword:g.wifiPassword,damageUrl:g.damageUrl,earlyFee:g.earlyFee,lateFee:g.lateFee,texts:g.texts,
    updatedAt:row.updated_at,
   },recommendations});
  }catch(e){console.error("Load guestbook",e);return reply({error:"Não foi possível carregar. Tenta novamente."},503)}
