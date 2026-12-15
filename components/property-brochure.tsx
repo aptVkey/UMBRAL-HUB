@@ -114,7 +114,7 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
    {tab==='guia'&&<div className="bro-view">
     <div className="bro-view-head"><h2>{t.info}</h2><p>{t.infoIntro}</p></div>
     {p.wifiNetwork&&<section className="bro-wifi" aria-label={t.wifi}><div className="bro-wifi-icon"><Wifi/></div>{wifiRows}</section>}
-    {guide.map(x=>{const Icon=TEXT_ICON[x.key];return <section key={x.key} id={x.key} className="bro-card bro-guide">
+    {guide.filter(x=>x.key!=='arrival').map(x=>{const Icon=TEXT_ICON[x.key];return <section key={x.key} id={x.key} className="bro-card bro-guide">
      <h3><span className="bro-tile-icon sm"><Icon/></span>{TEXT_TITLE[x.key][lang]}</h3><div className="bro-text">{rich(x.body)}</div>{x.key==='houseRules'&&rulesExtra}
     </section>})}
    </div>}
