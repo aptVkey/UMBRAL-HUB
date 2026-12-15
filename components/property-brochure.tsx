@@ -1,17 +1,20 @@
 "use client";
-import {useEffect,useMemo,useRef,useState} from 'react';
-import {MapPin,Phone,Mail,Share2,Navigation,LogIn,LogOut,Moon,Check,X,ChevronLeft,ChevronRight,Images,FileBadge,LoaderCircle,Wifi,Copy,Languages,MessageCircle,Siren,HeartPulse,ShieldAlert,BookOpen,ExternalLink,Utensils,Coffee,ShoppingBasket,Landmark,Waves,Mountain,ShoppingBag,Bus,Cross,Sparkles,DoorOpen,DoorClosed,ScrollText,ConciergeBell,WashingMachine,Recycle,ParkingCircle,FireExtinguisher,Eye,Globe} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {MapPin,Phone,Mail,Share2,Navigation,LogIn,LogOut,Moon,Check,X,ChevronDown,ArrowUpRight,Home,MapPinned,FileBadge,LoaderCircle,Wifi,Copy,Languages,MessageCircle,Siren,HeartPulse,ShieldAlert,BookOpen,ExternalLink,Utensils,Coffee,ShoppingBasket,Landmark,Waves,Mountain,ShoppingBag,Bus,Cross,Sparkles,DoorOpen,DoorClosed,ScrollText,ConciergeBell,WashingMachine,Recycle,ParkingCircle,FireExtinguisher,Eye,Globe} from 'lucide-react';
 import {Toaster} from '@/components/ui/sonner';
 import {toast} from 'sonner';
-import {LANGS,LANG_LABEL,UI,TEXT_TITLE,GUEST_TEXTS,REC_CATEGORIES,REC_LABEL,AMENITY_GROUP_LABEL,COMPLAINTS_URL,amenityLabel,pick,recMapUrl,isLang,type Lang,type GuestTextKey,type Translations,type Recommendation,type RecCategory} from '@/lib/guestbook';
+import {LANGS,LANG_LABEL,UI,TEXT_TITLE,GUEST_TEXTS,REC_CATEGORIES,REC_LABEL,COMPLAINTS_URL,pick,recMapUrl,isLang,type Lang,type GuestTextKey,type Translations,type Recommendation,type RecCategory} from '@/lib/guestbook';
 
-type Book={name:string,type:string,city:string,region:string,address:string,postal:string,license:string,email:string,phone:string,whatsapp:boolean,checkin:string,checkinEnd:string,checkout:string,quietFrom:string,quietTo:string,wifiNetwork:string,wifiPassword:string,damageUrl:string,texts:Record<GuestTextKey,Translations>,amenities:{label:string,group:string}[],updatedAt:string};
-type Data={preview:boolean,property:Book,photos:string[],recommendations:Recommendation[]};
+type Book={name:string,type:string,city:string,region:string,address:string,postal:string,license:string,email:string,phone:string,whatsapp:boolean,checkin:string,checkinEnd:string,checkout:string,quietFrom:string,quietTo:string,wifiNetwork:string,wifiPassword:string,damageUrl:string,texts:Record<GuestTextKey,Translations>,updatedAt:string};
+type Data={preview:boolean,property:Book,recommendations:Recommendation[]};
 const TEXT_ICON:Record<GuestTextKey,React.ComponentType>={welcome:Sparkles,arrival:DoorOpen,departure:DoorClosed,houseRules:ScrollText,services:ConciergeBell,appliances:WashingMachine,waste:Recycle,parking:ParkingCircle,safety:FireExtinguisher};
 const REC_ICON:Record<RecCategory,React.ComponentType>={restaurants:Utensils,cafes:Coffee,groceries:ShoppingBasket,culture:Landmark,beaches:Waves,activities:Mountain,shopping:ShoppingBag,transport:Bus,health:Cross};
-const photoSrc=(id:string,w:number)=>`/api/guestbook/photo?id=${encodeURIComponent(id)}&w=${w}`;
+/** "+351934929509" → "+351 934 929 509" para ler melhor; outros formatos ficam como estão. */
+const phoneLabel=(v:string)=>{const d=v.replace(/[^\d+]/g,'');const m=d.match(/^(\+351)?(\d{3})(\d{3})(\d{3})$/);return m?[m[1],m[2],m[3],m[4]].filter(Boolean).join(' '):v};
 const telHref=(v:string)=>'tel:'+v.replace(/[^\d+]/g,'');
 const waHref=(v:string)=>{let d=v.replace(/\D/g,'');if(d.length===9)d='351'+d;return `https://wa.me/${d}`};
+/** Os textos do livro podem trazer **negrito** (colado de mensagens): mostra-o como negrito em vez de asteriscos. */
+const rich=(text:string)=>text.split(/\*\*([^*\n][^*]*?)\*\*/g).map((part,i)=>i%2?<strong key={i}>{part}</strong>:part);
 const LOCALE:Record<Lang,string>={pt:'pt-PT',en:'en-GB',fr:'fr-FR',es:'es-ES',de:'de-DE'};
 const LANG_KEY='umbral-guestbook-lang';
 
@@ -39,146 +42,124 @@ export default function PropertyBrochure({slug}:{slug:string}){
  return <><BookView data={data} lang={lang} onLang={choose}/><Toaster position="bottom-center"/></>;
 }
 
+type Tab='inicio'|'guia'|'perto'|'emergencias'|'contactos';
+type Sheet={kind:'wifi'}|{kind:'text',key:GuestTextKey}|{kind:'recs',cat:RecCategory};
+const TABS:Tab[]=['inicio','guia','perto','emergencias','contactos'];
+const tabFromHash=():Tab=>{const h=(typeof location!=='undefined'?location.hash.slice(1):'') as Tab;return TABS.includes(h)?h:'inicio'};
+
+/** Livro de informações para quem já reservou (aberto pelo QR code): ecrã inicial com atalhos e barra de separadores em baixo, como uma app. */
 function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}){
  const p=data.property,t=UI[lang];
- const [lightbox,setLightbox]=useState<number|null>(null),[showAll,setShowAll]=useState(false),[langOpen,setLangOpen]=useState(false);
- const cover=data.photos[0];
+ const [tab,setTab]=useState<Tab>('inicio'),[sheet,setSheet]=useState<Sheet|null>(null),[langOpen,setLangOpen]=useState(false),[moreWelcome,setMoreWelcome]=useState(false);
  const mapUrl=p.address||p.city?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,p.address,p.postal,p.city].filter(Boolean).join(', '))}`:'';
- const texts=GUEST_TEXTS.map(g=>({key:g.key,body:pick(p.texts?.[g.key],lang)})).filter(x=>x.body);
- const welcome=texts.find(x=>x.key==='welcome');
+ const texts=GUEST_TEXTS.map(g=>({key:g.key as GuestTextKey,body:pick(p.texts?.[g.key],lang)})).filter(x=>x.body);
+ const welcome=texts.find(x=>x.key==='welcome'),guide=texts.filter(x=>x.key!=='welcome');
  const facts=[p.checkin&&{icon:<LogIn/>,label:t.checkin,value:`${t.from} ${p.checkin}`,extra:p.checkinEnd?`${t.until} ${p.checkinEnd}`:''},p.checkout&&{icon:<LogOut/>,label:t.checkout,value:`${t.until} ${p.checkout}`,extra:''},p.quietFrom&&p.quietTo&&{icon:<Moon/>,label:t.quiet,value:`${p.quietFrom} – ${p.quietTo}`,extra:''}].filter(Boolean) as {icon:React.ReactNode,label:string,value:string,extra:string}[];
- const amenityGroups=useMemo(()=>{const order=Object.keys(AMENITY_GROUP_LABEL);const m=new Map<string,string[]>();for(const a of p.amenities){const g=a.group||'Personalizadas';if(!m.has(g))m.set(g,[]);m.get(g)!.push(amenityLabel(a.label,lang))}return [...m.entries()].sort((a,b)=>(order.indexOf(a[0])+1||99)-(order.indexOf(b[0])+1||99))},[p.amenities,lang]);
  const recGroups=REC_CATEGORIES.map(c=>({c,items:data.recommendations.filter(r=>r.category===c)})).filter(g=>g.items.length);
- const sections=[
-  p.wifiNetwork&&{id:'wifi',label:t.wifi},
-  ...texts.filter(x=>x.key!=='welcome').map(x=>({id:x.key,label:TEXT_TITLE[x.key][lang]})),
-  p.amenities.length&&{id:'comodidades',label:t.amenities},
-  data.photos.length&&{id:'fotos',label:t.photos},
-  recGroups.length&&{id:'recomendacoes',label:t.recommendations},
-  {id:'emergencias',label:t.emergency},
-  {id:'contactos',label:t.contacts},
- ].filter(Boolean) as {id:string,label:string}[];
- const active=useActiveSection(sections.map(s=>s.id));
- const navRef=useRef<HTMLElement>(null);
- useEffect(()=>{const nav=navRef.current,el=nav?.querySelector<HTMLElement>('a.on');if(nav&&el)nav.scrollTo({left:el.offsetLeft-nav.clientWidth/2+el.clientWidth/2,behavior:'smooth'})},[active]);
+ const tabs=([['inicio',t.home,Home],['guia',t.info,BookOpen],recGroups.length?['perto',t.nearby,MapPinned]:null,['emergencias',t.emergency,Siren],['contactos',t.contacts,Phone]].filter(Boolean)) as [Tab,string,React.ComponentType][];
+ // Separador no endereço (#guia…): o botão "voltar" do telemóvel volta ao separador anterior.
+ useEffect(()=>{const sync=()=>{const h=tabFromHash();setSheet(null);setTab(h==='perto'&&!recGroups.length?'inicio':h)};sync();window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync)
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[]);
+ const go=(next:Tab)=>{setLangOpen(false);setSheet(null);if(next===tab){window.scrollTo({top:0,behavior:'smooth'});return}history.pushState(null,'','#'+next);setTab(next);window.scrollTo({top:0})};
  async function copy(v:string){try{await navigator.clipboard.writeText(v);toast.success(t.copied)}catch{}}
- async function share(){const url=location.href;try{if(navigator.share){await navigator.share({title:p.name,url});return}await navigator.clipboard.writeText(url);toast.success(t.linkCopied)}catch{}}
- const shown=showAll?data.photos:data.photos.slice(0,9);
+ async function share(){const url=location.href.split('#')[0];try{if(navigator.share){await navigator.share({title:p.name,url});return}await navigator.clipboard.writeText(url);toast.success(t.linkCopied)}catch{}}
+ const wifiRows=p.wifiNetwork?<div className="bro-wifi-rows">
+  <div><span>{t.network}</span><strong>{p.wifiNetwork}</strong><button type="button" aria-label={`${t.copy} ${t.network}`} onClick={()=>copy(p.wifiNetwork)}><Copy/></button></div>
+  {p.wifiPassword&&<div><span>{t.password}</span><strong className="mono">{p.wifiPassword}</strong><button type="button" aria-label={`${t.copy} ${t.password}`} onClick={()=>copy(p.wifiPassword)}><Copy/></button></div>}
+ </div>:null;
+ const rulesExtra=(p.quietFrom&&p.quietTo||p.damageUrl)?<div className="bro-chips">{p.quietFrom&&p.quietTo&&<span><Moon/> {t.quietRule}: {p.quietFrom} – {p.quietTo}</span>}{p.damageUrl&&<a href={p.damageUrl} target="_blank" rel="noopener noreferrer"><ExternalLink/> {t.damage}</a>}</div>:null;
+ const recCard=(r:Recommendation)=>{const note=pick(r.note,lang);return <div key={r.id} className="bro-rec">
+  <strong>{r.name}</strong>{note&&<p>{note}</p>}{r.address&&<small><MapPin/> {r.address}</small>}
+  <div className="bro-rec-actions"><a href={recMapUrl(r,p.city)} target="_blank" rel="noopener noreferrer"><Navigation/> {t.openMap}</a>{r.phone&&<a href={telHref(r.phone)}><Phone/> {t.call}</a>}{r.website&&<a href={r.website} target="_blank" rel="noopener noreferrer"><Globe/> {t.website}</a>}</div>
+ </div>};
+ const longWelcome=(welcome?.body.length||0)>280;
 
  return <div className="bro">
   {data.preview&&<div className="bro-preview"><Eye/> {t.preview}</div>}
-  <header className={'bro-hero'+(cover?' has-photo':'')} style={cover?{backgroundImage:`url(${photoSrc(cover,1600)})`}:undefined}>
-   <div className="bro-hero-bar">
-    <div className="bro-lang"><button type="button" className="bro-round bro-lang-btn" aria-label={t.language} aria-expanded={langOpen} onClick={()=>setLangOpen(o=>!o)}><Languages/><span>{lang.toUpperCase()}</span></button>
-     {langOpen&&<div className="bro-lang-menu" role="menu">{LANGS.map(l=><button key={l} type="button" role="menuitemradio" aria-checked={l===lang} className={l===lang?'on':''} onClick={()=>{onLang(l);setLangOpen(false)}}><span>{l.toUpperCase()}</span>{LANG_LABEL[l]}{l===lang&&<Check/>}</button>)}</div>}</div>
-    <img src="/umbral-logo-white.png" alt="Umbral" className="bro-logo"/>
-    <button type="button" className="bro-round" aria-label={t.share} onClick={share}><Share2/></button>
-   </div>
-   <div className="bro-hero-text">
-    <div className="bro-kicker">{t.guide}</div>
+  <header className="bro-head">
+   <div className="bro-head-inner">
+    <div className="bro-head-bar">
+     <img src="/umbral-logo-white.png" alt="Umbral" className="bro-logo" width="640" height="125"/>
+     <div className="bro-head-actions">
+      <div className="bro-lang"><button type="button" className="bro-pill" aria-label={t.language} aria-expanded={langOpen} onClick={()=>setLangOpen(o=>!o)}><Languages/><span>{lang.toUpperCase()}</span><ChevronDown className="bro-caret"/></button>
+       {langOpen&&<div className="bro-lang-menu" role="menu">{LANGS.map(l=><button key={l} type="button" role="menuitemradio" aria-checked={l===lang} className={l===lang?'on':''} onClick={()=>{onLang(l);setLangOpen(false)}}><span>{l.toUpperCase()}</span>{LANG_LABEL[l]}{l===lang&&<Check/>}</button>)}</div>}</div>
+      <button type="button" className="bro-pill icon" aria-label={t.share} onClick={share}><Share2/></button>
+     </div>
+    </div>
     <h1>{p.name}</h1>
-    {(p.city||p.address)&&<p><MapPin/>{p.city||p.address}</p>}
+    <p className="bro-sub">{t.welcomeHome}{p.city&&<span><MapPin/>{p.city}</span>}</p>
    </div>
-   {cover&&<button type="button" className="bro-hero-photos" onClick={()=>setLightbox(0)}><Images/> {data.photos.length} {t.photos.toLowerCase()}</button>}
   </header>
 
-  <div className="bro-body">
-   {(p.phone||mapUrl||p.email)&&<div className="bro-actions">
-    {p.phone&&<a href={telHref(p.phone)}><Phone/><span>{t.call}</span></a>}
-    {p.phone&&p.whatsapp&&<a href={waHref(p.phone)} target="_blank" rel="noopener noreferrer" className="wa"><MessageCircle/><span>{t.whatsapp}</span></a>}
-    {mapUrl&&<a href={mapUrl} target="_blank" rel="noopener noreferrer"><Navigation/><span>{t.map}</span></a>}
-    {p.email&&<a href={`mailto:${p.email}`}><Mail/><span>{t.email}</span></a>}
+  <main className="bro-main">
+   {tab==='inicio'&&<div className="bro-view">
+    {facts.length>0&&<div className="bro-facts">{facts.map(f=><div key={f.label}>{f.icon}<span>{f.label}</span><strong>{f.value}</strong>{f.extra&&<small>{f.extra}</small>}</div>)}</div>}
+    {welcome&&<div className="bro-card bro-welcome"><Sparkles/><div><p className={longWelcome&&!moreWelcome?'clamp':''}>{rich(welcome.body)}</p>{longWelcome&&<button type="button" className="bro-link" onClick={()=>setMoreWelcome(v=>!v)}>{moreWelcome?t.readLess:t.readMore}</button>}</div></div>}
+    <div className="bro-tiles">
+     {p.wifiNetwork&&<button type="button" className="bro-tile" onClick={()=>setSheet({kind:'wifi'})}><span className="bro-tile-icon"><Wifi/></span><strong>{t.wifi}</strong></button>}
+     {guide.map(x=>{const Icon=TEXT_ICON[x.key];return <button type="button" key={x.key} className="bro-tile" onClick={()=>setSheet({kind:'text',key:x.key})}><span className="bro-tile-icon"><Icon/></span><strong>{TEXT_TITLE[x.key][lang]}</strong></button>})}
+     {recGroups.length>0&&<button type="button" className="bro-tile" onClick={()=>go('perto')}><span className="bro-tile-icon"><MapPinned/></span><strong>{t.recommendations}</strong></button>}
+    </div>
+    {p.phone&&<div className="bro-help"><div><strong>{t.help}</strong><span>{t.helpText}</span></div>
+     <div className="bro-help-actions">{p.whatsapp&&<a href={waHref(p.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle/> {t.whatsapp}</a>}<a href={telHref(p.phone)}><Phone/> {t.call}</a></div></div>}
+    <a className="bro-book" href="https://byumbral.com" target="_blank" rel="noopener noreferrer"><div><span>{t.bookAgain}</span><strong>{t.bookAgainText}</strong></div><span className="bro-book-go"><ArrowUpRight/></span></a>
    </div>}
 
-   {welcome&&<p className="bro-welcome">{welcome.body}</p>}
+   {tab==='guia'&&<div className="bro-view">
+    <div className="bro-view-head"><h2>{t.info}</h2><p>{t.infoIntro}</p></div>
+    {p.wifiNetwork&&<section className="bro-wifi" aria-label={t.wifi}><div className="bro-wifi-icon"><Wifi/></div>{wifiRows}</section>}
+    {guide.map(x=>{const Icon=TEXT_ICON[x.key];return <section key={x.key} id={x.key} className="bro-card bro-guide">
+     <h3><span className="bro-tile-icon sm"><Icon/></span>{TEXT_TITLE[x.key][lang]}</h3><div className="bro-text">{rich(x.body)}</div>{x.key==='houseRules'&&rulesExtra}
+    </section>})}
+   </div>}
 
-   {p.wifiNetwork&&<section id="wifi" className="bro-wifi" aria-label={t.wifi}>
-    <div className="bro-wifi-icon"><Wifi/></div>
-    <div className="bro-wifi-rows">
-     <div><span>{t.network}</span><strong>{p.wifiNetwork}</strong><button type="button" aria-label={`${t.copy} ${t.network}`} onClick={()=>copy(p.wifiNetwork)}><Copy/></button></div>
-     {p.wifiPassword&&<div><span>{t.password}</span><strong className="mono">{p.wifiPassword}</strong><button type="button" aria-label={`${t.copy} ${t.password}`} onClick={()=>copy(p.wifiPassword)}><Copy/></button></div>}
-    </div>
-   </section>}
+   {tab==='perto'&&<div className="bro-view">
+    <div className="bro-view-head"><h2>{t.nearby}</h2><p>{t.nearbyIntro}</p></div>
+    <div className="bro-tiles">{recGroups.map(({c,items})=>{const Icon=REC_ICON[c];return <button type="button" key={c} className="bro-tile" onClick={()=>setSheet({kind:'recs',cat:c})}><span className="bro-tile-icon"><Icon/></span><strong>{REC_LABEL[c][lang]}</strong><small>{items.length} {t.places}</small></button>})}</div>
+   </div>}
 
-   {facts.length>0&&<div className="bro-facts">{facts.map(f=><div key={f.label}>{f.icon}<span>{f.label}</span><strong className={f.value.length>13?'long':''}>{f.value}</strong>{f.extra&&<small>{f.extra}</small>}</div>)}</div>}
+   {tab==='emergencias'&&<div className="bro-view">
+    <div className="bro-view-head"><h2>{t.emergency}</h2><p>{t.emergencyIntro}</p></div>
+    <a href="tel:112" className="bro-line sos"><div><strong>112</strong><span>{t.e112}</span></div><span className="bro-line-icon"><Siren/></span></a>
+    <a href="tel:808242424" className="bro-line"><div><strong>808 24 24 24</strong><span>{t.sns}</span></div><span className="bro-line-icon"><HeartPulse/></span></a>
+    {p.phone&&<a href={telHref(p.phone)} className="bro-line"><div><strong>{phoneLabel(p.phone)}</strong><span>{t.host}</span></div><span className="bro-line-icon"><Phone/></span></a>}
+    {p.address&&<div className="bro-card bro-addr"><MapPin/><div><span>{t.address}</span><strong>{[p.address,[p.postal,p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</strong></div><button type="button" aria-label={`${t.copy} ${t.address}`} onClick={()=>copy([p.address,[p.postal,p.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}><Copy/></button></div>}
+   </div>}
 
-   {sections.length>1&&<nav className="bro-nav" aria-label={t.guide} ref={navRef}>{sections.map(s=><a key={s.id} href={'#'+s.id} className={active===s.id?'on':''}>{s.label}</a>)}</nav>}
-
-   {texts.filter(x=>x.key!=='welcome').map(x=>{const Icon=TEXT_ICON[x.key];return <section id={x.key} key={x.key} className="bro-section"><h2>{TEXT_TITLE[x.key][lang]}</h2>
-    <div className="bro-card bro-textcard"><Icon/><div className="bro-text">{x.body}</div></div>
-    {x.key==='houseRules'&&(p.quietFrom&&p.quietTo||p.damageUrl)&&<div className="bro-chips">{p.quietFrom&&p.quietTo&&<span><Moon/> {t.quietRule}: {p.quietFrom} – {p.quietTo}</span>}{p.damageUrl&&<a href={p.damageUrl} target="_blank" rel="noopener noreferrer"><ExternalLink/> {t.damage}</a>}</div>}
-   </section>})}
-
-   {p.amenities.length>0&&<section id="comodidades" className="bro-section"><h2>{t.amenities}</h2>
-    <div className="bro-amenities">{amenityGroups.map(([group,list])=><div key={group} className="bro-card"><h3>{AMENITY_GROUP_LABEL[group]?.[lang]||group}</h3><ul>{list.map(a=><li key={a}><Check/><div><span>{a}</span></div></li>)}</ul></div>)}</div>
-   </section>}
-
-   {data.photos.length>0&&<section id="fotos" className="bro-section"><h2>{t.photos} <span className="bro-count">{data.photos.length}</span></h2>
-    <div className="bro-gallery">{shown.map((id,i)=><button type="button" key={id} className={i===0?'big':''} onClick={()=>setLightbox(i)} aria-label={`${t.photo} ${i+1}`}><img src={photoSrc(id,i===0?1600:480)} alt="" loading={i<3?'eager':'lazy'} decoding="async"/></button>)}</div>
-    {data.photos.length>shown.length&&<button type="button" className="bro-btn outline" onClick={()=>setShowAll(true)}>{t.seeAll} ({data.photos.length})</button>}
-   </section>}
-
-   {recGroups.length>0&&<section id="recomendacoes" className="bro-section"><h2>{t.recommendations}</h2>
-    <p className="bro-muted bro-intro">{t.recIntro} {p.city}.</p>
-    {recGroups.map(({c,items})=>{const Icon=REC_ICON[c];return <div key={c} className="bro-rec-group"><h3><Icon/> {REC_LABEL[c][lang]}</h3>
-     <div className="bro-recs">{items.map(r=>{const note=pick(r.note,lang);return <div key={r.id} className="bro-card bro-rec">
-      <strong>{r.name}</strong>{note&&<p>{note}</p>}{r.address&&<small><MapPin/> {r.address}</small>}
-      <div className="bro-rec-actions"><a href={recMapUrl(r,p.city)} target="_blank" rel="noopener noreferrer"><Navigation/> {t.openMap}</a>{r.phone&&<a href={telHref(r.phone)}><Phone/> {t.call}</a>}{r.website&&<a href={r.website} target="_blank" rel="noopener noreferrer"><Globe/> {t.website}</a>}</div>
-     </div>})}</div></div>})}
-   </section>}
-
-   <section id="emergencias" className="bro-section"><h2>{t.emergency}</h2>
-    <p className="bro-muted bro-intro">{t.emergencyIntro}</p>
-    <div className="bro-emergency">
-     <a href="tel:112" className="sos"><Siren/><div><strong>112</strong><span>{t.e112}</span></div></a>
-     <a href="tel:808242424"><HeartPulse/><div><strong>808 24 24 24</strong><span>{t.sns}</span></div></a>
-     {p.phone&&<a href={telHref(p.phone)}><Phone/><div><strong>{p.phone}</strong><span>{t.host}</span></div></a>}
-    </div>
-   </section>
-
-   <section id="contactos" className="bro-section"><h2>{t.contacts}</h2>
-    <div className="bro-card bro-contacts">
-     {p.address&&<a href={mapUrl} target="_blank" rel="noopener noreferrer"><MapPin/><div><span>{t.address}</span><strong>{[p.address,[p.postal,p.city].filter(Boolean).join(' ')].filter(Boolean).join('\n')}</strong></div><ChevronRight className="bro-go"/></a>}
-     {p.phone&&<a href={telHref(p.phone)}><Phone/><div><span>{t.host}</span><strong>{p.phone}</strong></div><ChevronRight className="bro-go"/></a>}
-     {p.email&&<a href={`mailto:${p.email}`}><Mail/><div><span>{t.email}</span><strong>{p.email}</strong></div><ChevronRight className="bro-go"/></a>}
-    </div>
+   {tab==='contactos'&&<div className="bro-view">
+    <div className="bro-view-head"><h2>{t.contacts}</h2></div>
+    {p.phone&&p.whatsapp&&<a href={waHref(p.phone)} target="_blank" rel="noopener noreferrer" className="bro-line"><div><small>{t.whatsapp}</small><strong>{phoneLabel(p.phone)}</strong></div><span className="bro-line-icon wa"><MessageCircle/></span></a>}
+    {p.phone&&<a href={telHref(p.phone)} className="bro-line"><div><small>{t.call}</small><strong>{phoneLabel(p.phone)}</strong></div><span className="bro-line-icon"><Phone/></span></a>}
+    {p.email&&<a href={`mailto:${p.email}`} className="bro-line"><div><small>{t.email}</small><strong className="wrap">{p.email}</strong></div><span className="bro-line-icon"><Mail/></span></a>}
+    {mapUrl&&<a href={mapUrl} target="_blank" rel="noopener noreferrer" className="bro-line"><div><small>{t.address}</small><strong className="wrap">{[p.address,[p.postal,p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||p.city}</strong></div><span className="bro-line-icon"><Navigation/></span></a>}
     <div className="bro-legal"><h3><ShieldAlert/> {t.legal}</h3>
      {p.license&&<p><FileBadge/> {t.license}: {p.license}</p>}
      <p>{t.aima}</p>
      <a href={COMPLAINTS_URL} target="_blank" rel="noopener noreferrer"><BookOpen/> {t.complaints}</a>
     </div>
-   </section>
+    <footer className="bro-footer"><img src="/umbral-icon.png" alt=""/><div><strong>Umbral</strong><span>{t.updated} {new Date(p.updatedAt).toLocaleDateString(LOCALE[lang],{day:'numeric',month:'long',year:'numeric'})}</span></div></footer>
+   </div>}
+  </main>
 
-   <footer className="bro-footer"><img src="/umbral-icon.png" alt=""/><div><strong>Umbral</strong><span>{t.updated} {new Date(p.updatedAt).toLocaleDateString(LOCALE[lang],{day:'numeric',month:'long',year:'numeric'})}</span></div></footer>
-  </div>
+  <nav className="bro-tabbar" aria-label={t.guide}><div>{tabs.map(([id,label,Icon])=><button key={id} type="button" className={tab===id?'on':''} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{label}</span></button>)}</div></nav>
 
-  {lightbox!==null&&data.photos.length>0&&<Lightbox photos={data.photos} start={Math.min(lightbox,data.photos.length-1)} t={t} title={p.name} onClose={()=>setLightbox(null)}/>}
+  {sheet&&<SheetView t={t} onClose={()=>setSheet(null)} title={sheet.kind==='wifi'?t.wifi:sheet.kind==='text'?TEXT_TITLE[sheet.key][lang]:REC_LABEL[sheet.cat][lang]} icon={sheet.kind==='wifi'?Wifi:sheet.kind==='text'?TEXT_ICON[sheet.key]:REC_ICON[sheet.cat]}>
+   {sheet.kind==='wifi'&&<div className="bro-wifi in-sheet">{wifiRows}</div>}
+   {sheet.kind==='text'&&<><div className="bro-text">{rich(texts.find(x=>x.key===sheet.key)?.body||'')}</div>{sheet.key==='houseRules'&&rulesExtra}</>}
+   {sheet.kind==='recs'&&<div className="bro-recs">{data.recommendations.filter(r=>r.category===sheet.cat).map(recCard)}</div>}
+  </SheetView>}
  </div>;
 }
 
-/** Galeria em ecrã inteiro: desliza com o dedo (scroll-snap), setas e teclado no computador. */
-function Lightbox({photos,start,title,t,onClose}:{photos:string[],start:number,title:string,t:Record<string,string>,onClose:()=>void}){
- const ref=useRef<HTMLDivElement>(null),[index,setIndex]=useState(start);
- useEffect(()=>{const el=ref.current;if(el)el.scrollTo({left:start*el.clientWidth,behavior:'instant' as ScrollBehavior});document.body.style.overflow='hidden';return()=>{document.body.style.overflow=''}},[start]);
- const go=(i:number)=>{const el=ref.current;if(!el)return;const n=Math.max(0,Math.min(photos.length-1,i));el.scrollTo({left:n*el.clientWidth,behavior:'smooth'})};
- useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();if(e.key==='ArrowRight')go(index+1);if(e.key==='ArrowLeft')go(index-1)};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)});
- return <div className="bro-lightbox" role="dialog" aria-modal="true" aria-label={`${t.photos} — ${title}`}>
-  <div className="bro-lightbox-bar"><span>{index+1} / {photos.length}</span><button type="button" className="bro-round" aria-label={t.close} onClick={onClose}><X/></button></div>
-  <div className="bro-slides" ref={ref} onScroll={e=>{const el=e.currentTarget;setIndex(Math.round(el.scrollLeft/el.clientWidth))}}>
-   {photos.map((id,i)=><div className="bro-slide" key={id}>{Math.abs(i-index)<=2&&<img src={photoSrc(id,1600)} alt={`${t.photo} ${i+1} ${t.of} ${photos.length}`}/>}</div>)}
+/** Janela que sobe do fundo no telemóvel (centrada no computador). Fecha com Esc, no X ou tocando fora. */
+function SheetView({title,icon:Icon,t,onClose,children}:{title:string,icon:React.ComponentType,t:Record<string,string>,onClose:()=>void,children:React.ReactNode}){
+ const ref=useRef<HTMLDivElement>(null);
+ useEffect(()=>{const prev=document.activeElement as HTMLElement|null;document.body.style.overflow='hidden';ref.current?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',key);return()=>{document.body.style.overflow='';window.removeEventListener('keydown',key);prev?.focus?.()}},[onClose]);
+ return <div className="bro-sheet-wrap" onClick={onClose}>
+  <div className="bro-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} onClick={e=>e.stopPropagation()}>
+   <div className="bro-sheet-head"><span className="bro-tile-icon sm"><Icon/></span><h2>{title}</h2><button type="button" className="bro-x" aria-label={t.close} onClick={onClose}><X/></button></div>
+   <div className="bro-sheet-body">{children}</div>
   </div>
-  {index>0&&<button type="button" className="bro-round bro-prev" aria-label={t.prev} onClick={()=>go(index-1)}><ChevronLeft/></button>}
-  {index<photos.length-1&&<button type="button" className="bro-round bro-next" aria-label={t.next} onClick={()=>go(index+1)}><ChevronRight/></button>}
  </div>;
-}
-
-function useActiveSection(ids:string[]){
- const [active,setActive]=useState(ids[0]||''),key=ids.join(',');
- useEffect(()=>{
-  const els=ids.map(i=>document.getElementById(i)).filter((e):e is HTMLElement=>!!e);if(!els.length)return;
-  const io=new IntersectionObserver(entries=>{const vis=entries.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);if(vis[0])setActive(vis[0].target.id)},{rootMargin:'-120px 0px -55% 0px'});
-  els.forEach(e=>io.observe(e));return()=>io.disconnect();
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[key]);
- return active;
 }
