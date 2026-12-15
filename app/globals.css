@@ -721,7 +721,7 @@ h2,h3{color:var(--brand-navy)}
 /* Apresentação do alojamento (/alojamento/[id]) — pensada primeiro para telemóvel */
 .bro{min-height:100vh;background:#f6f6f8;color:var(--brand-ink);font-family:"Inter Umbral",Arial,sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .bro-text strong,.bro-welcome strong{font-weight:700;color:var(--brand-navy)}
-.bro h1,.bro h2,.bro h3,.bro-tile strong,.bro-tabbar span,.bro-facts strong,.bro-line strong,.bro-help strong,.bro-book strong,.bro-pill{font-family:"Montserrat Umbral",sans-serif}
+.bro h1,.bro h2,.bro h3,.bro-tile strong,.bro-tabbar span,.bro-facts strong,.bro-line strong,.bro-help strong,.bro-pill{font-family:"Montserrat Umbral",sans-serif}
 .bro-status{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;color:var(--brand-gray);background:var(--brand-paper)}
 .bro-status svg{width:28px;height:28px;color:var(--brand-navy)}.bro-status h1{font-size:20px;color:var(--brand-navy)}.bro-status p{font-size:14px;max-width:360px}
 .bro-status-logo{width:44px;height:44px;margin-top:12px;opacity:.85}
@@ -778,10 +778,6 @@ h2,h3{color:var(--brand-navy)}
 .bro-help-actions{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
 .bro-help-actions a{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:50px;background:#fff;color:var(--brand-navy);font-weight:600;font-size:14px;font-family:"Montserrat Umbral",sans-serif}
 .bro-help-actions a:first-child{background:var(--brand-coral);color:#fff}.bro-help-actions svg{width:17px;height:17px}
-.bro-book{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 4px 16px rgba(42,49,117,.06)}
-.bro-book span:not(.bro-book-go){display:block;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:600;color:var(--brand-coral)}
-.bro-book strong{display:block;font-size:15px;font-weight:700;color:var(--brand-navy);margin-top:3px}
-.bro-book-go{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--brand-navy);color:#fff;flex:none}.bro-book-go svg{width:18px;height:18px}
 /* wifi */
 .bro-wifi{display:flex;gap:14px;align-items:flex-start;background:var(--brand-navy);color:#fff;border-radius:18px;padding:18px}
 .bro-wifi-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.12);flex:none}.bro-wifi-icon svg{width:20px;height:20px}

@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
-import {MapPin,Phone,Mail,Share2,Navigation,LogIn,LogOut,Moon,Check,X,ChevronDown,ArrowUpRight,Home,MapPinned,FileBadge,LoaderCircle,Wifi,Copy,Languages,MessageCircle,Siren,HeartPulse,ShieldAlert,BookOpen,ExternalLink,Utensils,Coffee,ShoppingBasket,Landmark,Waves,Mountain,ShoppingBag,Bus,Cross,Sparkles,DoorOpen,DoorClosed,ScrollText,ConciergeBell,WashingMachine,Recycle,ParkingCircle,FireExtinguisher,Eye,Globe} from 'lucide-react';
+import {MapPin,Phone,Mail,Share2,Navigation,LogIn,LogOut,Moon,Check,X,ChevronDown,Home,MapPinned,FileBadge,LoaderCircle,Wifi,Copy,Languages,MessageCircle,Siren,HeartPulse,ShieldAlert,BookOpen,ExternalLink,Utensils,Coffee,ShoppingBasket,Landmark,Waves,Mountain,ShoppingBag,Bus,Cross,Sparkles,DoorOpen,DoorClosed,ScrollText,ConciergeBell,WashingMachine,Recycle,ParkingCircle,FireExtinguisher,Eye,Globe} from 'lucide-react';
 import {Toaster} from '@/components/ui/sonner';
 import {toast} from 'sonner';
 import {LANGS,LANG_LABEL,UI,TEXT_TITLE,GUEST_TEXTS,REC_CATEGORIES,REC_LABEL,COMPLAINTS_URL,pick,recMapUrl,isLang,type Lang,type GuestTextKey,type Translations,type Recommendation,type RecCategory} from '@/lib/guestbook';
@@ -105,7 +105,6 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
     {p.phone&&<div className={'bro-help'+(tileCount%3===1?' span2':'')}><div><strong>{t.help}</strong><span>{t.helpText}</span></div>
      <div className="bro-help-actions">{p.whatsapp&&<a href={waHref(p.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle/> {t.whatsapp}</a>}<a href={telHref(p.phone)}><Phone/> {t.call}</a></div></div>}
     </div>
-    <a className="bro-book" href="https://byumbral.com" target="_blank" rel="noopener noreferrer"><div><span>{t.bookAgain}</span><strong>{t.bookAgainText}</strong></div><span className="bro-book-go"><ArrowUpRight/></span></a>
    </div>}
 
    {tab==='guia'&&<div className="bro-view">
