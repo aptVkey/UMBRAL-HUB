@@ -777,8 +777,8 @@ h2,h3{color:var(--brand-navy)}
 .bro-help:after{content:"";position:absolute;right:-50px;bottom:-70px;width:180px;height:180px;border-radius:50%;background:rgba(0,173,182,.2)}
 .bro-help>div:first-child{position:relative;z-index:1}.bro-help strong{display:block;font-size:18px;font-weight:800}.bro-help span{display:block;font-size:13.5px;color:#d0d3f0;margin-top:4px;line-height:1.5}
 .bro-help-actions{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
-.bro-help-actions a{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:50px;background:#fff;color:var(--brand-navy);font-weight:600;font-size:14px;font-family:"Montserrat Umbral",sans-serif}
-.bro-help-actions a:first-child{background:var(--brand-coral);color:#fff}.bro-help-actions svg{width:17px;height:17px}
+.bro-help-actions button{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px;border-radius:50px;background:var(--brand-coral);color:#fff;font-weight:600;font-size:14px;font-family:"Montserrat Umbral",sans-serif;cursor:pointer;transition:filter .15s}
+.bro-help-actions button:hover{filter:brightness(.95)}.bro-help-actions svg{width:17px;height:17px}
 /* wifi */
 .bro-wifi{display:flex;gap:14px;align-items:flex-start;background:var(--brand-navy);color:#fff;border-radius:18px;padding:18px}
 .bro-wifi-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.12);flex:none}.bro-wifi-icon svg{width:20px;height:20px}
@@ -1124,13 +1124,17 @@ h2,h3{color:var(--brand-navy)}
 @media(max-width:560px){.aff-hero{padding:20px 18px 104px}.aff-hero-copy{margin-top:30px}.aff-hero p{font-size:15px}.aff-main{padding:0 16px 48px;margin-top:-76px}.aff-points{padding:22px 20px}.aff-points-meta{grid-template-columns:1fr}.aff-points-meta>div{padding:10px 12px}.aff-code{padding:22px 20px}.aff-code-chip span{font-size:24px}.aff-steps{grid-template-columns:1fr 1fr;gap:10px}.aff-steps>div{padding:14px}.aff-tabs{width:100%;gap:2px}.aff-tabs button{flex:1 1 0;min-width:0;justify-content:center;padding:0 8px;font-size:13px;gap:5px}.aff-card{padding:18px 16px}.aff-footer{padding:24px 18px}}
 .bro-tiles .bro-help{grid-column:1/-1}
 @media (max-width:559px){
- .bro-help-extra{display:none!important}
- .bro-help-actions a{flex:1;justify-content:center}
- .bro-tiles .bro-help.half{grid-column:auto;padding:16px 14px;gap:12px;justify-content:space-between}
- .bro-help.half strong{font-size:15px;line-height:1.25}.bro-help.half span{font-size:12px;line-height:1.4}
- .bro-help.half .bro-help-actions a{height:38px;padding:0 10px;font-size:13px}
+ .bro-help-actions{width:100%}.bro-help-actions button{flex:1;justify-content:center}
+ .bro-tiles .bro-help.m-half{grid-column:auto;padding:16px 14px;gap:12px;justify-content:space-between}
+ .bro-help.m-half strong{font-size:15px;line-height:1.25}.bro-help.m-half span{font-size:12px;line-height:1.4}
+ .bro-help.m-half .bro-help-actions button{height:38px;padding:0 10px;font-size:13px}
 }
-@media (min-width:560px){.bro-tiles .bro-help.span2{grid-column:span 2;flex-direction:column;align-items:flex-start;justify-content:center}}
+@media (min-width:560px){
+ .bro-tiles .bro-help.d-two{grid-column:span 2}
+ .bro-tiles .bro-help.d-one{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;padding:18px}
+ .bro-help.d-one strong{font-size:16px;line-height:1.25}.bro-help.d-one span{font-size:12.5px;line-height:1.45}
+ .bro-help.d-one .bro-help-actions button{flex:1;justify-content:center;height:40px}
+}
 .bro-rec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .bro-dist{display:inline-flex;align-items:center;gap:5px;flex:none;height:26px;padding:0 10px;border-radius:50px;background:#e6f7f8;color:#00777e;font-size:12px;font-weight:700;font-family:"Montserrat Umbral",sans-serif;white-space:nowrap}
 .bro-dist svg{width:13px;height:13px}

@@ -106,8 +106,8 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
      {p.wifiNetwork&&<button type="button" className="bro-tile" onClick={()=>setSheet({kind:'wifi'})}><span className="bro-tile-icon"><Wifi/></span><strong>{t.wifi}</strong></button>}
      {guide.map(x=>{const Icon=TEXT_ICON[x.key];return <button type="button" key={x.key} className="bro-tile" onClick={()=>setSheet({kind:'text',key:x.key})}><span className="bro-tile-icon"><Icon/></span><strong>{TEXT_TITLE[x.key][lang]}</strong></button>})}
      {recGroups.length>0&&<button type="button" className="bro-tile" onClick={()=>go('perto')}><span className="bro-tile-icon"><MapPinned/></span><strong>{t.recommendations}</strong></button>}
-    {p.phone&&<div className={'bro-help'+(tileCount%2===1?' half':'')+(tileCount%3===1?' span2':'')}><div><strong>{t.help}</strong><span>{t.helpText}</span></div>
-     <div className="bro-help-actions">{p.whatsapp&&<a href={waHref(p.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle/> {t.whatsapp}</a>}<a href={telHref(p.phone)} className={p.whatsapp?'bro-help-extra':''}><Phone/> {t.call}</a></div></div>}
+    <div className={'bro-help'+(tileCount%2===1?' m-half':'')+(tileCount%3===2?' d-one':tileCount%3===1?' d-two':'')}><div><strong>{t.help}</strong><span>{t.helpText}</span></div>
+     <div className="bro-help-actions"><button type="button" onClick={()=>go('contactos')}><Phone/> {t.contacts}</button></div></div>
     </div>
    </div>}
 
