@@ -1,53 +1,110 @@
 "use client";
+/**
+ * Página pública do afiliado (link pessoal): pontos, prémios, histórico e resultados do código.
+ * Visual alinhado com o byumbral.com: cabeçalho coral, títulos Montserrat em maiúsculas, pílulas e cartões brancos.
+ */
 import {useCallback,useEffect,useState} from 'react';
-import {LoaderCircle,Percent,Tag,LinkIcon,Gift,Wallet as WalletIcon,Check} from 'lucide-react';
+import {LoaderCircle,LinkIcon,Gift,Check,Copy,ArrowUpRight,Share2,BadgePercent,CalendarCheck2,Sparkles,Hourglass,Clock,PackageCheck,History,BarChart3} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Skeleton} from '@/components/ui/skeleton';
 import {Textarea} from '@/components/ui/textarea';
+import {Toaster} from '@/components/ui/sonner';
 import {AlertDialog,AlertDialogContent,AlertDialogHeader,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel,AlertDialogAction} from '@/components/ui/alert-dialog';
 import {toast} from 'sonner';
 import ResultsDashboard from '@/components/results-dashboard';
-import {WalletBalanceCards,WalletMoves,CategoryIcon} from '@/components/affiliate-wallet';
-import {percentLabel,euro,type ResultRow} from '@/lib/collab';
-import {REWARD_CATEGORIES,MAX_PENDING,points,type Reward,type Wallet} from '@/lib/wallet';
+import {WalletMoves,CategoryIcon,StatusPill} from '@/components/affiliate-wallet';
+import {percentLabel,euro,dateLabel,type ResultRow} from '@/lib/collab';
+import {REWARD_CATEGORIES,MAX_PENDING,points,pointsNumber,categoryLabel,type Reward,type Wallet} from '@/lib/wallet';
 type Report={affiliate:{name:string,promoCode:string,discount:string,status:string},results:ResultRow[],wallet:Wallet,rewards:Reward[]};
+type View='premios'|'historico'|'resultados';
+const VIEWS:{id:View,label:string,icon:typeof Gift}[]=[{id:'premios',label:'Prémios',icon:Gift},{id:'historico',label:'Histórico',icon:History},{id:'resultados',label:'Resultados',icon:BarChart3}];
+const firstName=(n:string)=>n.trim().split(/\s+/)[0]||n;
+
 export default function AffiliateReport({token}:{token:string}){
  const [report,setReport]=useState<Report|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true);
- const [pick,setPick]=useState<Reward|null>(null),[note,setNote]=useState(''),[sending,setSending]=useState(false),[cat,setCat]=useState<string>('all');
- const load=useCallback(async(quiet=false)=>{if(!quiet)setLoading(true);setError('');try{const r=await fetch(`/api/afiliado?token=${encodeURIComponent(token)}`,{cache:'no-store'});const data:any=await r.json();if(!r.ok)throw Error(data.error);setReport(data)}catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar os resultados.')}finally{setLoading(false)}},[token]);
+ const [pick,setPick]=useState<Reward|null>(null),[note,setNote]=useState(''),[sending,setSending]=useState(false),[cat,setCat]=useState<string>('all'),[view,setView]=useState<View>('premios');
+ const load=useCallback(async(quiet=false)=>{if(!quiet)setLoading(true);setError('');try{const r=await fetch(`/api/afiliado?token=${encodeURIComponent(token)}`,{cache:'no-store'});const data:any=await r.json();if(!r.ok)throw Error(data.error);setReport(data)}catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar a tua página.')}finally{setLoading(false)}},[token]);
  useEffect(()=>{load()},[load]);
- async function redeem(){if(!pick)return;setSending(true);try{const r=await fetch('/api/afiliado/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,rewardId:pick.id,note})});const d:any=await r.json();if(!r.ok)throw Error(d.error);toast.success('Pedido enviado. A equipa Umbral vai analisá-lo e entrar em contacto contigo.');setPick(null);setNote('');load(true)}catch(e){toast.error(e instanceof Error?e.message:'Não foi possível enviar o pedido.')}finally{setSending(false)}}
- const w=report?.wallet,available=w?.balance.availableCents??0,pendingCount=w?.redemptions.filter(r=>r.status==='pendente').length??0;
+ async function redeem(){if(!pick)return;setSending(true);try{const r=await fetch('/api/afiliado/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,rewardId:pick.id,note})});const d:any=await r.json();if(!r.ok)throw Error(d.error);toast.success('Pedido enviado! A equipa Umbral vai analisá-lo e entrar em contacto contigo.');setPick(null);setNote('');load(true)}catch(e){toast.error(e instanceof Error?e.message:'Não foi possível enviar o pedido.')}finally{setSending(false)}}
+ async function copyCode(code:string){try{await navigator.clipboard.writeText(code);toast.success('Código copiado. Agora é só partilhar!')}catch{toast.error('Não foi possível copiar. Seleciona o código e copia-o manualmente.')}}
+
+ const w=report?.wallet,b=w?.balance,available=b?.availableCents??0,pendingCount=w?.redemptions.filter(r=>r.status==='pendente').length??0;
  const cats=REWARD_CATEGORIES.filter(c=>report?.rewards.some(r=>r.category===c.id)),shown=(report?.rewards||[]).filter(r=>cat==='all'||r.category===cat);
- return <div className="public-report">
-  <header className="public-masthead"><img className="brand-logo" src="/umbral-logo-white.png" alt="Umbral" width="640" height="125"/></header>
-  <main className="public-page">
-   {loading?<div className="loading-list" aria-label="A carregar resultados"><Skeleton className="h-24"/><Skeleton className="h-64"/></div>
-   :error||!report?<div className="panel public-error"><LinkIcon size={26}/><h1>Link indisponível</h1><p>{error}</p><Button variant="outline" onClick={()=>load()}>{loading?<LoaderCircle className="spin"/>:null} Tentar novamente</Button></div>
+ const requests=(w?.redemptions||[]).filter(r=>r.status==='pendente'||r.status==='aprovado');
+ const pct=report?.affiliate.discount||'',example=pct?Number(pct)*100:0;
+
+ return <div className="aff">
+  <header className="aff-hero">
+   <div className="aff-hero-inner">
+    <img className="aff-logo" src="/umbral-logo-white.png" alt="Umbral" width="640" height="125"/>
+    {report&&<div className="aff-hero-copy"><span className="aff-kicker">Programa de afiliados</span><h1>Olá, {firstName(report.affiliate.name)}.<br/><span>Partilha e ganha.</span></h1><p>Quem reserva com o teu código poupa {pct?percentLabel(pct):'um desconto'}. Tu ganhas 1 ponto por cada 1 € que eles poupam, para trocar por férias e prémios.</p></div>}
+   </div>
+  </header>
+  <main className="aff-main">
+   {loading?<div className="aff-card aff-loading" aria-label="A carregar"><Skeleton className="h-28"/><Skeleton className="h-48"/></div>
+   :error||!report||!w||!b?<div className="aff-card aff-error"><LinkIcon size={26}/><h2>Link indisponível</h2><p>{error}</p><Button variant="outline" onClick={()=>load()}>Tentar novamente</Button></div>
    :<>
-    <div className="page-heading"><div><div className="eyebrow">PROGRAMA DE AFILIADOS UMBRAL</div><h1>{report.affiliate.name}</h1><p>Acompanha os resultados do teu código promocional e troca os teus pontos por prémios.</p></div></div>
-    <div className="affiliate-code-strip"><div><span><Tag size={14}/> Código promocional</span><strong>{report.affiliate.promoCode||'Por definir'}</strong></div><div><span><Percent size={14}/> Desconto para o cliente</span><strong>{percentLabel(report.affiliate.discount)}</strong></div></div>
-    {w&&<section className="panel form-panel wallet-public"><div className="section-heading"><div><h2><WalletIcon size={19}/> Os teus pontos</h2><p>{report.affiliate.discount?`Por cada 1 € de desconto que os teus clientes recebem com o código, ganhas 1 ponto. Numa reserva de 100 €, o cliente recebe ${euro(Number(report.affiliate.discount)*100,2)} de desconto (${percentLabel(report.affiliate.discount)}) e tu ganhas ${points(Number(report.affiliate.discount)*100)}.`:'Por cada 1 € de desconto que os teus clientes recebem com o código, ganhas 1 ponto.'} Os pontos ficam disponíveis no dia do check-in e podem ser trocados por prémios.</p></div></div>
-     <WalletBalanceCards balance={w.balance}/>
-     <div className="corporate-subsection"><div className="wallet-catalog-head"><h3 className="sub-title"><Gift size={17}/> Troca os teus pontos</h3>{cats.length>1&&<div className="ecom-seg" role="group" aria-label="Tipo de prémio"><button type="button" className={cat==='all'?'is-active':''} aria-pressed={cat==='all'} onClick={()=>setCat('all')}>Todos</button>{cats.map(c=><button type="button" key={c.id} className={cat===c.id?'is-active':''} aria-pressed={cat===c.id} onClick={()=>setCat(c.id)}>{c.label}</button>)}</div>}</div>
-      {shown.length?<div className="wallet-catalog">{shown.map(r=>{const missing=r.costCents-available;return <div key={r.id} className="wallet-reward">
-       <div className="wallet-reward-top"><span className="wallet-reward-icon"><CategoryIcon id={r.category}/></span><span className="wallet-reward-cat">{REWARD_CATEGORIES.find(c=>c.id===r.category)?.label}</span></div>
-       <strong>{r.name}</strong>{r.description&&<p>{r.description}</p>}
-       <div className="wallet-reward-bottom"><b>{points(r.costCents)}</b>{missing>0?<span className="wallet-missing">Faltam {points(missing)}</span>:<Button size="sm" disabled={pendingCount>=MAX_PENDING} onClick={()=>{setNote('');setPick(r)}}>Pedir troca</Button>}</div>
-       {missing>0&&<div className="wallet-progress" aria-hidden><span style={{width:`${Math.max(2,Math.min(100,available/r.costCents*100))}%`}}/></div>}
-      </div>})}</div>:<p className="wallet-empty-line">O catálogo de prémios vai estar disponível em breve.</p>}
-      {pendingCount>=MAX_PENDING&&<p className="wallet-empty-line">Tens {MAX_PENDING} pedidos à espera de resposta. Aguarda a decisão da equipa antes de pedir outro prémio.</p>}
+    {/* Pontos + código */}
+    <section className="aff-summary">
+     <div className="aff-points">
+      <span className="aff-label">Os teus pontos</span>
+      <strong className="aff-points-value">{pointsNumber(available)}<small>pontos</small></strong>
+      <p>Prontos a trocar por prémios · 1 € poupado pelos teus clientes = 1 ponto</p>
+      <div className="aff-points-meta">
+       <div><Hourglass size={15}/><span><b>{points(b.pendingCents)}</b>{b.nextCheckin?`a chegar a ${dateLabel(b.nextCheckin)}`:'a aguardar check-in'}</span></div>
+       <div><Clock size={15}/><span><b>{points(b.reservedCents)}</b>em pedidos por aprovar</span></div>
+       <div><PackageCheck size={15}/><span><b>{points(b.spentCents)}</b>já trocados</span></div>
+      </div>
      </div>
-     <div className="corporate-subsection"><h3 className="sub-title">Movimentos e pedidos</h3><WalletMoves wallet={w} empty="Ainda não há movimentos. Assim que existirem reservas com o teu código, os pontos aparecem aqui."/></div>
+     <div className="aff-code">
+      <span className="aff-label">O teu código</span>
+      <button type="button" className="aff-code-chip" onClick={()=>report.affiliate.promoCode&&copyCode(report.affiliate.promoCode)} disabled={!report.affiliate.promoCode} aria-label={`Copiar o código ${report.affiliate.promoCode}`}><span>{report.affiliate.promoCode||'Por definir'}</span>{report.affiliate.promoCode&&<Copy size={18}/>}</button>
+      <div className="aff-code-discount"><BadgePercent size={18}/><span><b>{percentLabel(pct)}</b> de desconto para quem reservar em byumbral.com</span></div>
+     </div>
+    </section>
+
+    {requests.length>0&&<section className="aff-card aff-requests"><h2 className="aff-h2">Os teus pedidos</h2>{requests.map(r=><div key={r.id} className="aff-request"><span className={`aff-cat-icon ${r.category}`}><CategoryIcon id={r.category}/></span><div><strong>{r.rewardName}</strong><small>{points(r.costCents)} · pedido a {dateLabel(r.createdAt.slice(0,10))}{r.teamNote&&` · ${r.teamNote}`}</small></div><StatusPill status={r.status}/></div>)}</section>}
+    {/* Como funciona */}
+    <section className="aff-steps" aria-label="Como funciona">
+     <div><span className="aff-step-n">1</span><Share2 size={20}/><h3>Partilha o código</h3><p>Nas redes, com amigos, onde quiseres.</p></div>
+     <div><span className="aff-step-n">2</span><BadgePercent size={20}/><h3>Eles poupam</h3><p>{pct?`Numa reserva de 100\u00a0€, poupam ${euro(example,0)}.`:'Recebem desconto na reserva.'}</p></div>
+     <div><span className="aff-step-n">3</span><CalendarCheck2 size={20}/><h3>Tu ganhas</h3><p>{pct?`${points(example)} na tua wallet no dia do check-in.`:'Pontos na tua wallet no dia do check-in.'}</p></div>
+     <div><span className="aff-step-n">4</span><Gift size={20}/><h3>Trocas por prémios</h3><p>Férias, vouchers e produtos.</p></div>
+    </section>
+
+
+    {/* Navegação */}
+    <nav className="aff-tabs" aria-label="Secções">{VIEWS.map(v=><button key={v.id} type="button" className={view===v.id?'is-active':''} aria-pressed={view===v.id} onClick={()=>setView(v.id)}><v.icon size={16}/>{v.label}</button>)}</nav>
+
+    {view==='premios'&&<section className="aff-section">
+     <div className="aff-section-head"><div><span className="aff-kicker dark">Loja de pontos</span><h2 className="aff-h1">Troca os teus pontos</h2></div>
+      {cats.length>1&&<div className="aff-filters" role="group" aria-label="Tipo de prémio"><button type="button" className={cat==='all'?'is-active':''} aria-pressed={cat==='all'} onClick={()=>setCat('all')}>Todos</button>{cats.map(c=><button type="button" key={c.id} className={cat===c.id?'is-active':''} aria-pressed={cat===c.id} onClick={()=>setCat(c.id)}>{c.label}</button>)}</div>}</div>
+     {shown.length?<div className="aff-rewards">{shown.map(r=>{const missing=r.costCents-available,ready=missing<=0,full=pendingCount>=MAX_PENDING;return <article key={r.id} className={`aff-reward${ready?' is-ready':''}`}>
+      <div className={`aff-reward-art ${r.category}`}><CategoryIcon id={r.category} size={34}/><span>{categoryLabel(r.category)}</span>{ready&&<em><Sparkles size={13}/> Já podes trocar</em>}</div>
+      <div className="aff-reward-body"><h3>{r.name}</h3>{r.description&&<p>{r.description}</p>}
+       <div className="aff-reward-foot"><div className="aff-price"><b>{pointsNumber(r.costCents)}</b><span>pontos</span></div>
+        {ready?<button type="button" className="aff-pill" disabled={full} onClick={()=>{setNote('');setPick(r)}}>Trocar <span><ArrowUpRight size={16}/></span></button>
+        :<div className="aff-missing"><span>Faltam {points(missing)}</span><div className="aff-progress" aria-hidden><i style={{width:`${Math.max(3,Math.min(100,available/r.costCents*100))}%`}}/></div></div>}
+       </div></div>
+     </article>})}</div>
+     :<div className="aff-card aff-empty"><Gift size={28}/><h3>A loja está a ser preparada</h3><p>Em breve vais poder trocar os teus pontos por semanas de férias, vouchers e produtos. Entretanto, continua a partilhar o teu código.</p></div>}
+     {pendingCount>=MAX_PENDING&&<p className="aff-note">Tens {MAX_PENDING} pedidos à espera de resposta. Aguarda a decisão da equipa antes de pedir outro prémio.</p>}
     </section>}
-    <section className="panel form-panel"><div className="section-heading"><div><h2>Os teus resultados</h2><p>Dados atualizados pela equipa Umbral.</p></div></div>
-     <ResultsDashboard rows={report.results} discount={report.affiliate.discount} emptyText="Assim que existirem reservas com o teu código, os resultados aparecem aqui."/></section>
-    <p className="form-footnote">Este link é pessoal e mostra apenas os resultados e a wallet do teu código. Não o partilhes com terceiros.</p>
-    <AlertDialog open={!!pick} onOpenChange={o=>!o&&!sending&&setPick(null)}><AlertDialogContent>
-     <AlertDialogHeader><AlertDialogTitle>Trocar {pick?points(pick.costCents):''} por “{pick?.name}”?</AlertDialogTitle><AlertDialogDescription>Os pontos ficam reservados até a equipa Umbral aprovar o pedido. Se for recusado, voltam aos teus pontos disponíveis.</AlertDialogDescription></AlertDialogHeader>
-     <Textarea className="wallet-note-input" maxLength={500} placeholder={pick?.category==='ferias'?'Datas preferidas, número de pessoas… (opcional)':'Mensagem para a equipa (opcional)'} value={note} onChange={e=>setNote(e.target.value)}/>
-     <AlertDialogFooter><AlertDialogCancel disabled={sending}>Cancelar</AlertDialogCancel><AlertDialogAction disabled={sending} onClick={e=>{e.preventDefault();redeem()}}>{sending?<LoaderCircle className="spin"/>:<Check/>} Confirmar pedido</AlertDialogAction></AlertDialogFooter>
-    </AlertDialogContent></AlertDialog>
+
+    {view==='historico'&&<section className="aff-section"><div className="aff-section-head"><div><span className="aff-kicker dark">Wallet</span><h2 className="aff-h1">Histórico de pontos</h2></div></div>
+     <div className="aff-card"><WalletMoves wallet={w} empty="Ainda não há movimentos. Assim que alguém reservar com o teu código, os pontos aparecem aqui."/></div></section>}
+
+    {view==='resultados'&&<section className="aff-section"><div className="aff-section-head"><div><span className="aff-kicker dark">O teu código</span><h2 className="aff-h1">Resultados</h2></div></div>
+     <div className="aff-card"><ResultsDashboard rows={report.results} discount={report.affiliate.discount} emptyText="Assim que existirem reservas com o teu código, os resultados aparecem aqui."/></div></section>}
    </>}
-  </main></div>
+  </main>
+  <footer className="aff-footer"><div><strong>Já que estás aqui, não pares.</strong><span>Este link é pessoal: mostra apenas os teus pontos e resultados. Não o partilhes, partilha o código.</span></div></footer>
+
+  <AlertDialog open={!!pick} onOpenChange={o=>!o&&!sending&&setPick(null)}><AlertDialogContent className="aff-dialog">
+   <AlertDialogHeader><AlertDialogTitle>Trocar {pick?points(pick.costCents):''} por “{pick?.name}”?</AlertDialogTitle><AlertDialogDescription>Os pontos ficam reservados até a equipa Umbral aprovar o pedido. Se for recusado, voltam para ti.</AlertDialogDescription></AlertDialogHeader>
+   <Textarea className="wallet-note-input" maxLength={500} placeholder={pick?.category==='ferias'?'Datas preferidas, número de pessoas… (opcional)':'Mensagem para a equipa (opcional)'} value={note} onChange={e=>setNote(e.target.value)}/>
+   <AlertDialogFooter><AlertDialogCancel disabled={sending}>Cancelar</AlertDialogCancel><AlertDialogAction disabled={sending} className="aff-confirm" onClick={e=>{e.preventDefault();redeem()}}>{sending?<LoaderCircle className="spin"/>:<Check/>} Confirmar troca</AlertDialogAction></AlertDialogFooter>
+  </AlertDialogContent></AlertDialog>
+  <Toaster position="bottom-center"/>
+ </div>;
 }

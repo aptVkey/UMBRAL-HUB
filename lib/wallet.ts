@@ -66,7 +66,7 @@ export const adjustSchema=z.object({action:z.literal("adjust"),ownerId:z.string(
  * O afiliado ganha pontos, não dinheiro: 1 € de desconto dado = 1 ponto. Internamente os valores guardam-se em
  * centésimas de ponto (as colunas *_cents), por isso créditos como 30,53 pontos não perdem precisão.
  */
-export const pointsNumber=(cents:number)=>(cents/100).toLocaleString("pt-PT",{maximumFractionDigits:2});
+export const pointsNumber=(cents:number)=>(cents/100).toLocaleString("pt-PT",{maximumFractionDigits:2,useGrouping:"always"} as Intl.NumberFormatOptions);
 /** "1 ponto", "29 924,85 pontos". */
 export const points=(cents:number)=>`${pointsNumber(cents)} ${Math.abs(cents)===100?"ponto":"pontos"}`;
 /** Aceita "500", "12,5" ou "12.50" pontos; devolve centésimas de ponto (NaN se inválido). */
