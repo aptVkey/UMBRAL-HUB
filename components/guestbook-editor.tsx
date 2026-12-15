@@ -144,7 +144,7 @@ function RecsEditor({city,canEdit,cityCount}:{city:string,canEdit:boolean,cityCo
     <GField label="Nome *" value={editing.rec.name} onChange={v=>setEditing({...editing,rec:{...editing.rec,name:v}})} placeholder="Ex.: Restaurante O Pescador"/>
     <GField label="Morada" value={editing.rec.address} onChange={v=>setEditing({...editing,rec:{...editing.rec,address:v}})}/>
     <GField label="Telefone" type="tel" value={editing.rec.phone} onChange={v=>setEditing({...editing,rec:{...editing.rec,phone:v}})}/>
-    <GField label="Link do Google Maps (opcional)" type="url" value={editing.rec.mapsUrl} onChange={v=>setEditing({...editing,rec:{...editing.rec,mapsUrl:v}})} placeholder="Se vazio, pesquisa pelo nome"/>
+    <GField label="Link do Google Maps (para a distância exata)" type="url" value={editing.rec.mapsUrl} onChange={v=>setEditing({...editing,rec:{...editing.rec,mapsUrl:v}})} placeholder="Se vazio, procura pelo nome no mapa"/>
     <GField label="Website" type="url" value={editing.rec.website} onChange={v=>setEditing({...editing,rec:{...editing.rec,website:v}})} placeholder="https://"/>
    </div>
    <div className="gb-note"><div className="gb-block-head"><span className="field-label">Nota para o hóspede</span><Button variant="outline" size="sm" disabled={busy||!editing.rec.note.pt.trim()} onClick={translateNote}>{busy?<LoaderCircle className="spin"/>:<Languages/>} Traduzir</Button></div>

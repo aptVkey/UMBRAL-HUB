@@ -1,12 +1,13 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
-import {MapPin,Phone,Mail,Share2,Navigation,LogIn,LogOut,Moon,Check,X,ChevronDown,Home,MapPinned,FileBadge,LoaderCircle,Wifi,Copy,Languages,MessageCircle,Siren,HeartPulse,ShieldAlert,BookOpen,ExternalLink,Utensils,Coffee,ShoppingBasket,Landmark,Waves,Mountain,ShoppingBag,Bus,Cross,Sparkles,DoorOpen,DoorClosed,ScrollText,ConciergeBell,WashingMachine,Recycle,ParkingCircle,FireExtinguisher,Eye,Globe} from 'lucide-react';
+import {MapPin,Phone,Mail,Share2,Navigation,LogIn,LogOut,Moon,Check,X,ChevronDown,Footprints,Car,Home,MapPinned,FileBadge,LoaderCircle,Wifi,Copy,Languages,MessageCircle,Siren,HeartPulse,ShieldAlert,BookOpen,ExternalLink,Utensils,Coffee,ShoppingBasket,Landmark,Waves,Mountain,ShoppingBag,Bus,Cross,Sparkles,DoorOpen,DoorClosed,ScrollText,ConciergeBell,WashingMachine,Recycle,ParkingCircle,FireExtinguisher,Eye,Globe} from 'lucide-react';
 import {Toaster} from '@/components/ui/sonner';
 import {toast} from 'sonner';
 import {LANGS,LANG_LABEL,UI,TEXT_TITLE,GUEST_TEXTS,REC_CATEGORIES,REC_LABEL,COMPLAINTS_URL,pick,recMapUrl,isLang,type Lang,type GuestTextKey,type Translations,type Recommendation,type RecCategory} from '@/lib/guestbook';
 
 type Book={name:string,type:string,city:string,region:string,address:string,postal:string,license:string,email:string,phone:string,whatsapp:boolean,checkin:string,checkinEnd:string,checkout:string,quietFrom:string,quietTo:string,wifiNetwork:string,wifiPassword:string,damageUrl:string,texts:Record<GuestTextKey,Translations>,updatedAt:string};
-type Data={preview:boolean,property:Book,recommendations:Recommendation[]};
+type Rec=Recommendation&{distanceM?:number|null};
+type Data={preview:boolean,property:Book,recommendations:Rec[]};
 const TEXT_ICON:Record<GuestTextKey,React.ComponentType>={welcome:Sparkles,arrival:DoorOpen,departure:DoorClosed,houseRules:ScrollText,services:ConciergeBell,appliances:WashingMachine,waste:Recycle,parking:ParkingCircle,safety:FireExtinguisher};
 const REC_ICON:Record<RecCategory,React.ComponentType>={restaurants:Utensils,cafes:Coffee,groceries:ShoppingBasket,culture:Landmark,beaches:Waves,activities:Mountain,shopping:ShoppingBag,transport:Bus,health:Cross};
 /** "+351934929509" → "+351 934 929 509" para ler melhor; outros formatos ficam como estão. */
@@ -15,6 +16,9 @@ const telHref=(v:string)=>'tel:'+v.replace(/[^\d+]/g,'');
 const waHref=(v:string)=>{let d=v.replace(/\D/g,'');if(d.length===9)d='351'+d;return `https://wa.me/${d}`};
 /** Os textos do livro podem trazer **negrito** (colado de mensagens): mostra-o como negrito em vez de asteriscos. */
 const rich=(text:string)=>text.split(/\*\*([^*\n][^*]*?)\*\*/g).map((part,i)=>i%2?<strong key={i}>{part}</strong>:part);
+const LOCALE:Record<Lang,string>={pt:'pt-PT',en:'en-GB',fr:'fr-FR',es:'es-ES',de:'de-DE'};
+/** "350 m", "1,2 km", "12 km" (em linha reta a partir do alojamento). */
+const distanceLabel=(m:number,lang:Lang)=>m<1000?`${Math.max(50,Math.round(m/50)*50)} m`:`${(m/1000).toLocaleString(LOCALE[lang],{maximumFractionDigits:m<10000?1:0})} km`;
 const LANG_KEY='umbral-guestbook-lang';
 
 /** Língua: ?lang= no link, depois a última escolhida neste telemóvel, depois a do telemóvel; por omissão português. */
@@ -68,8 +72,8 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
   {p.wifiPassword&&<div><span>{t.password}</span><strong className="mono">{p.wifiPassword}</strong><button type="button" aria-label={`${t.copy} ${t.password}`} onClick={()=>copy(p.wifiPassword)}><Copy/></button></div>}
  </div>:null;
  const rulesExtra=(p.quietFrom&&p.quietTo||p.damageUrl)?<div className="bro-chips">{p.quietFrom&&p.quietTo&&<span><Moon/> {t.quietRule}: {p.quietFrom} – {p.quietTo}</span>}{p.damageUrl&&<a href={p.damageUrl} target="_blank" rel="noopener noreferrer"><ExternalLink/> {t.damage}</a>}</div>:null;
- const recCard=(r:Recommendation)=>{const note=pick(r.note,lang);return <div key={r.id} className="bro-rec">
-  <strong>{r.name}</strong>{note&&<p>{note}</p>}{r.address&&<small><MapPin/> {r.address}</small>}
+ const recCard=(r:Rec)=>{const note=pick(r.note,lang),d=r.distanceM;return <div key={r.id} className="bro-rec">
+  <div className="bro-rec-head"><strong>{r.name}</strong>{d!=null&&<span className="bro-dist" title={t.straightLine}>{d<1500?<Footprints/>:<Car/>}{distanceLabel(d,lang)}</span>}</div>{note&&<p>{note}</p>}{r.address&&<small><MapPin/> {r.address}</small>}
   <div className="bro-rec-actions"><a href={recMapUrl(r,p.city)} target="_blank" rel="noopener noreferrer"><Navigation/> {t.openMap}</a>{r.phone&&<a href={telHref(r.phone)}><Phone/> {t.call}</a>}{r.website&&<a href={r.website} target="_blank" rel="noopener noreferrer"><Globe/> {t.website}</a>}</div>
  </div>};
  const longWelcome=(welcome?.body.length||0)>280;
@@ -147,7 +151,7 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
   {sheet&&<SheetView t={t} onClose={()=>setSheet(null)} title={sheet.kind==='wifi'?t.wifi:sheet.kind==='text'?TEXT_TITLE[sheet.key][lang]:REC_LABEL[sheet.cat][lang]} icon={sheet.kind==='wifi'?Wifi:sheet.kind==='text'?TEXT_ICON[sheet.key]:REC_ICON[sheet.cat]}>
    {sheet.kind==='wifi'&&<div className="bro-wifi in-sheet">{wifiRows}</div>}
    {sheet.kind==='text'&&<><div className="bro-text">{rich(texts.find(x=>x.key===sheet.key)?.body||'')}</div>{sheet.key==='houseRules'&&rulesExtra}</>}
-   {sheet.kind==='recs'&&<div className="bro-recs">{data.recommendations.filter(r=>r.category===sheet.cat).map(recCard)}</div>}
+   {sheet.kind==='recs'&&<div className="bro-recs">{data.recommendations.filter(r=>r.category===sheet.cat).sort((a,b)=>(a.distanceM??Infinity)-(b.distanceM??Infinity)).map(recCard)}</div>}
   </SheetView>}
  </div>;
 }
