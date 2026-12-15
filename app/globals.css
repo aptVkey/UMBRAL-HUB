@@ -765,6 +765,7 @@ h2,h3{color:var(--brand-navy)}
 .bro-fee-gap{flex:1 0 4px}
 .bro-fee{font-size:11px;line-height:1.35;color:var(--brand-gray)}
 .bro-fee b{color:var(--brand-coral);font-weight:700;white-space:nowrap}
+.bro-fee em{display:block;font-style:normal;font-size:10px;color:#9a9db4;margin-top:1px}
 .bro-welcome{display:flex;gap:12px;align-items:flex-start}.bro-welcome>svg{width:20px;height:20px;color:var(--brand-coral);flex:none;margin-top:2px}
 .bro-welcome p{font-size:14.5px;line-height:1.65;white-space:pre-line}
 .bro-welcome p.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
