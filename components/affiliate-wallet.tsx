@@ -35,7 +35,7 @@ export function WalletBalanceCards({balance}:{balance:WalletBalance}){
 type Move={key:string,date:string,kind:'credit'|'adjust'|'redeem',title:string,detail:string,amountCents:number,state:React.ReactNode,muted?:boolean};
 function moves(w:Wallet):Move[]{
  const out:Move[]=[];
- for(const c of w.credits)if(c.creditCents>0)out.push({key:'c'+c.resultId,date:c.checkin,kind:'credit',title:`Pontos de ${integer(c.bookings)} ${c.bookings===1?'reserva':'reservas'}`,detail:`Reserva a ${dateLabel(c.date)} · check-in a ${dateLabel(c.checkin)} · ${euro(c.revenueCents,2)} com ${c.discountPct?.toLocaleString('pt-PT')}% de desconto`,amountCents:c.creditCents,state:c.available?<span className="wallet-status entregue">Disponível</span>:<span className="wallet-status pendente">Disponível a {dateLabel(c.checkin)}</span>});
+ for(const c of w.credits)if(c.creditCents>0)out.push({key:'c'+c.resultId,date:c.checkin,kind:'credit',title:`Pontos de ${integer(c.bookings)} ${c.bookings===1?'reserva':'reservas'}`,detail:`${euro(c.revenueCents,2)} com ${c.discountPct?.toLocaleString('pt-PT')}% de desconto${c.date&&c.date!==c.checkin?` · reservado a ${dateLabel(c.date)}`:''}`,amountCents:c.creditCents,state:c.available?<span className="wallet-status entregue">Disponível</span>:<span className="wallet-status pendente">Disponível a {dateLabel(c.checkin)}</span>});
  for(const a of w.adjustments)out.push({key:'a'+a.id,date:a.createdAt.slice(0,10),kind:'adjust',title:a.amountCents>0?'Bónus':'Correção',detail:a.reason,amountCents:a.amountCents,state:<span className="wallet-status aprovado">Ajuste</span>});
  for(const r of w.redemptions){const back=r.status==='recusado'||r.status==='cancelado';out.push({key:'r'+r.id,date:r.createdAt.slice(0,10),kind:'redeem',title:r.rewardName,detail:[categoryLabel(r.category),r.teamNote&&`Nota da equipa: ${r.teamNote}`].filter(Boolean).join(' · '),amountCents:-r.costCents,state:<StatusPill status={r.status}/>,muted:back})}
  return out.sort((a,b)=>b.date.localeCompare(a.date));
@@ -46,7 +46,7 @@ export function WalletMoves({wallet,empty}:{wallet:Wallet,empty:string}){
  if(!list.length)return <p className="wallet-empty-line">{empty}</p>;
  return <ul className="wallet-moves">{list.map(m=><li key={m.key} className={m.muted?'is-muted':''}>
   <span className={`wallet-move-icon ${m.kind}`}>{m.kind==='redeem'?<ArrowUpRight size={15}/>:m.kind==='adjust'?<SlidersHorizontal size={15}/>:<ArrowDownLeft size={15}/>}</span>
-  <div><strong>{m.title}</strong><small>{dateLabel(m.date)}{m.detail&&` · ${m.detail}`}</small></div>
+  <div><strong>{m.title}</strong><small><time>{m.kind==='credit'?'Check-in ':''}{dateLabel(m.date)}</time>{m.detail&&<span>{m.detail}</span>}</small></div>
   <div className="wallet-move-end"><b className={m.amountCents<0?'neg':'pos'}>{m.amountCents>0?'+':m.amountCents<0?'−':''}{points(Math.abs(m.amountCents))}</b>{m.state}</div>
  </li>)}</ul>;
 }
