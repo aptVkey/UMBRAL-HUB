@@ -1038,7 +1038,8 @@ h2,h3{color:var(--brand-navy)}
 
 /* ---------------------------------------------------------------- Link pessoal do afiliado (on brand, byumbral.com) */
 .aff{min-height:100vh;background:#f6f6f8;color:var(--brand-ink);font-family:"Inter Umbral",Arial,sans-serif;display:flex;flex-direction:column}
-.aff-hero{background:var(--brand-coral);color:#fff;padding:26px 24px 120px;position:relative;overflow:hidden}
+.aff-hero,.aff-main,.aff-footer{--aff-g:24px}
+.aff-hero{background:var(--brand-coral);color:#fff;padding:26px var(--aff-g) 120px;position:relative;overflow:hidden}
 .aff-hero:after{content:"";position:absolute;right:-90px;top:-60px;width:380px;height:380px;border-radius:50%;border:44px solid rgba(255,255,255,.08)}
 .aff-hero-inner{max-width:1080px;margin:0 auto;position:relative;z-index:1}
 .aff-logo{height:32px;width:auto;display:block}
@@ -1049,7 +1050,7 @@ h2,h3{color:var(--brand-navy)}
 .aff-hero h1{color:#fff;font-family:"Montserrat Umbral",sans-serif;font-weight:800;font-size:clamp(36px,5.2vw,56px);line-height:1.04;letter-spacing:-1.4px;margin-top:16px;display:block}
 .aff-hero h1 span{display:block;color:rgba(255,255,255,.9);font-weight:500;font-size:.5em;letter-spacing:-.3px;line-height:1.2;margin-top:10px}
 .aff-hero p{font-size:15px;line-height:1.65;margin-top:18px;color:rgba(255,255,255,.82);max-width:520px}
-.aff-main{max-width:1080px;width:100%;margin:-84px auto 0;padding:0 24px 64px;position:relative;z-index:2;flex:1}
+.aff-main{max-width:calc(1080px + 2 * var(--aff-g));width:100%;margin:-84px auto 0;padding:0 var(--aff-g) 64px;position:relative;z-index:2;flex:1}
 .aff-card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(42,49,117,.08);padding:24px}
 .aff-loading{display:grid;gap:16px}
 .aff-error{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 24px}.aff-error h2{font-family:"Montserrat Umbral",sans-serif;font-size:22px;color:var(--brand-navy)}.aff-error p{color:var(--brand-gray)}
@@ -1121,14 +1122,14 @@ h2,h3{color:var(--brand-navy)}
 .aff-section .wallet-moves{margin-top:0}
 .aff-cat-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none;background:var(--brand-navy-soft);color:var(--brand-navy)}.aff-cat-icon.ferias{background:#dff6f7;color:#00777e}.aff-cat-icon.voucher{background:#ffeef0;color:#c23a45}
 /* rodapé */
-.aff-footer{background:var(--brand-coral);color:#fff;padding:30px 24px}
+.aff-footer{background:var(--brand-coral);color:#fff;padding:30px var(--aff-g)}
 .aff-footer>div{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
 .aff-footer strong{font-family:"Montserrat Umbral",sans-serif;font-size:18px;font-weight:700}.aff-footer span{font-size:13px;color:rgba(255,255,255,.9)}
 
 .aff-dialog [data-slot=alert-dialog-title]{font-family:"Montserrat Umbral",sans-serif;color:var(--brand-navy)}
 .aff-confirm{background:var(--brand-navy)!important;color:#fff!important;border-radius:50px!important}
 @media(max-width:860px){.aff-summary{grid-template-columns:1fr}.aff-steps{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.aff-hero{padding:20px 18px 104px}.aff-logo{height:26px}.aff-hero-copy{margin-top:34px}.aff-hero p{font-size:15px}.aff-main{padding:0 16px 48px;margin-top:-76px}.aff-points{padding:22px 20px}.aff-points-meta{grid-template-columns:1fr}.aff-points-meta>div{padding:10px 12px}.aff-code{padding:22px 20px}.aff-code-chip span{font-size:24px}.aff-steps{grid-template-columns:1fr 1fr;gap:10px}.aff-steps>div{padding:14px}.aff-tabs{width:100%;gap:2px}.aff-tabs button{flex:1 1 0;min-width:0;justify-content:center;padding:0 8px;font-size:13px;gap:5px}.aff-card{padding:18px 16px}.aff-footer{padding:24px 18px}}
+@media(max-width:560px){.aff-hero,.aff-main,.aff-footer{--aff-g:18px}.aff-hero{padding:20px var(--aff-g) 104px}.aff-logo{height:26px}.aff-hero-copy{margin-top:34px}.aff-hero p{font-size:15px}.aff-main{padding:0 var(--aff-g) 48px;margin-top:-76px}.aff-points{padding:22px 20px}.aff-points-meta{grid-template-columns:1fr}.aff-points-meta>div{padding:10px 12px}.aff-code{padding:22px 20px}.aff-code-chip span{font-size:24px}.aff-steps{grid-template-columns:1fr 1fr;gap:10px}.aff-steps>div{padding:14px}.aff-tabs{width:100%;gap:2px}.aff-tabs button{flex:1 1 0;min-width:0;justify-content:center;padding:0 8px;font-size:13px;gap:5px}.aff-card{padding:18px 16px}.aff-footer{padding:24px 18px}}
 .bro-tiles .bro-help{grid-column:1/-1}
 @media (max-width:559px){
  .bro-help-actions{width:100%}.bro-help-actions button{flex:1;justify-content:center}
