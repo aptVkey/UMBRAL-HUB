@@ -133,17 +133,30 @@ async function claude(req:AiRequest,apiKey:string):Promise<string>{
 
 type GeminiResponse={candidates?:{content?:{parts?:{text?:string,thought?:boolean}[]},finishReason?:string}[];promptFeedback?:{blockReason?:string};error?:{code?:number,message?:string,status?:string}};
 
+const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 async function gemini(req:AiRequest,apiKey:string):Promise<string>{
  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL())}:generateContent`;
- let r:Response;
- try{
-  r=await fetch(url,{method:"POST",signal:AbortSignal.timeout(50000),headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({
-   systemInstruction:{parts:[{text:req.system}]},
-   contents:[{role:"user",parts:[{text:req.user}]}],
-   generationConfig:{maxOutputTokens:req.maxTokens??8192,temperature:0.7}
-  })});
- }catch(e){console.error("Gemini fetch",e);throw new AiError("A IA não respondeu. Tenta novamente.",502)}
- const d=await r.json().catch(()=>({})) as GeminiResponse;
+ const body=JSON.stringify({
+  systemInstruction:{parts:[{text:req.system}]},
+  contents:[{role:"user",parts:[{text:req.user}]}],
+  generationConfig:{maxOutputTokens:req.maxTokens??8192,temperature:0.7}
+ });
+ // Até 3 tentativas quando a Google está sobrecarregada (500/503) ou a ligação falha; o tempo total cabe nos 60 s da rota.
+ const started=Date.now();let r:Response|null=null,d:GeminiResponse={},lastError="";
+ for(let attempt=0;attempt<3;attempt++){
+  const left=55000-(Date.now()-started);if(left<5000)break;
+  try{
+   r=await fetch(url,{method:"POST",signal:AbortSignal.timeout(Math.min(40000,left)),headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body});
+   d=await r.json().catch(()=>({})) as GeminiResponse;
+   if(r.status!==500&&r.status!==503)break;
+   lastError=`${r.status} ${d.error?.status||""}`.trim();
+  }catch(e){
+   r=null;lastError=e instanceof Error&&(e.name==="TimeoutError"||e.name==="AbortError")?"timeout":e instanceof Error?e.message:String(e);
+   console.error("Gemini fetch",attempt+1,lastError);
+  }
+  await sleep(1200*(attempt+1));
+ }
+ if(!r)throw new AiError(lastError==="timeout"?"O Gemini demorou demasiado a responder. Tenta novamente.":`Não foi possível contactar o Gemini (${lastError.slice(0,120)}). Tenta novamente.`,504);
  if(!r.ok){
   const msg=d.error?.message||"",status=d.error?.status||"";
   console.error("Gemini",r.status,status,msg);
@@ -151,7 +164,9 @@ async function gemini(req:AiRequest,apiKey:string):Promise<string>{
   if(r.status===429)throw new AiError("A IA atingiu o limite de pedidos do plano. Tenta daqui a um minuto.",429);
   if(/API_KEY_INVALID|API key not valid/i.test(msg)||r.status===401||r.status===403)throw new AiError("A chave do Gemini deixou de ser válida. Regista uma nova em Integrações.",503);
   if(r.status===404)throw new AiError(`O modelo Gemini "${GEMINI_MODEL()}" não existe. Ajusta a GEMINI_MODEL.`,503);
-  throw new AiError("A IA não respondeu. Tenta novamente.",502);
+  if(r.status===500||r.status===503)throw new AiError("O Gemini está sobrecarregado neste momento (a Google respondeu 503). Tenta daqui a um minuto.",503);
+  // Mostra a razão dada pela Google (nunca inclui a chave), para se perceber o que falhou.
+  throw new AiError(`O Gemini recusou o pedido (${r.status}${status?` ${status}`:""}${msg?`: ${msg.slice(0,200)}`:""}).`,502);
  }
  if(d.promptFeedback?.blockReason)throw new AiError("A IA recusou responder a esta review. Escreve a resposta manualmente.",422);
  const c=d.candidates?.[0];

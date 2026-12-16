@@ -153,7 +153,24 @@ export async function syncGoogle(maxPerLocation=200):Promise<SyncResult>{
 export async function publishGoogleReply(propertyId:string,reviewId:string,comment:string){
  const link=await database().prepare("SELECT external_ref FROM property_integrations WHERE property_id=? AND provider=?").bind(propertyId,GOOGLE_ID).first<{external_ref:string}>();
  if(!link)throw new GoogleError("Este alojamento já não está ligado a um perfil Google.",409);
- await api(`https://mybusiness.googleapis.com/v4/${link.external_ref}/reviews/${encodeURIComponent(reviewId)}/reply`,{method:"PUT",body:JSON.stringify({comment})});
+ const put=(name:string)=>api(`https://mybusiness.googleapis.com/v4/${name}/reply`,{method:"PUT",body:JSON.stringify({comment})});
+ try{await put(`${link.external_ref}/reviews/${encodeURIComponent(reviewId)}`);return}
+ catch(e){if(!(e instanceof GoogleError)||!/\(404\)/.test(e.message))throw e}
+ // 404: o caminho montado com o reviewId não existe. A Google devolve em cada review o "name" completo
+ // (accounts/…/locations/…/reviews/…), que nem sempre coincide com accounts/<ref>/…/<reviewId>; procura-o e usa-o.
+ const found=await findGoogleReview(link.external_ref,reviewId);
+ if(!found)throw new GoogleError("Esta review já não aparece no perfil Google (pode ter sido removida pela Google ou pelo autor). Sincroniza o Google para atualizar a lista.",404);
+ await put(found);
+}
+/** Procura uma review pelo id nas reviews mais recentes do perfil e devolve o seu "name" completo. */
+async function findGoogleReview(ref:string,reviewId:string,max=1000){
+ let pageToken="",seen=0;
+ do{
+  const d=await api<{reviews?:GReview[],nextPageToken?:string}>(`https://mybusiness.googleapis.com/v4/${ref}/reviews?pageSize=50&orderBy=updateTime%20desc${pageToken?`&pageToken=${encodeURIComponent(pageToken)}`:""}`);
+  for(const r of d.reviews||[])if(r.reviewId===reviewId||r.name?.endsWith(`/reviews/${reviewId}`))return r.name;
+  seen+=(d.reviews||[]).length;pageToken=d.nextPageToken||"";
+ }while(pageToken&&seen<max);
+ return null;
 }
 
 export type GaReport={dimensionHeaders?:{name:string}[],metricHeaders?:{name:string}[],rows?:{dimensionValues:{value:string}[],metricValues:{value:string}[]}[],rowCount?:number};
