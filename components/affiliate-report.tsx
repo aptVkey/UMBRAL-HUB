@@ -37,7 +37,7 @@ export default function AffiliateReport({token}:{token:string}){
   <header className="aff-hero">
    <div className="aff-hero-inner">
     <img className="aff-logo" src="/umbral-logo-white.png" alt="Umbral" width="640" height="125"/>
-    {report&&<div className="aff-hero-copy"><span className="aff-kicker">Programa de afiliados</span><h1>Olá, {firstName(report.affiliate.name)}.<br/><span>Partilha e ganha.</span></h1><p>Quem reserva com o teu código poupa {pct?percentLabel(pct):'um desconto'}. Tu ganhas 1 ponto por cada 1 € que eles poupam, para trocar por férias e prémios.</p></div>}
+    {report&&<div className="aff-hero-copy"><span className="aff-kicker">Programa de afiliados</span><h1>Olá, {firstName(report.affiliate.name)}.<span>Partilha e ganha.</span></h1><p>Quem reserva com o teu código poupa {pct?percentLabel(pct):'um desconto'}. Tu ganhas 1 ponto por cada 1 € que eles poupam, para trocar por férias e prémios.</p></div>}
    </div>
   </header>
   <main className="aff-main">
