@@ -11,12 +11,12 @@ export function appUrl(){
  const vercel=process.env.VERCEL_PROJECT_PRODUCTION_URL||process.env.VERCEL_URL;return vercel?`https://${vercel}`:"";
 }
 export type SendResult={ok:true,id:string}|{ok:false,error:string,retry:boolean};
-export async function sendEmail(msg:{to:string,subject:string,html:string,text:string}):Promise<SendResult>{
+export async function sendEmail(msg:{to:string,subject:string,html:string,text:string,replyTo?:string}):Promise<SendResult>{
  const key=process.env.RESEND_API_KEY,from=process.env.EMAIL_FROM;
  if(!key||!from)return {ok:false,error:"Resend não configurado (RESEND_API_KEY / EMAIL_FROM).",retry:false};
  try{
   const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},
-   body:JSON.stringify({from,to:[msg.to],subject:msg.subject,html:msg.html,text:msg.text}),signal:AbortSignal.timeout(8000)});
+   body:JSON.stringify({from,to:[msg.to],subject:msg.subject,html:msg.html,text:msg.text,...(msg.replyTo?{reply_to:msg.replyTo}:{})}),signal:AbortSignal.timeout(8000)});
   const data=await r.json().catch(()=>null) as {id?:string,message?:string}|null;
   if(r.ok&&data?.id)return {ok:true,id:data.id};
   return {ok:false,error:(data?.message||`Resend respondeu ${r.status}`).slice(0,500),retry:r.status===429||r.status>=500};

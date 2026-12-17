@@ -1,5 +1,5 @@
 import {Fragment} from 'react';
-import {Check,Mail,Phone,MessageCircle,MapPin,ArrowRight} from 'lucide-react';
+import {Check,MapPin,ArrowRight} from 'lucide-react';
 import {SITE_LANGS,SITE_REGIONS,HIGHLIGHTS,PRICE_LEVELS,SITE_CATEGORIES,pickText,siteMediaUrl,type SiteLang,type SiteContent,type SiteRegionKey} from '@/lib/site';
 import {SITE_UI,amenityLabel,type SiteDict} from '@/lib/site-i18n';
 import {highlightsOf,type SiteProperty,type SiteReview} from '@/lib/site-server';
@@ -8,6 +8,7 @@ import {MobileMenu,ShareButton,MapBox,Gallery} from './bits';
 import {Listing,type ListingLabels} from './listing';
 import {Opportunities} from './opportunities';
 import {AboutReviews} from './about-reviews';
+import {ContactForm} from './contact-form';
 import {UmbralCard,type CardData} from './card';
 import {href,photoSrc} from './links';
 
@@ -46,12 +47,12 @@ export function Rich({text,className}:{text:string,className?:string}){
 }
 
 /** Ícones das redes no rodapé: quadrado branco com o símbolo a coral (como no site atual). */
-function SocialIcon({kind}:{kind:'instagram'|'facebook'|'tiktok'|'linkedin'}){
- return <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#fff"/>
-  {kind==='instagram'&&<g fill="none" stroke="#ea525c" strokeWidth="1.8"><rect x="5.5" y="5.5" width="13" height="13" rx="3.6"/><circle cx="12" cy="12" r="3.1"/><circle cx="15.9" cy="8.1" r=".5" fill="#ea525c" stroke="none"/></g>}
-  {kind==='facebook'&&<path fill="#ea525c" d="M13.2 20v-6.6h2.2l.35-2.6H13.2V9.2c0-.75.2-1.26 1.3-1.26h1.36V5.62A18 18 0 0 0 13.88 5.5c-1.97 0-3.32 1.2-3.32 3.4v1.9H8.35v2.6h2.21V20z"/>}
-  {kind==='tiktok'&&<path fill="#ea525c" d="M15.6 6.1a3.3 3.3 0 0 1-.8-2.1h-2.4v9.6a2 2 0 1 1-1.4-1.9V9.2a4.4 4.4 0 1 0 3.8 4.4V8.9a5.6 5.6 0 0 0 3.3 1.1V7.6a3.3 3.3 0 0 1-2.5-1.5z"/>}
-  {kind==='linkedin'&&<path fill="#ea525c" d="M7.4 9.6h2.3V17H7.4zm1.15-3.6a1.33 1.33 0 1 1 0 2.66 1.33 1.33 0 0 1 0-2.66zM11.2 9.6h2.2v1h.03c.31-.58 1.06-1.2 2.18-1.2 2.33 0 2.76 1.53 2.76 3.53V17h-2.3v-3.6c0-.86-.02-1.97-1.2-1.97-1.2 0-1.38.94-1.38 1.9V17h-2.3z"/>}
+function SocialIcon({kind,bg='#fff',fg='#ea525c'}:{kind:'instagram'|'facebook'|'tiktok'|'linkedin',bg?:string,fg?:string}){
+ return <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill={bg}/>
+  {kind==='instagram'&&<g fill="none" stroke={fg} strokeWidth="1.8"><rect x="5.5" y="5.5" width="13" height="13" rx="3.6"/><circle cx="12" cy="12" r="3.1"/><circle cx="15.9" cy="8.1" r=".5" fill={fg} stroke="none"/></g>}
+  {kind==='facebook'&&<path fill={fg} d="M13.2 20v-6.6h2.2l.35-2.6H13.2V9.2c0-.75.2-1.26 1.3-1.26h1.36V5.62A18 18 0 0 0 13.88 5.5c-1.97 0-3.32 1.2-3.32 3.4v1.9H8.35v2.6h2.21V20z"/>}
+  {kind==='tiktok'&&<path fill={fg} d="M15.6 6.1a3.3 3.3 0 0 1-.8-2.1h-2.4v9.6a2 2 0 1 1-1.4-1.9V9.2a4.4 4.4 0 1 0 3.8 4.4V8.9a5.6 5.6 0 0 0 3.3 1.1V7.6a3.3 3.3 0 0 1-2.5-1.5z"/>}
+  {kind==='linkedin'&&<path fill={fg} d="M7.4 9.6h2.3V17H7.4zm1.15-3.6a1.33 1.33 0 1 1 0 2.66 1.33 1.33 0 0 1 0-2.66zM11.2 9.6h2.2v1h.03c.31-.58 1.06-1.2 2.18-1.2 2.33 0 2.76 1.53 2.76 3.53V17h-2.3v-3.6c0-.86-.02-1.97-1.2-1.97-1.2 0-1.38.94-1.38 1.9V17h-2.3z"/>}
  </svg>;
 }
 /** Círculo branco com seta, usado no botão "Subscrever". */
@@ -202,13 +203,24 @@ export function AboutPage({data,stats}:{data:SiteData,stats:{properties:number,u
 }
 export function ContactPage({data}:{data:SiteData}){
  const {lang,content:c}=data,t=SITE_UI[lang],wa=c.whatsapp.replace(/[^\d]/g,'');
- return <TextPage data={data} path="contactos" kicker={t.letsTalk} title={t.contacts} text={pickText(c.contactIntro,lang)}>
-  <div className="ws-contact-grid">
-   {c.email&&<a className="ws-contact" href={`mailto:${c.email}`}><Mail/><span>{t.email}</span><strong>{c.email}</strong></a>}
-   {c.phone&&<a className="ws-contact" href={`tel:${c.phone.replace(/\s/g,'')}`}><Phone/><span>{t.phone}</span><strong>{c.phone}</strong></a>}
-   {wa&&<a className="ws-contact" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"><MessageCircle/><span>{t.whatsapp}</span><strong>{c.whatsapp}</strong></a>}
+ const order=['algarve','alentejo','fatima'] as const;
+ const regions=order.map(k=>SITE_REGIONS.find(r=>r.key===k)).filter((r):r is typeof SITE_REGIONS[number]=>!!r).map(r=>({key:r.key,label:r.label[lang]}));
+ const socials=([['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['linkedin','LinkedIn']] as const).filter(([k])=>c[k]);
+ return <Shell data={data} path="contactos">
+  <div className="ws-ct">
+   <header className="ws-ct-head"><p className="ws-opp-kicker">{t.letsTalk}</p><h1>{t.contacts}</h1></header>
+   <div className="ws-ct-grid">
+    <section className="ws-ct-col"><h2>{t.needHelp}</h2><p className="ws-ct-sub">{t.needHelpSub}</p>
+     <ContactForm lang={lang} regions={regions} termsUrl={c.termsUrl} labels={{name:t.cfName,email:t.email,phone:t.cfPhone,subject:t.cfSubject,region:t.cfRegion,message:t.cfMessage,terms:t.cfTerms,termsLink:t.cfTermsLink,send:t.cfSend,sending:t.cfSending,sent:t.cfSent,error:t.cfError,invalid:t.cfInvalid}}/></section>
+    <section className="ws-ct-col"><h2>{t.hereForYou}!</h2>{pickText(c.contactIntro,lang)&&<p className="ws-ct-sub">{pickText(c.contactIntro,lang)}</p>}
+     {c.email&&<div className="ws-ct-item"><h3>{t.email}</h3><a href={`mailto:${c.email}`}>{c.email}</a></div>}
+     {c.phone&&<div className="ws-ct-item"><h3>{t.phone}</h3><a href={`tel:${c.phone.replace(/\s/g,'')}`}>{c.phone}</a></div>}
+     {wa&&<div className="ws-ct-item"><h3>{t.whatsapp}</h3><a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">{c.whatsapp}</a></div>}
+     {socials.length>0&&<div className="ws-ct-item"><h3>{t.socials}</h3><div className="ws-ct-social">{socials.map(([k,l])=><a key={k} href={c[k]} target="_blank" rel="noopener noreferrer" aria-label={l}><SocialIcon kind={k} bg="#2a3175" fg="#fff"/></a>)}</div></div>}
+    </section>
+   </div>
   </div>
- </TextPage>;
+ </Shell>;
 }
 export function ClubPage({data}:{data:SiteData}){
  const {lang,content:c}=data,t=SITE_UI[lang];

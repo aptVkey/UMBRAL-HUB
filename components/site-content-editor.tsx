@@ -7,6 +7,7 @@ import {Switch} from '@/components/ui/switch';
 import {Skeleton} from '@/components/ui/skeleton';
 import {toast} from 'sonner';
 import {SiteTexts} from '@/components/site-texts';
+import SiteMessages from '@/components/site-messages';
 import {SITE_CONTENT_TEXTS,SITE_REGIONS,SITE_BASE,siteContentSchema,siteMediaUrl,type SiteContent,type SiteText} from '@/lib/site';
 
 type Api={content?:SiteContent,error?:string};
@@ -54,6 +55,7 @@ export default function SiteContentEditor(){
    <div className="policy-group"><h3><Globe size={16}/> Texto de cada região</h3><p className="field-help">Aparece no topo da página de cada região, por baixo do nome.</p>
     <SiteTexts fields={SITE_REGIONS.map(r=>({key:r.key,label:r.label.pt,rows:3,max:2000}))} values={Object.fromEntries(SITE_REGIONS.map(r=>[r.key,c.regions[r.key].intro]))} canEdit idPrefix="sc-region" onChange={next=>set({regions:Object.fromEntries(SITE_REGIONS.map(r=>[r.key,{...c.regions[r.key],intro:next[r.key]}])) as SiteContent['regions']})}/></div>
   </section>
+  <SiteMessages/>
   {dirty&&<div className="site-savebar"><span>Tens alterações por guardar.</span><Button onClick={save} disabled={busy}>{busy?<LoaderCircle className="spin"/>:<Save/>} Guardar</Button></div>}
  </>;
 }

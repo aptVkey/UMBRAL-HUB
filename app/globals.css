@@ -1178,3 +1178,15 @@ h2,h3{color:var(--brand-navy)}
 .site-image-box img{width:100%;height:100%;object-fit:cover}
 .site-image-actions{display:flex;gap:6px;flex-wrap:wrap}
 .site-savebar{position:sticky;bottom:16px;z-index:20;margin:16px auto 0;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--brand-navy);color:#fff;border-radius:14px;padding:10px 10px 10px 18px;box-shadow:0 14px 34px rgba(42,49,117,.3);font-size:14px}
+/* Website → mensagens do formulário de Contactos */
+.site-messages{margin-top:24px}.site-messages .panel-heading h2{display:flex;align-items:center;gap:8px}.site-messages .panel-heading .muted{margin-left:auto}
+.site-messages-empty{padding:20px 24px;color:var(--muted-foreground)}
+.site-messages-list{list-style:none;margin:0;padding:0}.site-messages-list li{border-top:1px solid var(--border)}
+.site-message-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;background:none;border:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.site-message-head:hover{background:var(--muted)}
+.site-message-who{display:flex;flex-direction:column;min-width:0}.site-message-who span{color:var(--muted-foreground);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site-messages-list li.unread .site-message-who strong:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ea525c;margin-right:8px;vertical-align:middle}
+.site-message-meta{display:flex;gap:12px;flex:none;font-size:12px;color:var(--muted-foreground)}
+.site-message-body{padding:4px 24px 20px}.site-message-body dl{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 12px;font-size:13px}.site-message-body dt{color:var(--muted-foreground);font-size:12px}.site-message-body dd{margin:0}
+.site-message-body p{white-space:pre-wrap;margin:0 0 14px;line-height:1.55}.site-message-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.site-message-head{flex-direction:column;align-items:flex-start;gap:4px;padding:12px 16px}.site-message-body{padding:4px 16px 16px}}
