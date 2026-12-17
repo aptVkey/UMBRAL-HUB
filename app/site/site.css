@@ -367,3 +367,11 @@ legend.ws-lf-h+*{clear:left}
 @media (max-width:1439px){.ws-lf{grid-template-columns:320px minmax(0,1fr);gap:24px}.ws-lf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1024px){.ws-lf{grid-template-columns:1fr;gap:16px}.ws-lf-bar{display:none}.ws-lf-toggle{display:flex}.ws-lf-body{display:none}.ws-lf-body.open{display:block}}
 @media (max-width:640px){.ws-lf-band{padding:12px var(--g) 48px}.ws-lf-grid{grid-template-columns:1fr}}
+/* Lista: a caixa dos filtros fica fixa ao lado dos cartões (por baixo do cabeçalho) e os filtros fazem scroll dentro dela */
+@media (min-width:1025px){
+ .ws-lf-side{position:sticky;top:calc(var(--hdr,72px) + 16px);max-height:calc(100vh - var(--hdr,72px) - 32px);max-height:calc(100dvh - var(--hdr,72px) - 32px);display:flex;flex-direction:column}
+ .ws-lf-bar{flex:none}
+ .ws-lf-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-right:-10px;padding-right:10px;scrollbar-width:thin;scrollbar-color:#cfd1dc transparent}
+ .ws-lf-body::-webkit-scrollbar{width:6px}
+ .ws-lf-body::-webkit-scrollbar-thumb{background:#cfd1dc;border-radius:6px}
+}
