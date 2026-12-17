@@ -110,9 +110,6 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
   <section className="ws-opp-band" id="oportunidades"><div className="ws-section">
    <Opportunities cards={props.slice(0,40).map(x=>toCard(x,lang,t))} regions={SITE_REGIONS.map(r=>({key:r.key,label:r.label[lang]}))} labels={{kicker:t.opportunities,title:t.opportunitiesSub,seeAll:t.seeAll,seeAllHref:href(lang,'propriedades'),prev:t.prev,next:t.next,info:t.info,guests:Array.from({length:21},(_,i)=>t.upTo(i))}}/>
   </div></section>
-  <section className="ws-section ws-regions">{SITE_REGIONS.map(r=>{const img=siteMediaUrl(c.regions[r.key].image)||(()=>{const f=props.find(x=>x.region===r.key&&x.cover);return f?photoSrc(f.cover!,1600):''})();const n=props.filter(x=>x.region===r.key).length;
-   return <a key={r.key} className="ws-region-tile" href={href(lang,`localizacao/${r.key}`)} style={img?{backgroundImage:`url("${img}")`}:undefined}><span>{r.label[lang]}</span><small>{t.results(n)}</small></a>})}
-  </section>
   <section className="ws-section ws-about">
    <p className="ws-kicker">{t.whoWeAre}</p><h2>{pickText(c.aboutTitle,lang)}</h2>
    <Rich text={pickText(c.aboutText,lang)}/>
