@@ -291,6 +291,8 @@
 .ws-footer-btn svg{width:36px;height:36px;color:var(--navy);transition:color .35s}
 .ws-footer-btn:hover svg{color:var(--turq)}
 .ws-copy{margin:64px auto 0!important;text-align:center;font:500 12.4px/16.4px "Montserrat Umbral",Arial,sans-serif;color:#f9f9f9;padding:0}
+.ws-copy a{color:#f9f9f9;text-decoration:none}
+.ws-copy a:hover{text-decoration:underline}
 .ws-footer-funding{background:#f9f9f9;padding:16px;display:flex;justify-content:center}
 .ws-footer-funding img{width:300px;max-width:100%;height:auto;display:block}
 

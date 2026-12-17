@@ -95,7 +95,7 @@ export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,ho
      <div className="ws-footer-contact">{c.email&&<><p className="ws-footer-h">{t.email}</p><a href={`mailto:${c.email}`}>{c.email}</a></>}{c.phone&&<><p className="ws-footer-h">{t.phone}</p><a href={`tel:${c.phone.replace(/\s/g,'')}`}>{c.phone}</a></>}</div>
      <div className="ws-footer-note">{pickText(c.newsletterTitle,lang)&&<p className="ws-footer-h">{pickText(c.newsletterTitle,lang)}</p>}{pickText(c.newsletterText,lang)&&<p className="ws-footer-text">{pickText(c.newsletterText,lang)}</p>}<a className="ws-footer-btn" href={href(lang,'signup')}>{t.subscribe}<GoIcon/></a></div>
     </div>
-    <p className="ws-copy">UMBRAL {new Date().getFullYear()} © {t.rights}</p>
+    <p className="ws-copy">UMBRAL {new Date().getFullYear()} © {t.rights} Designed and Developed by <a href="https://aorubro.pt/" target="_blank" rel="noopener noreferrer">AORUBRO</a></p>
    </div>
    {c.footerImage&&<div className="ws-footer-funding">{c.fundingUrl?<a href={c.fundingUrl} target="_blank" rel="noopener noreferrer"><img src={siteMediaUrl(c.footerImage)} alt="PRR · República Portuguesa · Financiado pela União Europeia" loading="lazy"/></a>:<img src={siteMediaUrl(c.footerImage)} alt="PRR · República Portuguesa · Financiado pela União Europeia" loading="lazy"/>}</div>}
   </footer>
