@@ -6,6 +6,7 @@ import {highlightsOf,type SiteProperty,type SiteReview} from '@/lib/site-server'
 import {MiraiRoot,MiraiFinder,MiraiSession,MiraiSignup} from './mirai';
 import {MobileMenu,ShareButton,MapBox,Gallery} from './bits';
 import {Listing,type ListingLabels} from './listing';
+import {Opportunities} from './opportunities';
 import {PropertyCard,type CardData} from './card';
 import {href,photoSrc} from './links';
 
@@ -95,8 +96,7 @@ function Stats({data,stats}:{data:SiteData,stats:{properties:number,units:number
 
 export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:number,units:number,reviews:number,cities:number},reviews:SiteReview[]}){
  const {lang,content:c,props}=data,t=SITE_UI[lang];
- const featured=(props.filter(x=>x.p.site.featured).length>=3?props.filter(x=>x.p.site.featured):props).slice(0,6);
- const hero=siteMediaUrl(c.heroImage)||(featured[0]?.cover?photoSrc(featured[0].cover,1600):'');
+ const hero=siteMediaUrl(c.heroImage)||(props[0]?.cover?photoSrc(props[0].cover,1600):'');
  return <Shell data={data} path="">
   <section className="ws-hero" style={hero?{backgroundImage:`url("${hero}")`}:undefined}>
    <div className="ws-hero-inner">
@@ -107,10 +107,9 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
    </div>
    <a className="ws-hero-scroll" href="#oportunidades" aria-label={t.opportunities}><span/></a>
   </section>
-  <section className="ws-section" id="oportunidades">
-   <div className="ws-section-head"><div><p className="ws-kicker">{t.opportunities}</p><h2>{t.opportunitiesSub}</h2></div><a className="ws-link" href={href(lang,'propriedades')}>{t.seeAll}<ArrowRight/></a></div>
-   <div className="ws-grid">{featured.map(x=><PropertyCard key={x.slug} c={toCard(x,lang,t)}/>)}</div>
-  </section>
+  <section className="ws-opp-band" id="oportunidades"><div className="ws-section">
+   <Opportunities cards={props.slice(0,40).map(x=>toCard(x,lang,t))} regions={SITE_REGIONS.map(r=>({key:r.key,label:r.label[lang]}))} labels={{kicker:t.opportunities,title:t.opportunitiesSub,seeAll:t.seeAll,seeAllHref:href(lang,'propriedades'),prev:t.prev,next:t.next,info:t.info,guests:Array.from({length:21},(_,i)=>t.upTo(i))}}/>
+  </div></section>
   <section className="ws-section ws-regions">{SITE_REGIONS.map(r=>{const img=siteMediaUrl(c.regions[r.key].image)||(()=>{const f=props.find(x=>x.region===r.key&&x.cover);return f?photoSrc(f.cover!,1600):''})();const n=props.filter(x=>x.region===r.key).length;
    return <a key={r.key} className="ws-region-tile" href={href(lang,`localizacao/${r.key}`)} style={img?{backgroundImage:`url("${img}")`}:undefined}><span>{r.label[lang]}</span><small>{t.results(n)}</small></a>})}
   </section>

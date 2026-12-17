@@ -15,7 +15,7 @@ const pt={
  rights:"Todos os direitos reservados.",terms:"Termos e condições",privacy:"Política de privacidade",cookies:"Política de cookies",disputes:"Resolução de litígios",complaints:"Livro de reclamações",club:"Club de Membros",
  email:"Email",phone:"Telefone",whatsapp:"WhatsApp",social:"Redes sociais",letsTalk:"Vamos falar?",hereForYou:"Estamos aqui para ti",
  notFound:"Página não encontrada",notFoundText:"O endereço que procuras não existe ou deixou de estar disponível.",backHome:"Voltar ao início",
- prev:"Anterior",next:"Seguinte",photoOf:(n:number,t:number)=>`Foto ${n} de ${t}`,regionProps:(r:string)=>`Alojamentos em ${r}`,clubJoin:"Aderir ou entrar no Club",
+ prev:"Anterior",next:"Seguinte",info:"Info",photoOf:(n:number,t:number)=>`Foto ${n} de ${t}`,regionProps:(r:string)=>`Alojamentos em ${r}`,clubJoin:"Aderir ou entrar no Club",
  category:{Hotel:"Hotel",Apartamento:"Apartamento",Moradia:"Moradia"} as Record<string,string>,
 };
 type Dict=typeof pt;
@@ -33,7 +33,7 @@ const en:Dict={
  rights:"All rights reserved.",terms:"Terms and conditions",privacy:"Privacy policy",cookies:"Cookie policy",disputes:"Dispute resolution",complaints:"Complaints book",club:"Members Club",
  email:"Email",phone:"Phone",whatsapp:"WhatsApp",social:"Social media",letsTalk:"Let's talk?",hereForYou:"We're here for you",
  notFound:"Page not found",notFoundText:"The page you are looking for doesn't exist or is no longer available.",backHome:"Back to home",
- prev:"Previous",next:"Next",photoOf:(n:number,t:number)=>`Photo ${n} of ${t}`,regionProps:(r:string)=>`Accommodation in ${r}`,clubJoin:"Join or sign in to the Club",
+ prev:"Previous",next:"Next",info:"Info",photoOf:(n:number,t:number)=>`Photo ${n} of ${t}`,regionProps:(r:string)=>`Accommodation in ${r}`,clubJoin:"Join or sign in to the Club",
  category:{Hotel:"Hotel",Apartamento:"Apartment",Moradia:"Villa"},
 };
 const es:Dict={
@@ -50,7 +50,7 @@ const es:Dict={
  rights:"Todos los derechos reservados.",terms:"Términos y condiciones",privacy:"Política de privacidad",cookies:"Política de cookies",disputes:"Resolución de litigios",complaints:"Libro de reclamaciones",club:"Club de Socios",
  email:"Email",phone:"Teléfono",whatsapp:"WhatsApp",social:"Redes sociales",letsTalk:"¿Hablamos?",hereForYou:"Estamos aquí para ti",
  notFound:"Página no encontrada",notFoundText:"La página que buscas no existe o ya no está disponible.",backHome:"Volver al inicio",
- prev:"Anterior",next:"Siguiente",photoOf:(n:number,t:number)=>`Foto ${n} de ${t}`,regionProps:(r:string)=>`Alojamientos en ${r}`,clubJoin:"Únete o entra en el Club",
+ prev:"Anterior",next:"Siguiente",info:"Info",photoOf:(n:number,t:number)=>`Foto ${n} de ${t}`,regionProps:(r:string)=>`Alojamientos en ${r}`,clubJoin:"Únete o entra en el Club",
  category:{Hotel:"Hotel",Apartamento:"Apartamento",Moradia:"Villa"},
 };
 const fr:Dict={
@@ -67,7 +67,7 @@ const fr:Dict={
  rights:"Tous droits réservés.",terms:"Conditions générales",privacy:"Politique de confidentialité",cookies:"Politique de cookies",disputes:"Règlement des litiges",complaints:"Livre des réclamations",club:"Club des Membres",
  email:"Email",phone:"Téléphone",whatsapp:"WhatsApp",social:"Réseaux sociaux",letsTalk:"On en parle ?",hereForYou:"Nous sommes là pour vous",
  notFound:"Page introuvable",notFoundText:"La page que vous cherchez n'existe pas ou n'est plus disponible.",backHome:"Retour à l'accueil",
- prev:"Précédente",next:"Suivante",photoOf:(n:number,t:number)=>`Photo ${n} sur ${t}`,regionProps:(r:string)=>`Hébergements en ${r}`,clubJoin:"Rejoindre ou se connecter au Club",
+ prev:"Précédente",next:"Suivante",info:"Infos",photoOf:(n:number,t:number)=>`Photo ${n} sur ${t}`,regionProps:(r:string)=>`Hébergements en ${r}`,clubJoin:"Rejoindre ou se connecter au Club",
  category:{Hotel:"Hôtel",Apartamento:"Appartement",Moradia:"Villa"},
 };
 export const SITE_UI:Record<SiteLang,Dict>={pt,en,es,fr};
