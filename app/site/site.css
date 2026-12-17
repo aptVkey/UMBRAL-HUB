@@ -150,7 +150,7 @@
 
 /* Quem somos (página inicial): réplica do byumbral.com — texto à esquerda, imagem com avaliações à direita */
 .ws-about-band{background:#f9f9f9;padding:16px var(--g) 128px}
-.ws main:has(> .ws-about-band:last-child)+.ws-footer{margin-top:0}
+.ws main:has(> .ws-about-band:last-child)+.ws-footer,.ws main:has(> .ws-lf-band:last-child)+.ws-footer{margin-top:0}
 .ws-about-grid{max-width:var(--w);margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;min-height:753px}
 .ws .ws-about-text h2{font-size:clamp(26px,2.6vw,36px);font-weight:600;color:#303030;letter-spacing:0;line-height:1.32}
 .ws-about-text .ws-rich{margin-top:34px;font:400 16px/26.24px "Inter Umbral",system-ui,sans-serif;color:#303030}
@@ -178,22 +178,42 @@
 @media (prefers-reduced-motion:reduce){.ws-aboutrev-track{transition:none}}
 
 /* Lista e filtros */
-.ws-filterbar{display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap}
-.ws-filter-toggle{display:none;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer;color:var(--navy);font-family:"Montserrat Umbral",Arial,sans-serif;position:relative}
+/* Lista de alojamentos: réplica do byumbral.com/propriedades — filtros à esquerda (409 px), cartões em 3 colunas, de ponta a ponta do ecrã */
+.ws-lf-band{background:#f9f9f9;padding:16px 16px 64px}
+.ws-lf{display:grid;grid-template-columns:409px minmax(0,1fr);gap:32px;align-items:start}
+.ws-lf-side{background:#fff;border-radius:8px;padding:16px}
+.ws-lf-bar,.ws-lf-toggle{display:flex;align-items:center;height:48px;padding:0 16px;border-radius:4px;background:var(--navy);color:#f9f9f9;font:800 12.4px/16px "Montserrat Umbral",Arial,sans-serif;text-transform:uppercase;margin:0!important}
+.ws-lf-toggle{display:none;width:100%;border:0;cursor:pointer;gap:8px}
+.ws-lf-toggle svg{width:10px;height:6px;margin-left:auto;transition:transform .2s}
+.ws-lf-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.ws-lf-group{border:0;margin:0;padding:24px 0;min-width:0}
+.ws-lf-group+.ws-lf-group{border-top:1px solid #dbdbdb}
+.ws-lf-body>.ws-lf-group:first-child{padding-top:17px}
+.ws-lf-h{display:block;padding:0;margin:0 0 8px;font:600 14px/18px "Montserrat Umbral",Arial,sans-serif;color:#303030}
+legend.ws-lf-h{float:left;width:100%;margin-bottom:4px}
+legend.ws-lf-h+*{clear:left}
+.ws-lf-input{width:100%;height:40px;border:0;border-radius:0;background:#f9f9f9;padding:8px;font:400 16px/24px "Inter Umbral",system-ui,sans-serif;color:#000;outline-offset:0}
+.ws-lf-input::placeholder{color:#9a9a9a}
+.ws-lf-check{display:flex;align-items:center;gap:8px;min-height:26px;margin-top:10px;cursor:pointer;font:400 16px/26px "Inter Umbral",system-ui,sans-serif;color:#505050}
+.ws-lf-check input{appearance:none;flex:none;width:16px;height:16px;margin:0;border:1px solid #ccc;border-radius:2px;background:#fff;cursor:pointer;display:grid;place-items:center}
+.ws-lf-check input:checked{background:var(--navy);border-color:var(--navy)}
+.ws-lf-check input:checked:after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.ws-lf-check input:focus-visible{outline:2px solid var(--turq);outline-offset:2px}
+.ws-lf-check:hover{color:#303030}
+.ws-lf-tree{display:grid;grid-template-columns:16px 1fr;column-gap:8px;align-items:center}
+.ws-lf-tree>.ws-lf-check{margin-top:10px}
+.ws-lf-plus{width:16px;height:16px;margin-top:10px;padding:0;border:0;background:none;display:grid;place-items:center;font:400 18px/1 Arial,sans-serif;color:#303030;cursor:pointer}
+.ws-lf-kids{grid-column:2;padding-left:24px}
+.ws-lf-select{width:100%;height:44px;appearance:none;border:1px solid #ebeced;border-radius:3px;padding:8px 32px 8px 12px;font:400 16px/24px "Inter Umbral",system-ui,sans-serif;color:#333;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23333'/%3E%3C/svg%3E") no-repeat right 12px center/10px 6px}
+.ws-lf-more{display:block;margin-top:16px;padding:0;border:0;background:none;font:600 14px/18px "Montserrat Umbral",Arial,sans-serif;color:#303030;cursor:pointer}
+.ws-lf-more:hover,.ws-lf-clear:hover{color:var(--turq)}
+.ws-lf-clear{margin-top:8px;padding:0;border:0;background:none;font:600 14px/18px "Montserrat Umbral",Arial,sans-serif;color:var(--c);text-decoration:underline;cursor:pointer}
+.ws-lf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ws-lf-grid .ws-opp-card{padding-bottom:9px}
+.ws-lf-grid .ws-opp-img{aspect-ratio:456/297}
+.ws-lf-grid .ws-opp-body h3{font-size:17px}
+.ws-lf-empty{background:#fff;border-radius:8px;padding:48px 24px;text-align:center;color:#505050}
 .ws-dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
-.ws-count{font-weight:700;color:var(--navy);font-family:"Montserrat Umbral",Arial,sans-serif}
-.ws-clear{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--c);font-weight:700;cursor:pointer;font-size:14px}
-.ws-clear svg{width:15px;height:15px}
-.ws-filters{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end;padding:18px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:28px;background:#fff}
-.ws-filters label{display:flex;flex-direction:column;gap:6px;min-width:170px}
-.ws-filters label span,.ws-filters legend{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.ws-filters select{appearance:none;border:1px solid var(--line);border-radius:10px;padding:10px 34px 10px 12px;font:inherit;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6f8a' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center no-repeat;cursor:pointer}
-.ws-filters fieldset{border:0;padding:0;margin:0;flex:1 1 100%}
-.ws-filters legend{margin-bottom:8px}
-.ws-chips{display:flex;flex-wrap:wrap;gap:8px}
-.ws-chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
-.ws-chips button:hover{border-color:var(--c)}
-.ws-chips button.on{background:var(--c);border-color:var(--c);color:#fff}
 .ws-empty{padding:48px;text-align:center;color:var(--muted);background:var(--soft);border-radius:var(--r)}
 
 /* Página do alojamento */
@@ -329,10 +349,6 @@
  .ws-region-tile{aspect-ratio:16/9}
  .ws-hero{min-height:calc(100svh - 62px);padding:56px var(--g) 84px}
  .ws-hero-finder{width:100%;margin-top:28px}
- .ws-filter-toggle{display:inline-flex}
- .ws-filters{display:none}
- .ws-filters.open{display:flex}
- .ws-filters label{min-width:0;flex:1 1 100%}
  .ws-gallery{grid-template-columns:1fr;grid-template-rows:1fr;height:62vw;margin:0 calc(-1 * var(--g))}
  .ws-gallery-item:not(.main){display:none}
  .ws-gallery-item.main{border-radius:0}
@@ -348,3 +364,6 @@
  .ws-copy{margin-top:40px!important}
  .ws-stats dd{font-size:28px}
 }
+@media (max-width:1439px){.ws-lf{grid-template-columns:320px minmax(0,1fr);gap:24px}.ws-lf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1024px){.ws-lf{grid-template-columns:1fr;gap:16px}.ws-lf-bar{display:none}.ws-lf-toggle{display:flex}.ws-lf-body{display:none}.ws-lf-body.open{display:block}}
+@media (max-width:640px){.ws-lf-band{padding:12px var(--g) 48px}.ws-lf-grid{grid-template-columns:1fr}}

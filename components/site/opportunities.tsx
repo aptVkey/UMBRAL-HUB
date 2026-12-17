@@ -1,13 +1,9 @@
 'use client';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {photoSrc} from './links';
-import type {CardData} from './card';
+import {UmbralCard,type CardData} from './card';
 
 type Labels={kicker:string,title:string,prev:string,next:string,info:string,guests:string[]};
 
-const Pin=()=><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>;
-const Person=()=><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>;
-const Go=()=><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="#fff"/><path d="M11 19 19 11M12.5 11H19v6.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 const Chevron=({dir}:{dir:'l'|'r'})=><svg viewBox="0 0 24 24" aria-hidden="true"><path d={dir==='l'?'M15 4 7 12l8 8':'m9 4 8 8-8 8'} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
 /** Quantos cartões inteiros cabem, como no site atual (4 no computador). */
@@ -46,16 +42,7 @@ export function Opportunities({cards,regions,labels}:{cards:CardData[],regions:{
    onPointerCancel={()=>{drag.current=null;setDx(0)}}>
    <div className="ws-opp-track" style={{transform:`translate3d(${x}px,0,0)`,transition:anim&&!dx?'transform .5s ease':'none',visibility:width?'visible':'hidden'}} onTransitionEnd={e=>{if(e.target===e.currentTarget)settle()}}>
     {loop.map((c,i)=>{const real=i>=n&&i<2*n;return <div key={i} className="ws-opp-slide" style={{width:slide||undefined}} aria-hidden={!real||undefined}>
-     <a className="ws-opp-card" href={c.href} tabIndex={real?undefined:-1}>
-      <div className="ws-opp-img">
-       {c.cover?<img src={photoSrc(c.cover,480)} alt="" loading="lazy" draggable={false}/>:<span/>}
-       <div className="ws-opp-chips"><span>{c.priceLevel&&<b>{c.priceLevel}</b>}{c.categoryLabel&&<b>{c.categoryLabel}</b>}</span>{c.capacity>0&&<b aria-label={labels.guests[c.capacity]||String(c.capacity)}>{c.capacity}<Person/></b>}</div>
-      </div>
-      <div className="ws-opp-body">
-       <div><h3>{c.name}</h3><p><Pin/>{c.city}</p></div>
-       <span className="ws-opp-info">+ {labels.info}<Go/></span>
-      </div>
-     </a>
+     <UmbralCard c={c} info={labels.info} guestsLabel={labels.guests[c.capacity]} tabIndex={real?undefined:-1} draggable={false}/>
     </div>})}
    </div>
   </div>

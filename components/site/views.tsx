@@ -20,15 +20,16 @@ const regionLabel=(k:SiteRegionKey|null,lang:SiteLang)=>SITE_REGIONS.find(r=>r.k
 
 export function toCard(x:SiteProperty,lang:SiteLang,t:SiteDict):CardData{
  const cat=categoryOf(x),cap=capacityOf(x);
- return {slug:x.slug,href:href(lang,`propriedades/${x.slug}`),name:displayName(x.p.name),city:x.p.city,region:x.region||'',category:cat,categoryLabel:t.category[cat]||cat,priceLevel:x.p.site.priceLevel,capacity:cap,capacityLabel:t.upTo(cap),highlights:highlightsOf(x.p),cover:x.cover,tagline:pickText(x.p.site.tagline,lang)};
+ return {slug:x.slug,href:href(lang,`propriedades/${x.slug}`),name:displayName(x.p.name),city:x.p.city,region:x.region||'',category:cat,categoryLabel:t.category[cat]||cat,priceLevel:x.p.site.priceLevel,capacity:cap,capacityLabel:t.upTo(cap),highlights:highlightsOf(x.p),cover:x.cover,tagline:pickText(x.p.site.tagline,lang),breakfast:x.p.amenities.some(a=>a.enabled&&/^pequeno[- ]almo/i.test(a.label.trim()))};
 }
-const listingLabels=(t:SiteDict,lang:SiteLang,max:number):ListingLabels=>({filters:t.filters,type:t.type,price:t.price,guests:t.guests,amenities:t.amenities,region:t.region,all:t.all,any:t.any,clear:t.clear,noResults:t.noResults,results:Array.from({length:max+1},(_,i)=>t.results(i))});
-function ListingBlock({cards,lang,t,showRegion}:{cards:CardData[],lang:SiteLang,t:SiteDict,showRegion:boolean}){
- const types=SITE_CATEGORIES.filter(c=>cards.some(x=>x.category===c)).map(c=>({value:c,label:t.category[c]||c}));
- const regions=SITE_REGIONS.filter(r=>cards.some(x=>x.region===r.key)).map(r=>({value:r.key,label:r.label[lang]}));
+const listingLabels=(t:SiteDict,lang:SiteLang,max:number):ListingLabels=>({filterBy:t.filterBy,name:t.name,search:t.search,location:t.location,type:t.type,price:t.price,capacity:t.capacity,guestsPh:t.guestsPh,amenities:t.amenities,more:t.more,less:t.less,expand:t.expand,clear:t.clear,noResults:t.noResults,results:Array.from({length:max+1},(_,i)=>t.results(i)),info:t.info,guests:Array.from({length:41},(_,i)=>t.upTo(i)),breakfast:t.breakfast,title:''});
+function ListingBlock({cards,lang,t,title=''}:{cards:CardData[],lang:SiteLang,t:SiteDict,title?:string}){
+ const coll=new Intl.Collator(lang);
+ const types=SITE_CATEGORIES.filter(c=>cards.some(x=>x.category===c)).map(c=>({value:c,label:t.category[c]||c})).sort((a,b)=>coll.compare(a.label,b.label));
+ const regions=SITE_REGIONS.filter(r=>cards.some(x=>x.region===r.key)).map(r=>({value:r.key,label:r.label[lang],cities:[...new Set(cards.filter(x=>x.region===r.key).map(x=>x.city.trim()).filter(Boolean))].sort(coll.compare)})).sort((a,b)=>coll.compare(a.label,b.label));
  const prices=PRICE_LEVELS.filter(p=>cards.some(x=>x.priceLevel===p));
  const highlights=HIGHLIGHTS.filter(h=>cards.some(x=>x.highlights.includes(h.key))).map(h=>({value:h.key,label:h.label[lang]}));
- return <Listing cards={cards} labels={listingLabels(t,lang,cards.length)} types={types} regions={regions} prices={[...prices]} highlights={highlights} showRegion={showRegion}/>;
+ return <Listing cards={cards} labels={{...listingLabels(t,lang,cards.length),title}} types={types} regions={regions} prices={[...prices]} highlights={highlights}/>;
 }
 
 /** Texto com parágrafos (linha em branco), títulos ("## "), listas ("- ") e endereços clicáveis. */
@@ -144,8 +145,7 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
 
 export function ListingPage({data}:{data:SiteData}){
  const {lang,props}=data,t=SITE_UI[lang];
- return <Shell data={data} path="propriedades"><section className="ws-page-head"><p className="ws-kicker">Umbral</p><h1>{t.properties}</h1></section>
-  <section className="ws-section ws-section-tight"><ListingBlock cards={props.map(x=>toCard(x,lang,t))} lang={lang} t={t} showRegion/></section></Shell>;
+ return <Shell data={data} path="propriedades"><section className="ws-lf-band"><ListingBlock cards={props.map(x=>toCard(x,lang,t))} lang={lang} t={t} title={t.properties}/></section></Shell>;
 }
 
 export function RegionPage({data,region}:{data:SiteData,region:SiteRegionKey}){
@@ -153,7 +153,7 @@ export function RegionPage({data,region}:{data:SiteData,region:SiteRegionKey}){
  const img=siteMediaUrl(c.regions[region].image)||(list.find(x=>x.cover)?photoSrc(list.find(x=>x.cover)!.cover!,1600):'');
  return <Shell data={data} path={`localizacao/${region}`}>
   <section className="ws-page-head ws-page-head-img" style={img?{backgroundImage:`url("${img}")`}:undefined}><p className="ws-kicker">{t.region}</p><h1>{r.label[lang]}</h1>{pickText(c.regions[region].intro,lang)&&<p>{pickText(c.regions[region].intro,lang)}</p>}</section>
-  <section className="ws-section ws-section-tight"><h2 className="ws-sr">{t.regionProps(r.label[lang])}</h2><ListingBlock cards={list.map(x=>toCard(x,lang,t))} lang={lang} t={t} showRegion={false}/></section></Shell>;
+  <section className="ws-lf-band ws-lf-band-region"><h2 className="ws-sr">{t.regionProps(r.label[lang])}</h2><ListingBlock cards={list.map(x=>toCard(x,lang,t))} lang={lang} t={t}/></section></Shell>;
 }
 
 export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
