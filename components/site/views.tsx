@@ -1,5 +1,5 @@
 import {Fragment} from 'react';
-import {Check,Mail,Phone,MessageCircle,Clock,MapPin,ShieldCheck,Baby,ScrollText,Info,Quote,ArrowRight,Star} from 'lucide-react';
+import {Check,Mail,Phone,MessageCircle,Clock,MapPin,ShieldCheck,Baby,ScrollText,Info,ArrowRight} from 'lucide-react';
 import {SITE_LANGS,SITE_REGIONS,HIGHLIGHTS,PRICE_LEVELS,SITE_CATEGORIES,pickText,siteMediaUrl,type SiteLang,type SiteContent,type SiteRegionKey} from '@/lib/site';
 import {SITE_UI,amenityLabel,type SiteDict} from '@/lib/site-i18n';
 import {highlightsOf,type SiteProperty,type SiteReview} from '@/lib/site-server';
@@ -7,6 +7,7 @@ import {MiraiRoot,MiraiFinder,MiraiSession,MiraiSignup} from './mirai';
 import {MobileMenu,ShareButton,MapBox,Gallery} from './bits';
 import {Listing,type ListingLabels} from './listing';
 import {Opportunities} from './opportunities';
+import {AboutReviews} from './about-reviews';
 import {PropertyCard,type CardData} from './card';
 import {href,photoSrc} from './links';
 
@@ -123,15 +124,18 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
   <section className="ws-opp-band" id="oportunidades">
    <Opportunities cards={props.slice(0,40).map(x=>toCard(x,lang,t))} regions={SITE_REGIONS.map(r=>({key:r.key,label:r.label[lang]}))} labels={{kicker:t.opportunities,title:t.opportunitiesSub,prev:t.prev,next:t.next,info:t.info,guests:Array.from({length:21},(_,i)=>t.upTo(i))}}/>
   </section>
-  <section className="ws-section ws-about">
-   <p className="ws-kicker">{t.whoWeAre}</p><h2>{pickText(c.aboutTitle,lang)}</h2>
-   <Rich text={pickText(c.aboutText,lang)}/>
-   <Stats data={data} stats={stats}/>
-   <a className="ws-btn" href={href(lang,'sobre-nos')}>{t.learnMore}<ArrowRight/></a>
-  </section>
-  {reviews.length>0&&<section className="ws-section ws-reviews"><div className="ws-section-head"><div><p className="ws-kicker">{t.statReviews}</p><h2>{t.reviewsTitle}</h2><p className="ws-muted">{t.reviewsSub}</p></div></div>
-   <div className="ws-review-row">{reviews.map((r,i)=><figure key={i} className="ws-review"><Quote className="ws-quote"/><div className="ws-stars" aria-label="5/5">{Array.from({length:5},(_,j)=><Star key={j}/>)}</div><blockquote lang="und">{r.body}</blockquote><figcaption><strong>{r.author}</strong><a href={href(lang,`propriedades/${r.slug}`)}>{r.property}</a></figcaption></figure>)}</div>
-  </section>}
+  <section className="ws-about-band"><div className="ws-about-grid">
+   <div className="ws-about-text">
+    <p className="ws-opp-kicker">{t.whoWeAre}</p><h2>{pickText(c.aboutTitle,lang)}</h2>
+    <Rich text={pickText(c.aboutText,lang)}/>
+    <Stats data={data} stats={stats}/>
+    <a className="ws-footer-btn ws-about-btn" href={href(lang,'sobre-nos')}>{t.learnMore}<GoIcon/></a>
+   </div>
+   <div className="ws-about-media">
+    {c.aboutImage&&<img className="ws-about-img" src={siteMediaUrl(c.aboutImage)} alt="" loading="lazy" width="977" height="1024"/>}
+    <AboutReviews label={t.reviewsTitle} reviews={reviews.map(r=>({author:r.author,property:displayName(r.property),href:href(lang,`propriedades/${r.slug}`),body:r.body}))}/>
+   </div>
+  </div></section>
  </Shell>;
 }
 

@@ -56,7 +56,7 @@ export type SiteReview={author:string,body:string,property:string,slug:string,ra
 export async function loadSiteReviews(props:SiteProperty[],limit=8):Promise<SiteReview[]>{
  if(!props.length)return [];
  const ids=props.map(x=>x.p.id);
- const {results}=await database().prepare("SELECT DISTINCT ON (property_id) property_id,author,body,rating FROM reviews WHERE rating=5 AND length(body) BETWEEN 70 AND 420 AND property_id IN (SELECT jsonb_array_elements_text(?::jsonb)) ORDER BY property_id,review_date DESC").bind(JSON.stringify(ids)).all<{property_id:string,author:string,body:string,rating:number}>();
+ const {results}=await database().prepare("SELECT DISTINCT ON (property_id) property_id,author,body,rating FROM reviews WHERE rating=5 AND length(body) BETWEEN 70 AND 240 AND property_id IN (SELECT jsonb_array_elements_text(?::jsonb)) ORDER BY property_id,review_date DESC").bind(JSON.stringify(ids)).all<{property_id:string,author:string,body:string,rating:number}>();
  const byId=new Map(props.map(x=>[x.p.id,x]));
  return results.flatMap(r=>{const x=byId.get(r.property_id);return x?[{author:r.author.split(/\s+/)[0]||"",body:r.body.trim(),property:x.p.name.replace(/\s+by umbral$/i,""),slug:x.slug,rating:r.rating}]:[]}).slice(0,limit);
 }

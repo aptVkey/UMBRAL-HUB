@@ -35,6 +35,7 @@ export default function SiteContentEditor(){
    <div className="gb-publish"><label className="gb-switch"><Switch checked={c.indexable} onCheckedChange={v=>set({indexable:v===true})}/><div><strong>{c.indexable?'Visível no Google':'Escondido do Google'}</strong><span>{c.indexable?'Os motores de pesquisa podem indexar o site.':'Enquanto o site estiver em testes, fica fora do Google para não competir com o site atual.'} Liga só depois de o domínio byumbral.com apontar para aqui.</span></div></label></div>
    <div className="policy-group"><h3>Imagens</h3><div className="site-images">
     <ImageField label="Capa da página inicial" value={c.heroImage} onChange={v=>set({heroImage:v})} help="Horizontal, pelo menos 1920 px de largura. Se vazia, usa a capa do primeiro alojamento em destaque."/>
+    <ImageField label="Imagem de &quot;Quem somos&quot;" value={c.aboutImage} onChange={v=>set({aboutImage:v})} help="PNG com fundo transparente, ao lado do texto na página inicial. As avaliações aparecem por cima, num cartão."/>
     {SITE_REGIONS.map(r=><ImageField key={r.key} label={`Região: ${r.label.pt}`} value={c.regions[r.key].image} onChange={v=>set({regions:{...c.regions,[r.key]:{...c.regions[r.key],image:v}}})} help="Se vazia, usa a capa de um alojamento da região."/>)}
     <ImageField label="Rodapé: logótipos de financiamento" value={c.footerImage} onChange={v=>set({footerImage:v})} help="Ex.: barra PRR / República Portuguesa / UE."/>
    </div></div>

@@ -101,6 +101,7 @@ export const siteContentSchema=z.object({
  newsletterText:siteText(300),
  regions:z.object({algarve:regionSchema,fatima:regionSchema,alentejo:regionSchema}).default({algarve:{intro:emptyText(),image:""},fatima:{intro:emptyText(),image:""},alentejo:{intro:emptyText(),image:""}}),
  footerImage:image,
+ aboutImage:image,
  fundingUrl:url,
 });
 export type SiteContent=z.infer<typeof siteContentSchema>;
