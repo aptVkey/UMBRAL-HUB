@@ -9,9 +9,11 @@ export function MiraiRoot({lang,hotelId,promo}:{lang:string,hotelId?:string,prom
   if(!document.getElementById('mirai-css')){const l=document.createElement('link');l.id='mirai-css';l.rel='stylesheet';l.href='https://static.mirai.com/core/index.css';document.head.appendChild(l)}
   if(!document.getElementById('mirai-core')){const s=document.createElement('script');s.id='mirai-core';s.type='module';s.async=true;s.src='https://static.mirai.com/core/index.js';document.body.appendChild(s)}
   if(!hotelId&&!promo)return;
-  /** Pré-seleciona o alojamento na pesquisa (como o plugin do WordPress), assim que a Mirai estiver pronta. */
-  let tries=0;const t=window.setInterval(()=>{const m=(window as MiraiWindow).Mirai;if(m?.Event?.publish){window.clearInterval(t);if(hotelId)m.Event.publish('setStore',{chainSelectorValue:Number(hotelId)});if(promo)m.Event.publish('setStore',{promocode:promo})}else if(++tries>60)window.clearInterval(t)},250);
-  return ()=>window.clearInterval(t);
+  /** Pré-seleciona o alojamento na pesquisa (como o plugin do WordPress) só quando as caixas da Mirai estão prontas; repete uma vez porque a Mirai pode repor o estado ao arrancar. */
+  const apply=()=>{const m=(window as MiraiWindow).Mirai;if(!m?.Event?.publish)return false;if(hotelId)m.Event.publish('setStore',{chainSelectorValue:Number(hotelId)});if(promo)m.Event.publish('setStore',{promocode:promo});return true};
+  const ready=()=>{const f=[...document.querySelectorAll('[data-mirai-component="finder"]')];return f.length>0&&f.every(x=>x.getAttribute('data-ready')==='true')};
+  let tries=0,again=0;const t=window.setInterval(()=>{if(ready()&&apply()){window.clearInterval(t);again=window.setTimeout(apply,1500)}else if(++tries>80)window.clearInterval(t)},250);
+  return ()=>{window.clearInterval(t);window.clearTimeout(again)};
  },[lang,hotelId,promo]);
  return <div data-mirai-id={MIRAI_CHAIN_ID} data-type="chain"/>;
 }

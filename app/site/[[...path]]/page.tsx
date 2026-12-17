@@ -1,9 +1,10 @@
 import type {Metadata} from "next";
 import {cache} from "react";
+import {notFound} from "next/navigation";
 import {SITE_LANGS,SITE_REGIONS,isSiteLang,pickText,type SiteLang,type SiteRegionKey} from "@/lib/site";
 import {SITE_UI} from "@/lib/site-i18n";
 import {loadSiteContent,loadSiteProperties,loadSiteReviews,siteStats,type SiteProperty} from "@/lib/site-server";
-import {HomePage,ListingPage,RegionPage,PropertyPage,AboutPage,ContactPage,ClubPage,TextPage,NotFoundPage,displayName,type SiteData} from "@/components/site/views";
+import {HomePage,ListingPage,RegionPage,PropertyPage,AboutPage,ContactPage,ClubPage,TextPage,displayName,type SiteData} from "@/components/site/views";
 import {href,photoSrc} from "@/components/site/links";
 export const dynamic="force-dynamic";
 
@@ -53,6 +54,6 @@ export default async function SitePage({params}:{params:Promise<{path?:string[]}
   case "contactos":return <ContactPage data={data}/>;
   case "signup":return <ClubPage data={data}/>;
   case "resolucao-de-litigios":return <TextPage data={data} path={pathOf(r)} title={t.disputes} text={pickText(content.disputes,r.lang)}/>;
-  default:return <NotFoundPage data={data}/>;
+  default:notFound();
  }
 }
