@@ -1,5 +1,5 @@
 import {Fragment} from 'react';
-import {Check,Mail,Phone,MessageCircle,Clock,MapPin,ShieldCheck,Baby,ScrollText,Info,ArrowRight} from 'lucide-react';
+import {Check,Mail,Phone,MessageCircle,MapPin,ArrowRight} from 'lucide-react';
 import {SITE_LANGS,SITE_REGIONS,HIGHLIGHTS,PRICE_LEVELS,SITE_CATEGORIES,pickText,siteMediaUrl,type SiteLang,type SiteContent,type SiteRegionKey} from '@/lib/site';
 import {SITE_UI,amenityLabel,type SiteDict} from '@/lib/site-i18n';
 import {highlightsOf,type SiteProperty,type SiteReview} from '@/lib/site-server';
@@ -8,7 +8,7 @@ import {MobileMenu,ShareButton,MapBox,Gallery} from './bits';
 import {Listing,type ListingLabels} from './listing';
 import {Opportunities} from './opportunities';
 import {AboutReviews} from './about-reviews';
-import {PropertyCard,type CardData} from './card';
+import {UmbralCard,type CardData} from './card';
 import {href,photoSrc} from './links';
 
 export type SiteData={lang:SiteLang,content:SiteContent,props:SiteProperty[]};
@@ -160,36 +160,36 @@ export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
  const {lang,props,content:c}=data,t=SITE_UI[lang],p=x.p,s=p.site,name=displayName(p.name);
  const tx=(k:'tagline'|'description'|'notes'|'deposit'|'rules'|'children')=>pickText(s[k],lang);
  const hl=highlightsOf(p),hlHub=new Set(HIGHLIGHTS.filter(h=>hl.includes(h.key)&&h.hub).map(h=>h.hub.toLowerCase()));
- const offers=[...HIGHLIGHTS.filter(h=>hl.includes(h.key)).map(h=>h.label[lang]),...p.amenities.filter(a=>a.enabled&&!hlHub.has(a.label.toLowerCase())).map(a=>amenityLabel(a.label,lang))];
- const uniqueOffers=[...new Map(offers.map(o=>[o.toLowerCase(),o])).values()];
+ const offers:{label:string,icon:string}[]=[...HIGHLIGHTS.filter(h=>hl.includes(h.key)).map(h=>({label:h.label[lang],icon:h.key})),...p.amenities.filter(a=>a.enabled&&!hlHub.has(a.label.toLowerCase())).map(a=>({label:amenityLabel(a.label,lang),icon:''}))];
+ const uniqueOffers=[...new Map(offers.map(o=>[o.label.toLowerCase(),o])).values()];
  const address=[p.address,p.postal,p.city].map(v=>v.trim()).filter(Boolean).join(', ')||`${p.name}, ${p.city}`;
  const phone=p.phone.trim(),digits=phone.replace(/[^\d+]/g,''),callNote=/^(\+351)?9/.test(digits)?t.callMobile:/^(\+351)?2/.test(digits)?t.callFixed:'';
  const nearby=props.filter(o=>o.slug!==x.slug&&o.region===x.region).slice(0,3);
  const desc=tx('description')||p.description;
- const info:[React.ReactNode,string,React.ReactNode][]=[];
- if(phone)info.push([<Phone key="i"/>,t.contact,<><a href={`tel:${digits}`}>{phone}</a>{callNote&&<small>{callNote}</small>}</>]);
- if(x.checkin||x.checkout)info.push([<Clock key="i"/>,t.schedules,<dl className="ws-times">{x.checkin&&<div><dt>{t.checkin}</dt><dd>{x.checkin}{x.checkinEnd?` – ${x.checkinEnd}`:''}</dd></div>}{x.checkout&&<div><dt>{t.checkout}</dt><dd>{t.until} {x.checkout}</dd></div>}</dl>]);
- if(tx('notes'))info.push([<Info key="i"/>,t.notes,<Rich text={tx('notes')}/>]);
- if(tx('deposit'))info.push([<ShieldCheck key="i"/>,t.deposit,<Rich text={tx('deposit')}/>]);
- if(tx('rules'))info.push([<ScrollText key="i"/>,t.rules,<Rich text={tx('rules')}/>]);
- if(tx('children'))info.push([<Baby key="i"/>,t.children,<Rich text={tx('children')}/>]);
- if(p.license.trim())info.push([<ScrollText key="i"/>,t.license,<p className="ws-license">{p.license}</p>]);
+ const info:[string,React.ReactNode][]=[];
+ if(phone)info.push([t.contact,<><a href={`tel:${digits}`}>{phone}</a>{callNote&&<small>{callNote}</small>}</>]);
+ if(x.checkin||x.checkout)info.push([t.schedules,<dl className="ws-times">{x.checkin&&<div><dt>{t.checkin}</dt><dd>{x.checkin}{x.checkinEnd?` – ${x.checkinEnd}`:''}</dd></div>}{x.checkout&&<div><dt>{t.checkout}</dt><dd>{t.until} {x.checkout}</dd></div>}</dl>]);
+ if(tx('notes'))info.push([t.notes,<Rich text={tx('notes')}/>]);
+ if(tx('deposit'))info.push([t.deposit,<Rich text={tx('deposit')}/>]);
+ if(tx('rules'))info.push([t.rules,<Rich text={tx('rules')}/>]);
+ if(tx('children'))info.push([t.children,<Rich text={tx('children')}/>]);
+ if(p.license.trim())info.push([t.license,<p className="ws-license">{p.license}</p>]);
  const promoTitle=pickText(c.promoTitle,lang),promoText=pickText(c.promoText,lang);
  return <Shell data={data} path={`propriedades/${x.slug}`} hotelId={s.miraiId||undefined}>
   <div className="ws-prop">
    <Gallery photos={x.photos} name={name} labels={{gallery:t.gallery,close:t.close,prev:t.prev,next:t.next,count:t.photos(x.photos.length),photoOf:x.photos.map((_,i)=>t.photoOf(i+1,x.photos.length))}}/>
    <div className="ws-prop-layout">
     <div className="ws-prop-main">
-     <header className="ws-prop-head"><div><p className="ws-kicker">{p.city}</p><h1>{name}</h1>{tx('tagline')&&<p className="ws-tagline">{tx('tagline')}</p>}</div><ShareButton label={t.share} copied={t.copied} title={name}/></header>
+     <header className="ws-prop-head"><div><p className="ws-prop-city">{p.city}</p><h1>{name}</h1>{tx('tagline')&&<p className="ws-tagline">{tx('tagline')}</p>}</div><ShareButton label={t.share} copied={t.copied} title={name}/></header>
      <section className="ws-block"><h2>{t.aboutPlace}</h2><h3>{t.description}</h3><Rich text={desc}/></section>
-     {uniqueOffers.length>0&&<section className="ws-block"><h3>{t.offers}</h3><ul className="ws-offers">{uniqueOffers.map(o=><li key={o}><Check/>{o}</li>)}</ul></section>}
+     {uniqueOffers.length>0&&<section className="ws-block"><h3>{t.offers}</h3><ul className="ws-offers">{uniqueOffers.map(o=><li key={o.label}>{o.icon?<img src={`/site-icons/${o.icon}.svg`} alt="" width="30" height="30"/>:<Check/>}{o.label}</li>)}</ul></section>}
      <section className="ws-block"><h3>{t.location}</h3><p className="ws-address"><MapPin/>{address}</p><MapBox query={address} show={t.showMap} note={t.mapNote} open={t.openMaps}/></section>
-     {info.length>0&&<section className="ws-block"><h2>{t.useful}</h2><div className="ws-info">{info.map(([icon,label,body],i)=><div key={i} className="ws-info-item"><h3>{icon}{label}</h3>{body}</div>)}</div></section>}
+     {info.length>0&&<section className="ws-block"><h2>{t.useful}</h2><div className="ws-info">{info.map(([label,body],i)=><div key={i} className="ws-info-item"><h3>{label}</h3>{body}</div>)}</div></section>}
     </div>
     <aside className="ws-book" id="reservar"><div className="ws-book-card"><h2>{t.bookNow}</h2><p className="ws-muted">{t.bookDirect}</p><MiraiFinder layout="column"/>
      {(promoTitle||c.promoCode)&&<div className="ws-promo">{promoTitle&&<strong>{promoTitle}</strong>}{c.promoCode&&<span className="ws-code">{c.promoCode}</span>}{promoText&&<small>{promoText}</small>}</div>}</div></aside>
    </div>
-   {nearby.length>0&&<section className="ws-section"><div className="ws-section-head"><div><p className="ws-kicker">{t.moreInRegion}</p><h2>{t.moreSub}</h2></div></div><div className="ws-grid">{nearby.map(o=><PropertyCard key={o.slug} c={toCard(o,lang,t)}/>)}</div></section>}
+   {nearby.length>0&&<section className="ws-section ws-prop-nearby"><div className="ws-section-head"><div><p className="ws-opp-kicker">{t.moreInRegion}</p><h2>{t.moreSub}</h2></div></div><div className="ws-prop-more">{nearby.map(o=><UmbralCard key={o.slug} c={toCard(o,lang,t)} info={t.info} guestsLabel={t.upTo(capacityOf(o))} breakfastLabel={t.breakfast}/>)}</div></section>}
   </div>
   <a className="ws-book-fab" href="#reservar">{t.bookNow}</a>
  </Shell>;

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 35 35">
+  <defs>
+    <style>
+      .cls-1 {
+        stroke-width: 0px;
+      }
+    </style>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <g>
+      <rect class="cls-1" x="12.37" y="11.42" width="2.05" height="3.08"/>
+      <rect class="cls-1" x="16.47" y="11.42" width="2.05" height="3.08"/>
+      <rect class="cls-1" x="20.58" y="11.42" width="2.05" height="3.08"/>
+      <rect class="cls-1" x="16.47" y="16.54" width="2.05" height="3.08"/>
+      <rect class="cls-1" x="20.58" y="16.54" width="2.05" height="3.08"/>
+      <rect class="cls-1" x="12.37" y="16.54" width="2.05" height="3.08"/>
+      <rect class="cls-1" x="4.1" y="27.82" width="2.05" height="3.08"/>
+      <rect class="cls-1" x="4.1" y="22.7" width="2.05" height="3.08"/>
+      <path class="cls-1" d="m28.85,11.35v2.05h-2.05v-3.5L18.53,1.63V0h-2.05v1.63l-8.27,8.27v3.5H0v21.6h26.8v-11.28h2.05v2.05h6.15v-14.42h-6.15Zm-20.64,21.6H2.05v-12.3h6.15v12.3Zm0-14.36H2.05v-3.14h6.15v3.14Zm5.2,14.36h-3.14v-9.23h3.14v9.23Zm6.15,0h-4.1v-5.13h4.1v5.13Zm0-7.18h-4.1v-2.05h4.1v2.05Zm5.2,7.18h-3.14v-9.23h3.14v9.23Zm0-11.28h-14.49v-10.92l7.25-7.25,7.25,7.25v10.92Zm4.1,0h-2.05v-6.22h2.05v6.22Zm4.1,2.05h-2.05v-10.32h2.05v10.32Z"/>
+    </g>
+  </g>
+</svg>
