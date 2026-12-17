@@ -28,6 +28,8 @@ export default function SiteContentEditor(){
  if(error)return <div className="error-banner" role="alert">{error}<Button variant="outline" onClick={load}>Tentar novamente</Button></div>;
  if(!c)return <div className="loading-list"><Skeleton className="h-24"/><Skeleton className="h-64"/></div>;
  const set=(v:Partial<SiteContent>)=>setC({...c,...v});
+ const stats=[0,1,2,3].map(i=>c.aboutStats[i]??{value:'',label:{pt:'',en:'',es:'',fr:''}});
+ const setStat=(i:number,v:Partial<SiteContent['aboutStats'][number]>)=>set({aboutStats:stats.map((s,k)=>k===i?{...s,...v}:s)});
  return <>
   <div className="page-heading"><div><div className="eyebrow">BYUMBRAL.COM</div><h1>Website</h1><p>Conteúdo geral do site. Cada alojamento edita-se na respetiva ficha, no separador Website.</p></div>
    <div className="heading-actions"><Button variant="outline" asChild><a href={SITE_BASE} target="_blank" rel="noopener"><ExternalLink/> Abrir o site</a></Button><Button onClick={save} disabled={!dirty||busy}>{busy?<LoaderCircle className="spin"/>:<Save/>} Guardar</Button></div></div>
@@ -41,6 +43,9 @@ export default function SiteContentEditor(){
    </div></div>
    <div className="policy-group"><h3>Contactos, redes sociais e documentos</h3><div className="form-grid">{LINKS.map(l=><div className="field" key={l.key}><label htmlFor={`sc-${l.key}`}>{l.label}</label><Input id={`sc-${l.key}`} value={String(c[l.key]??'')} placeholder={l.placeholder||'https://…'} maxLength={500} onChange={e=>set({[l.key]:e.target.value} as Partial<SiteContent>)}/></div>)}
     <div className="field"><label htmlFor="sc-promo">Código promocional</label><Input id="sc-promo" value={c.promoCode} maxLength={40} placeholder="STAYSOCIAL" onChange={e=>set({promoCode:e.target.value.toUpperCase()})}/></div></div></div>
+   <div className="policy-group"><h3><Globe size={16}/> Números de &quot;Quem somos&quot;</h3><p className="field-help">Os 4 números da caixa na página inicial, escritos como devem aparecer (ex.: +100K, 7.9). Se ficarem todos vazios, o site mostra os números reais do Hub.</p>
+    <div className="form-grid">{[0,1,2,3].map(i=><div className="field" key={i}><label htmlFor={`sc-stat-${i}`}>Número {i+1}</label><Input id={`sc-stat-${i}`} value={stats[i].value} maxLength={12} placeholder={['+25','+100K','7.9','+400'][i]} onChange={e=>setStat(i,{value:e.target.value})}/></div>)}</div>
+    <SiteTexts fields={[0,1,2,3].map(i=>({key:`s${i}`,label:`Legenda do número ${i+1}`,rows:1,max:30}))} values={Object.fromEntries(stats.map((s,i)=>[`s${i}`,s.label]))} canEdit idPrefix="sc-stat-label" onChange={next=>set({aboutStats:stats.map((s,i)=>({...s,label:next[`s${i}`]??s.label}))})}/></div>
    {SITE_CONTENT_TEXTS.map(g=><div className="policy-group" key={g.group}><h3><Globe size={16}/> {g.group}</h3>
     <SiteTexts fields={g.items} values={Object.fromEntries(g.items.map(i=>[i.key,c[i.key]])) as Record<string,SiteText>} canEdit idPrefix={`sc-${g.group}`} onChange={next=>set(next as Partial<SiteContent>)}/></div>)}
    <div className="policy-group"><h3><Globe size={16}/> Texto de cada região</h3><p className="field-help">Aparece no topo da página de cada região, por baixo do nome.</p>

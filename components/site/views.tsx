@@ -105,7 +105,9 @@ export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,ho
 
 function Stats({data,stats}:{data:SiteData,stats:{properties:number,units:number,reviews:number,cities:number}}){
  const t=SITE_UI[data.lang],fmt=(n:number)=>n>=1000?`${Math.floor(n/100)/10}K`.replace('.',data.lang==='en'?'.':','):String(n);
- return <dl className="ws-stats">{[[stats.properties,t.statProperties],[stats.units,t.statUnits],[stats.cities,t.statCities],[stats.reviews,t.statReviews]].filter(([n])=>Number(n)>0).map(([n,l])=><div key={String(l)}><dt>{l}</dt><dd>{Number(n)>=10?'+':''}{fmt(Number(n))}</dd></div>)}</dl>;
+ const custom=data.content.aboutStats.filter(s=>s.value).map(s=>[s.value,pickText(s.label,data.lang)] as const);
+ const items=custom.length?custom:([[stats.properties,t.statProperties],[stats.units,t.statUnits],[stats.cities,t.statCities],[stats.reviews,t.statReviews]] as const).filter(([n])=>n>0).map(([n,l])=>[`${n>=10?'+':''}${fmt(n)}`,l] as const);
+ return <dl className="ws-stats">{items.map(([v,l],i)=><div key={i}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:number,units:number,reviews:number,cities:number},reviews:SiteReview[]}){
