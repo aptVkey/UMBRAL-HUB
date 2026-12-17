@@ -1,6 +1,6 @@
 /* Website público (byumbral.com). Tudo dentro de .ws para não interferir com o hub. */
 :root{--corporative-color:#EA525C;--mirai-field-icon-color:#EA525C}
-.ws{--c:#ea525c;--c-dark:#d8434d;--navy:#2a3175;--turq:#00adb6;--ink:#20233f;--muted:#6b6f8a;--line:#e9e9f0;--soft:#f7f6f9;--r:16px;--g:24px;--w:1200px;
+.ws{--c:#ea525c;--c-dark:#d8434d;--navy:#2a3175;--turq:#00adb6;--ink:#20233f;--muted:#6b6f8a;--line:#e9e9f0;--soft:#f7f6f9;--r:16px;--g:24px;--w:1200px;--logo-h:26px;
  font-family:"Inter Umbral",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff;font-size:15px;line-height:1.6;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
 .ws *,.ws *:before,.ws *:after{box-sizing:border-box}
 .ws h1,.ws h2,.ws h3,.ws .ws-kicker,.ws-btn,.ws-nav,.ws-langs{font-family:"Montserrat Umbral",Arial,sans-serif}
@@ -29,7 +29,7 @@
 /* Cabeçalho */
 .ws-header{background:var(--c);color:#fff;position:sticky;top:0;z-index:40;box-shadow:0 1px 0 rgba(0,0,0,.06)}
 .ws-header-inner{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:0 var(--g);height:72px;display:flex;align-items:center;gap:32px}
-.ws-logo img{height:26px;width:auto}
+.ws-logo img{height:var(--logo-h);width:auto}
 .ws-nav{display:flex;align-items:center;gap:30px;font-weight:600;font-size:15px;margin-left:auto}
 .ws-nav>a,.ws-nav-group>span{color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:4px;padding:8px 0;cursor:default;position:relative}
 .ws-nav>a{cursor:pointer}
@@ -272,7 +272,7 @@
 .ws-footer{margin-top:72px;color:#f9f9f9}
 .ws-footer-main{background:#ea525c;padding:64px var(--g) 32px}
 .ws-footer-inner{max-width:var(--w);margin:0 auto;display:grid;grid-template-columns:30fr 23.333fr 23.333fr 23.334fr}
-.ws-footer-brand img{height:31px;width:auto;display:block}
+.ws-footer-brand img{height:var(--logo-h);width:auto;display:block}
 .ws-footer-brand>p{font:800 12.4px/16.4px "Montserrat Umbral",Arial,sans-serif;text-transform:uppercase;margin-top:16px!important;color:#f9f9f9}
 .ws-social{display:flex;margin-top:32px}
 .ws-social a{width:40px;height:40px;display:grid;place-items:center;border-radius:10%;transition:transform .2s}
@@ -312,7 +312,7 @@
 @media (max-width:640px){
  .ws{--g:18px;font-size:15px}
  .ws-header-inner{height:62px;gap:12px}
- .ws-logo img{height:20px}
+ .ws{--logo-h:20px}
  .ws-section{padding:48px var(--g)}
  .ws-section-tight{padding-top:20px}
  .ws-section-head{flex-direction:column;align-items:flex-start;gap:10px}
@@ -335,7 +335,7 @@
  .ws-lb-nav{top:auto;bottom:10px}
  .ws-book-fab{display:flex;position:fixed;left:var(--g);right:var(--g);bottom:16px;z-index:30;justify-content:center;background:var(--c);color:#fff!important;text-decoration:none;font-weight:800;font-family:"Montserrat Umbral",Arial,sans-serif;padding:14px;border-radius:999px;box-shadow:0 10px 30px rgba(234,82,92,.4)}
  .ws-footer-inner{grid-template-columns:1fr;row-gap:36px}
- .ws-footer-main{padding:48px 24px 28px}
+ .ws-footer-main{padding:48px var(--g) 28px}
  .ws-copy{margin-top:40px!important}
  .ws-stats dd{font-size:28px}
 }
