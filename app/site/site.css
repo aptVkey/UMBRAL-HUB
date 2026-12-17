@@ -70,13 +70,13 @@
 .ws-page-head-img .ws-kicker{color:#fff}
 
 /* Hero */
-.ws-hero{position:relative;min-height:min(78vh,720px);background:var(--navy) center/cover no-repeat;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:96px var(--g) 140px;text-align:center;isolation:isolate}
+.ws-hero{position:relative;min-height:calc(100vh - 72px);min-height:calc(100svh - 72px);background:var(--navy) center/cover no-repeat;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:96px var(--g) 140px;text-align:center;isolation:isolate}
 .ws-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,22,45,.35) 0%,rgba(20,22,45,.25) 45%,rgba(20,22,45,.6) 100%);z-index:-1}
 .ws-hero-inner{max-width:900px;color:#fff}
 .ws-hero .ws-kicker{color:#fff;letter-spacing:.3em}
 .ws-hero h1{color:#fff;font-size:clamp(36px,7vw,84px);text-transform:uppercase;line-height:1.02;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(0,0,0,.25)}
 .ws-hero-sub{margin-top:16px!important;font-size:clamp(15px,1.6vw,19px);color:rgba(255,255,255,.92)}
-.ws-hero-finder{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);width:min(980px,calc(100% - 2 * var(--g)));background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(20,22,45,.25);padding:10px;min-height:76px}
+.ws-hero-finder{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2 * var(--g));background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(20,22,45,.25);padding:8px;min-height:72px}
 
 /* Cartões e grelha */
 .ws-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
@@ -258,8 +258,8 @@
  .ws-section-head{flex-direction:column;align-items:flex-start;gap:10px}
  .ws-grid,.ws-regions{grid-template-columns:1fr}
  .ws-region-tile{aspect-ratio:16/9}
- .ws-hero{min-height:auto;padding:72px var(--g) 28px;justify-content:flex-end}
- .ws-hero-finder{position:relative;left:auto;bottom:auto;transform:none;width:100%;margin-top:32px}
+ .ws-hero{min-height:calc(100svh - 62px);padding:72px var(--g) 28px;justify-content:flex-end}
+ .ws-hero-finder{position:relative;left:auto;bottom:auto;transform:none;width:100%;max-width:none;margin-top:32px}
  .ws-filter-toggle{display:inline-flex}
  .ws-filters{display:none}
  .ws-filters.open{display:flex}
