@@ -102,8 +102,8 @@ export const siteContentSchema=z.object({
  regions:z.object({algarve:regionSchema,fatima:regionSchema,alentejo:regionSchema}).default({algarve:{intro:emptyText(),image:""},fatima:{intro:emptyText(),image:""},alentejo:{intro:emptyText(),image:""}}),
  footerImage:image,
  aboutImage:image,
- /** Números da caixa "Quem somos" (valor como aparece, ex. "+100K"). Vazio: usa os números reais do Hub. */
- aboutStats:z.array(z.object({value:z.string().trim().max(12).default(""),label:siteText(30)})).max(4).default([]),
+ /** Números da caixa "Quem somos": calculados do Hub (source) ou escritos à mão (value, ex. "+100K"). Todos vazios: usa os números reais do Hub. */
+ aboutStats:z.array(z.object({source:z.enum(["","properties","units","cities","reviews"]).default(""),value:z.string().trim().max(12).default(""),label:siteText(30)})).max(4).default([]),
  fundingUrl:url,
 });
 export type SiteContent=z.infer<typeof siteContentSchema>;
