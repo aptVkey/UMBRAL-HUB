@@ -1,0 +1,22 @@
+'use client';
+import {useEffect} from 'react';
+import {MIRAI_CHAIN_ID} from '@/lib/site';
+type MiraiWindow=Window&{Mirai?:{Event?:{publish:(name:string,data:unknown)=>void}}};
+/** Carrega o motor de reservas Mirai uma vez por página (o mesmo do site atual: cadeia 515908). */
+export function MiraiRoot({lang,hotelId,promo}:{lang:string,hotelId?:string,promo?:string}){
+ useEffect(()=>{
+  document.documentElement.lang=lang;
+  if(!document.getElementById('mirai-css')){const l=document.createElement('link');l.id='mirai-css';l.rel='stylesheet';l.href='https://static.mirai.com/core/index.css';document.head.appendChild(l)}
+  if(!document.getElementById('mirai-core')){const s=document.createElement('script');s.id='mirai-core';s.type='module';s.async=true;s.src='https://static.mirai.com/core/index.js';document.body.appendChild(s)}
+  if(!hotelId&&!promo)return;
+  /** Pré-seleciona o alojamento na pesquisa (como o plugin do WordPress), assim que a Mirai estiver pronta. */
+  let tries=0;const t=window.setInterval(()=>{const m=(window as MiraiWindow).Mirai;if(m?.Event?.publish){window.clearInterval(t);if(hotelId)m.Event.publish('setStore',{chainSelectorValue:Number(hotelId)});if(promo)m.Event.publish('setStore',{promocode:promo})}else if(++tries>60)window.clearInterval(t)},250);
+  return ()=>window.clearInterval(t);
+ },[lang,hotelId,promo]);
+ return <div data-mirai-id={MIRAI_CHAIN_ID} data-type="chain"/>;
+}
+/** Caixa de pesquisa (onde, datas, hóspedes, código). */
+export function MiraiFinder({layout}:{layout?:'column'}){return <div className="ws-finder" data-mirai-component="finder" {...(layout?{'data-layout':layout}:{})} suppressHydrationWarning/>}
+/** Botão "Aceder" do Club de Membros (sessão Mirai). */
+export function MiraiSession(){return <div className="ws-session" data-mirai-component="session" suppressHydrationWarning/>}
+export function MiraiSignup(){return <div className="ws-signup" data-mirai-component="signup" suppressHydrationWarning/>}

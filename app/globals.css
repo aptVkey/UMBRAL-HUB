@@ -1157,3 +1157,24 @@ h2,h3{color:var(--brand-navy)}
 .bro-rec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .bro-dist{display:inline-flex;align-items:center;gap:5px;flex:none;height:26px;padding:0 10px;border-radius:50px;background:#e6f7f8;color:#00777e;font-size:12px;font-weight:700;font-family:"Montserrat Umbral",sans-serif;white-space:nowrap}
 .bro-dist svg{width:13px;height:13px}
+
+/* Website: separador da ficha e área de conteúdo geral */
+.site-editor .policy-group h3{display:flex;align-items:center;gap:8px}
+.site-editor .policy-group>.field-help{margin:-4px 0 12px}
+.site-chips{display:flex;flex-wrap:wrap;gap:8px}
+.site-chips button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#e4e4ec);background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;color:var(--brand-ink,#20233f)}
+.site-chips button:hover:not(:disabled){border-color:var(--brand-coral)}
+.site-chips button.on{background:var(--brand-coral);border-color:var(--brand-coral);color:#fff}
+.site-chips button:disabled{cursor:default;opacity:.7}
+.site-covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:320px;overflow:auto;padding:2px}
+.site-covers button{position:relative;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:4/3;cursor:pointer;background:#f3f3f7}
+.site-covers button img{width:100%;height:100%;object-fit:cover;display:block}
+.site-covers button.on{border-color:var(--brand-coral)}
+.site-covers button span{position:absolute;left:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;background:var(--brand-coral);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.site-texts .gb-actions{margin-bottom:10px}
+.site-images{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.site-image{display:flex;flex-direction:column;gap:8px}
+.site-image-box{aspect-ratio:16/9;border-radius:12px;background:#f3f3f7;display:grid;place-items:center;overflow:hidden;color:#9a9db4}
+.site-image-box img{width:100%;height:100%;object-fit:cover}
+.site-image-actions{display:flex;gap:6px;flex-wrap:wrap}
+.site-savebar{position:sticky;bottom:16px;z-index:20;margin:16px auto 0;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--brand-navy);color:#fff;border-radius:14px;padding:10px 10px 10px 18px;box-shadow:0 14px 34px rgba(42,49,117,.3);font-size:14px}

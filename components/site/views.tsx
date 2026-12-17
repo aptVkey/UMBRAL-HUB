@@ -1,0 +1,206 @@
+import {Fragment} from 'react';
+import {Check,Mail,Phone,MessageCircle,Clock,MapPin,ShieldCheck,Baby,ScrollText,Info,Quote,ArrowRight,ChevronDown,Star} from 'lucide-react';
+import {SITE_LANGS,SITE_REGIONS,HIGHLIGHTS,PRICE_LEVELS,SITE_CATEGORIES,pickText,siteMediaUrl,type SiteLang,type SiteContent,type SiteRegionKey} from '@/lib/site';
+import {SITE_UI,amenityLabel,type SiteDict} from '@/lib/site-i18n';
+import {highlightsOf,type SiteProperty,type SiteReview} from '@/lib/site-server';
+import {MiraiRoot,MiraiFinder,MiraiSession,MiraiSignup} from './mirai';
+import {MobileMenu,ShareButton,MapBox,Gallery} from './bits';
+import {Listing,type ListingLabels} from './listing';
+import {PropertyCard,type CardData} from './card';
+import {href,photoSrc} from './links';
+
+const Brand=({d}:{d:string})=><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={d}/></svg>;
+const Instagram=()=><Brand d="M12 7.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm6-7.9a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0zM12 4.6c2.4 0 2.7 0 3.6.1 2.4.1 3.6 1.3 3.7 3.7.1.9.1 1.2.1 3.6s0 2.7-.1 3.6c-.1 2.4-1.3 3.6-3.7 3.7-.9.1-1.2.1-3.6.1s-2.7 0-3.6-.1c-2.4-.1-3.6-1.3-3.7-3.7-.1-.9-.1-1.2-.1-3.6s0-2.7.1-3.6C4.8 6 6 4.8 8.4 4.7c.9-.1 1.2-.1 3.6-.1zM12 3c-2.4 0-2.8 0-3.7.1C5 3.2 3.2 5 3.1 8.3 3 9.2 3 9.6 3 12s0 2.8.1 3.7C3.2 19 5 20.8 8.3 20.9c.9.1 1.3.1 3.7.1s2.8 0 3.7-.1c3.3-.1 5.1-1.9 5.2-5.2.1-.9.1-1.3.1-3.7s0-2.8-.1-3.7C20.8 5 19 3.2 15.7 3.1 14.8 3 14.4 3 12 3z"/>;
+const Facebook=()=><Brand d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z"/>;
+const Linkedin=()=><Brand d="M6.9 8.9H3.8V20h3.1V8.9zM5.3 4a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM20.2 13.6c0-3-1.6-4.9-4.3-4.9-1.4 0-2.4.8-2.8 1.5V8.9H10V20h3.1v-5.7c0-1.5.3-2.9 2.1-2.9s1.9 1.7 1.9 3V20h3.1v-6.4z"/>;
+export type SiteData={lang:SiteLang,content:SiteContent,props:SiteProperty[]};
+export const displayName=(name:string)=>name.replace(/\s*[-–]?\s*by umbral\s*$/i,'').trim()||name;
+const HUB_CATEGORY:Record<string,string>={hotel:'Hotel',apartamentos:'Apartamento',apartamento:'Apartamento',moradia:'Moradia'};
+export const categoryOf=(x:SiteProperty)=>x.p.site.category||HUB_CATEGORY[x.p.type.trim().toLowerCase()]||'';
+export const capacityOf=(x:SiteProperty)=>x.p.site.capacity||Math.max(0,...x.p.rooms.map(r=>r.capacity||0));
+const regionLabel=(k:SiteRegionKey|null,lang:SiteLang)=>SITE_REGIONS.find(r=>r.key===k)?.label[lang]||'';
+
+export function toCard(x:SiteProperty,lang:SiteLang,t:SiteDict):CardData{
+ const cat=categoryOf(x),cap=capacityOf(x);
+ return {slug:x.slug,href:href(lang,`propriedades/${x.slug}`),name:displayName(x.p.name),city:x.p.city,region:x.region||'',category:cat,categoryLabel:t.category[cat]||cat,priceLevel:x.p.site.priceLevel,capacity:cap,capacityLabel:t.upTo(cap),highlights:highlightsOf(x.p),cover:x.cover,tagline:pickText(x.p.site.tagline,lang)};
+}
+const listingLabels=(t:SiteDict,lang:SiteLang,max:number):ListingLabels=>({filters:t.filters,type:t.type,price:t.price,guests:t.guests,amenities:t.amenities,region:t.region,all:t.all,any:t.any,clear:t.clear,noResults:t.noResults,results:Array.from({length:max+1},(_,i)=>t.results(i))});
+function ListingBlock({cards,lang,t,showRegion}:{cards:CardData[],lang:SiteLang,t:SiteDict,showRegion:boolean}){
+ const types=SITE_CATEGORIES.filter(c=>cards.some(x=>x.category===c)).map(c=>({value:c,label:t.category[c]||c}));
+ const regions=SITE_REGIONS.filter(r=>cards.some(x=>x.region===r.key)).map(r=>({value:r.key,label:r.label[lang]}));
+ const prices=PRICE_LEVELS.filter(p=>cards.some(x=>x.priceLevel===p));
+ const highlights=HIGHLIGHTS.filter(h=>cards.some(x=>x.highlights.includes(h.key))).map(h=>({value:h.key,label:h.label[lang]}));
+ return <Listing cards={cards} labels={listingLabels(t,lang,cards.length)} types={types} regions={regions} prices={[...prices]} highlights={highlights} showRegion={showRegion}/>;
+}
+
+/** Texto com parágrafos (linha em branco), títulos ("## "), listas ("- ") e endereços clicáveis. */
+export function Rich({text,className}:{text:string,className?:string}){
+ const blocks=text.replace(/\r/g,'').split(/\n{2,}/).map(b=>b.trim()).filter(Boolean);
+ const linkify=(s:string)=>s.split(/(https?:\/\/[^\s)]+)/g).map((part,i)=>/^https?:\/\//.test(part)?<a key={i} href={part.replace(/[.,;]$/,'')} target="_blank" rel="noopener noreferrer">{part.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')}</a>:<Fragment key={i}>{part}</Fragment>);
+ return <div className={'ws-rich '+(className||'')}>{blocks.map((b,i)=>{
+  const lines=b.split('\n');
+  if(lines.every(l=>/^[-•]\s/.test(l)))return <ul key={i}>{lines.map((l,j)=><li key={j}>{linkify(l.replace(/^[-•]\s+/,''))}</li>)}</ul>;
+  if(lines.length===1&&/^##\s/.test(b))return <h2 key={i}>{b.replace(/^##\s+/,'')}</h2>;
+  if(/^##\s/.test(lines[0]))return <Fragment key={i}><h2>{lines[0].replace(/^##\s+/,'')}</h2><p>{lines.slice(1).map((l,j)=><Fragment key={j}>{j>0&&<br/>}{linkify(l)}</Fragment>)}</p></Fragment>;
+  return <p key={i}>{lines.map((l,j)=><Fragment key={j}>{j>0&&<br/>}{linkify(l)}</Fragment>)}</p>;
+ })}</div>;
+}
+
+/** Cabeçalho, rodapé e motor de reservas, iguais em todas as páginas. */
+export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,hotelId?:string,children:React.ReactNode}){
+ const {lang,content:c}=data,t=SITE_UI[lang],slogan=pickText(c.slogan,lang);
+ const nav=<>
+  <a href={href(lang,'propriedades')}>{t.properties}</a>
+  <div className="ws-nav-group"><span>{t.region}<ChevronDown/></span><div className="ws-nav-menu">{SITE_REGIONS.map(r=><a key={r.key} href={href(lang,`localizacao/${r.key}`)}>{r.label[lang]}</a>)}</div></div>
+  <a href={href(lang,'sobre-nos')}>{t.about}</a>
+  <a href={href(lang,'contactos')}>{t.contacts}</a>
+ </>;
+ const langs=<div className="ws-langs" aria-label="Language">{SITE_LANGS.map(l=><a key={l} href={href(l,path)} hrefLang={l} aria-current={l===lang?'true':undefined}>{l.toUpperCase()}</a>)}</div>;
+ const social=[[c.instagram,Instagram,'Instagram'],[c.facebook,Facebook,'Facebook'],[c.linkedin,Linkedin,'LinkedIn']] as const;
+ const tiktok=c.tiktok;
+ return <div className="ws">
+  <a className="ws-skip" href="#conteudo">{t.skip}</a>
+  <MiraiRoot lang={lang} hotelId={hotelId}/>
+  <header className="ws-header"><div className="ws-header-inner">
+   <a className="ws-logo" href={href(lang)}><img src="/umbral-logo-white.png" alt="Umbral" width="640" height="125"/></a>
+   <nav className="ws-nav" aria-label={t.menu}>{nav}</nav>
+   <div className="ws-header-end">{langs}<MiraiSession/><MobileMenu label={t.menu} closeLabel={t.close}><nav className="ws-drawer-nav">
+    <a href={href(lang,'propriedades')}>{t.properties}</a>{SITE_REGIONS.map(r=><a key={r.key} className="sub" href={href(lang,`localizacao/${r.key}`)}>{r.label[lang]}</a>)}<a href={href(lang,'sobre-nos')}>{t.about}</a><a href={href(lang,'contactos')}>{t.contacts}</a><a href={href(lang,'signup')}>{t.club}</a></nav>{langs}</MobileMenu></div>
+  </div></header>
+  <main id="conteudo">{children}</main>
+  <footer className="ws-footer"><div className="ws-footer-inner">
+   <div className="ws-footer-brand"><img src="/umbral-logo-white.png" alt="Umbral" width="640" height="125"/>{slogan&&<p>{slogan}</p>}
+    <div className="ws-social">{social.filter(([u])=>u).map(([u,Icon,label])=><a key={label} href={u} target="_blank" rel="noopener noreferrer" aria-label={label}><Icon/></a>)}{tiktok&&<a href={tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-1.8-2.5V9.7a5.7 5.7 0 1 0 4.9 5.7V9.1a7.3 7.3 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.2-1.6z"/></svg></a>}</div></div>
+   <ul className="ws-footer-links">
+    {c.termsUrl&&<li><a href={c.termsUrl} target="_blank" rel="noopener noreferrer">{t.terms}</a></li>}
+    {c.privacyUrl&&<li><a href={c.privacyUrl} target="_blank" rel="noopener noreferrer">{t.privacy}</a></li>}
+    {c.cookiesUrl&&<li><a href={c.cookiesUrl} target="_blank" rel="noopener noreferrer">{t.cookies}</a></li>}
+    <li><a href={href(lang,'resolucao-de-litigios')}>{t.disputes}</a></li>
+    {c.complaintsUrl&&<li><a href={c.complaintsUrl} target="_blank" rel="noopener noreferrer">{t.complaints}</a></li>}
+    <li><a href={href(lang,'signup')}>{t.club}</a></li>
+   </ul>
+   <div className="ws-footer-contact">{c.email&&<><span>{t.email}</span><a href={`mailto:${c.email}`}>{c.email}</a></>}{c.phone&&<><span>{t.phone}</span><a href={`tel:${c.phone.replace(/\s/g,'')}`}>{c.phone}</a></>}</div>
+   <div className="ws-footer-note">{pickText(c.newsletterText,lang)&&<p>{pickText(c.newsletterText,lang)}</p>}<a className="ws-btn ws-btn-light" href={href(lang,'signup')}>{t.club}<ArrowRight/></a></div>
+  </div>
+  {c.footerImage&&<div className="ws-footer-funding"><img src={siteMediaUrl(c.footerImage)} alt="" loading="lazy"/></div>}
+  <p className="ws-copy">UMBRAL {new Date().getFullYear()} © {t.rights}</p>
+  </footer>
+ </div>;
+}
+
+function Stats({data,stats}:{data:SiteData,stats:{properties:number,units:number,reviews:number,cities:number}}){
+ const t=SITE_UI[data.lang],fmt=(n:number)=>n>=1000?`${Math.floor(n/100)/10}K`.replace('.',data.lang==='en'?'.':','):String(n);
+ return <dl className="ws-stats">{[[stats.properties,t.statProperties],[stats.units,t.statUnits],[stats.cities,t.statCities],[stats.reviews,t.statReviews]].filter(([n])=>Number(n)>0).map(([n,l])=><div key={String(l)}><dt>{l}</dt><dd>{Number(n)>=10?'+':''}{fmt(Number(n))}</dd></div>)}</dl>;
+}
+
+export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:number,units:number,reviews:number,cities:number},reviews:SiteReview[]}){
+ const {lang,content:c,props}=data,t=SITE_UI[lang];
+ const featured=(props.filter(x=>x.p.site.featured).length>=3?props.filter(x=>x.p.site.featured):props).slice(0,6);
+ const hero=siteMediaUrl(c.heroImage)||(featured[0]?.cover?photoSrc(featured[0].cover,1600):'');
+ return <Shell data={data} path="">
+  <section className="ws-hero" style={hero?{backgroundImage:`url("${hero}")`}:undefined}>
+   <div className="ws-hero-inner">
+    {pickText(c.heroKicker,lang)&&<p className="ws-kicker">{pickText(c.heroKicker,lang)}</p>}
+    <h1>{pickText(c.heroTitle,lang)||'Umbral'}</h1>
+    {pickText(c.heroSubtitle,lang)&&<p className="ws-hero-sub">{pickText(c.heroSubtitle,lang)}</p>}
+   </div>
+   <div className="ws-hero-finder"><MiraiFinder/></div>
+  </section>
+  <section className="ws-section">
+   <div className="ws-section-head"><div><p className="ws-kicker">{t.opportunities}</p><h2>{t.opportunitiesSub}</h2></div><a className="ws-link" href={href(lang,'propriedades')}>{t.seeAll}<ArrowRight/></a></div>
+   <div className="ws-grid">{featured.map(x=><PropertyCard key={x.slug} c={toCard(x,lang,t)}/>)}</div>
+  </section>
+  <section className="ws-section ws-regions">{SITE_REGIONS.map(r=>{const img=siteMediaUrl(c.regions[r.key].image)||(()=>{const f=props.find(x=>x.region===r.key&&x.cover);return f?photoSrc(f.cover!,1600):''})();const n=props.filter(x=>x.region===r.key).length;
+   return <a key={r.key} className="ws-region-tile" href={href(lang,`localizacao/${r.key}`)} style={img?{backgroundImage:`url("${img}")`}:undefined}><span>{r.label[lang]}</span><small>{t.results(n)}</small></a>})}
+  </section>
+  <section className="ws-section ws-about">
+   <p className="ws-kicker">{t.whoWeAre}</p><h2>{pickText(c.aboutTitle,lang)}</h2>
+   <Rich text={pickText(c.aboutText,lang)}/>
+   <Stats data={data} stats={stats}/>
+   <a className="ws-btn" href={href(lang,'sobre-nos')}>{t.learnMore}<ArrowRight/></a>
+  </section>
+  {reviews.length>0&&<section className="ws-section ws-reviews"><div className="ws-section-head"><div><p className="ws-kicker">{t.statReviews}</p><h2>{t.reviewsTitle}</h2><p className="ws-muted">{t.reviewsSub}</p></div></div>
+   <div className="ws-review-row">{reviews.map((r,i)=><figure key={i} className="ws-review"><Quote className="ws-quote"/><div className="ws-stars" aria-label="5/5">{Array.from({length:5},(_,j)=><Star key={j}/>)}</div><blockquote lang="und">{r.body}</blockquote><figcaption><strong>{r.author}</strong><a href={href(lang,`propriedades/${r.slug}`)}>{r.property}</a></figcaption></figure>)}</div>
+  </section>}
+ </Shell>;
+}
+
+export function ListingPage({data}:{data:SiteData}){
+ const {lang,props}=data,t=SITE_UI[lang];
+ return <Shell data={data} path="propriedades"><section className="ws-page-head"><p className="ws-kicker">Umbral</p><h1>{t.properties}</h1></section>
+  <section className="ws-section ws-section-tight"><ListingBlock cards={props.map(x=>toCard(x,lang,t))} lang={lang} t={t} showRegion/></section></Shell>;
+}
+
+export function RegionPage({data,region}:{data:SiteData,region:SiteRegionKey}){
+ const {lang,props,content:c}=data,t=SITE_UI[lang],r=SITE_REGIONS.find(x=>x.key===region)!,list=props.filter(x=>x.region===region);
+ const img=siteMediaUrl(c.regions[region].image)||(list.find(x=>x.cover)?photoSrc(list.find(x=>x.cover)!.cover!,1600):'');
+ return <Shell data={data} path={`localizacao/${region}`}>
+  <section className="ws-page-head ws-page-head-img" style={img?{backgroundImage:`url("${img}")`}:undefined}><p className="ws-kicker">{t.region}</p><h1>{r.label[lang]}</h1>{pickText(c.regions[region].intro,lang)&&<p>{pickText(c.regions[region].intro,lang)}</p>}</section>
+  <section className="ws-section ws-section-tight"><h2 className="ws-sr">{t.regionProps(r.label[lang])}</h2><ListingBlock cards={list.map(x=>toCard(x,lang,t))} lang={lang} t={t} showRegion={false}/></section></Shell>;
+}
+
+export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
+ const {lang,props,content:c}=data,t=SITE_UI[lang],p=x.p,s=p.site,name=displayName(p.name);
+ const tx=(k:'tagline'|'description'|'notes'|'deposit'|'rules'|'children')=>pickText(s[k],lang);
+ const hl=highlightsOf(p),hlHub=new Set(HIGHLIGHTS.filter(h=>hl.includes(h.key)&&h.hub).map(h=>h.hub.toLowerCase()));
+ const offers=[...HIGHLIGHTS.filter(h=>hl.includes(h.key)).map(h=>h.label[lang]),...p.amenities.filter(a=>a.enabled&&!hlHub.has(a.label.toLowerCase())).map(a=>amenityLabel(a.label,lang))];
+ const uniqueOffers=[...new Map(offers.map(o=>[o.toLowerCase(),o])).values()];
+ const address=[p.address,p.postal,p.city].map(v=>v.trim()).filter(Boolean).join(', ')||`${p.name}, ${p.city}`;
+ const phone=p.phone.trim(),digits=phone.replace(/[^\d+]/g,''),callNote=/^(\+351)?9/.test(digits)?t.callMobile:/^(\+351)?2/.test(digits)?t.callFixed:'';
+ const nearby=props.filter(o=>o.slug!==x.slug&&o.region===x.region).slice(0,3);
+ const desc=tx('description')||p.description;
+ const info:[React.ReactNode,string,React.ReactNode][]=[];
+ if(phone)info.push([<Phone key="i"/>,t.contact,<><a href={`tel:${digits}`}>{phone}</a>{callNote&&<small>{callNote}</small>}</>]);
+ if(x.checkin||x.checkout)info.push([<Clock key="i"/>,t.schedules,<dl className="ws-times">{x.checkin&&<div><dt>{t.checkin}</dt><dd>{x.checkin}{x.checkinEnd?` – ${x.checkinEnd}`:''}</dd></div>}{x.checkout&&<div><dt>{t.checkout}</dt><dd>{t.until} {x.checkout}</dd></div>}</dl>]);
+ if(tx('notes'))info.push([<Info key="i"/>,t.notes,<Rich text={tx('notes')}/>]);
+ if(tx('deposit'))info.push([<ShieldCheck key="i"/>,t.deposit,<Rich text={tx('deposit')}/>]);
+ if(tx('rules'))info.push([<ScrollText key="i"/>,t.rules,<Rich text={tx('rules')}/>]);
+ if(tx('children'))info.push([<Baby key="i"/>,t.children,<Rich text={tx('children')}/>]);
+ if(p.license.trim())info.push([<ScrollText key="i"/>,t.license,<p className="ws-license">{p.license}</p>]);
+ const promoTitle=pickText(c.promoTitle,lang),promoText=pickText(c.promoText,lang);
+ return <Shell data={data} path={`propriedades/${x.slug}`} hotelId={s.miraiId||undefined}>
+  <div className="ws-prop">
+   <Gallery photos={x.photos} name={name} labels={{gallery:t.gallery,close:t.close,prev:t.prev,next:t.next,count:t.photos(x.photos.length),photoOf:x.photos.map((_,i)=>t.photoOf(i+1,x.photos.length))}}/>
+   <div className="ws-prop-layout">
+    <div className="ws-prop-main">
+     <header className="ws-prop-head"><div><p className="ws-kicker">{p.city}</p><h1>{name}</h1>{tx('tagline')&&<p className="ws-tagline">{tx('tagline')}</p>}</div><ShareButton label={t.share} copied={t.copied} title={name}/></header>
+     <section className="ws-block"><h2>{t.aboutPlace}</h2><h3>{t.description}</h3><Rich text={desc}/></section>
+     {uniqueOffers.length>0&&<section className="ws-block"><h3>{t.offers}</h3><ul className="ws-offers">{uniqueOffers.map(o=><li key={o}><Check/>{o}</li>)}</ul></section>}
+     <section className="ws-block"><h3>{t.location}</h3><p className="ws-address"><MapPin/>{address}</p><MapBox query={address} show={t.showMap} note={t.mapNote} open={t.openMaps}/></section>
+     {info.length>0&&<section className="ws-block"><h2>{t.useful}</h2><div className="ws-info">{info.map(([icon,label,body],i)=><div key={i} className="ws-info-item"><h3>{icon}{label}</h3>{body}</div>)}</div></section>}
+    </div>
+    <aside className="ws-book" id="reservar"><div className="ws-book-card"><h2>{t.bookNow}</h2><p className="ws-muted">{t.bookDirect}</p><MiraiFinder layout="column"/>
+     {(promoTitle||c.promoCode)&&<div className="ws-promo">{promoTitle&&<strong>{promoTitle}</strong>}{c.promoCode&&<span className="ws-code">{c.promoCode}</span>}{promoText&&<small>{promoText}</small>}</div>}</div></aside>
+   </div>
+   {nearby.length>0&&<section className="ws-section"><div className="ws-section-head"><div><p className="ws-kicker">{t.moreInRegion}</p><h2>{t.moreSub}</h2></div></div><div className="ws-grid">{nearby.map(o=><PropertyCard key={o.slug} c={toCard(o,lang,t)}/>)}</div></section>}
+  </div>
+  <a className="ws-book-fab" href="#reservar">{t.bookNow}</a>
+ </Shell>;
+}
+
+export function TextPage({data,path,kicker,title,text,children}:{data:SiteData,path:string,kicker?:string,title:string,text:string,children?:React.ReactNode}){
+ return <Shell data={data} path={path}><section className="ws-page-head">{kicker&&<p className="ws-kicker">{kicker}</p>}<h1>{title}</h1></section><section className="ws-section ws-section-tight ws-text">{text&&<Rich text={text}/>}{children}</section></Shell>;
+}
+export function AboutPage({data,stats}:{data:SiteData,stats:{properties:number,units:number,reviews:number,cities:number}}){
+ const {lang,content:c}=data,t=SITE_UI[lang];
+ return <TextPage data={data} path="sobre-nos" kicker="Umbral" title={t.about} text={pickText(c.aboutPage,lang)||pickText(c.aboutText,lang)}><Stats data={data} stats={stats}/><a className="ws-btn" href={href(lang,'propriedades')}>{t.seeAll}<ArrowRight/></a></TextPage>;
+}
+export function ContactPage({data}:{data:SiteData}){
+ const {lang,content:c}=data,t=SITE_UI[lang],wa=c.whatsapp.replace(/[^\d]/g,'');
+ return <TextPage data={data} path="contactos" kicker={t.letsTalk} title={t.contacts} text={pickText(c.contactIntro,lang)}>
+  <div className="ws-contact-grid">
+   {c.email&&<a className="ws-contact" href={`mailto:${c.email}`}><Mail/><span>{t.email}</span><strong>{c.email}</strong></a>}
+   {c.phone&&<a className="ws-contact" href={`tel:${c.phone.replace(/\s/g,'')}`}><Phone/><span>{t.phone}</span><strong>{c.phone}</strong></a>}
+   {wa&&<a className="ws-contact" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"><MessageCircle/><span>{t.whatsapp}</span><strong>{c.whatsapp}</strong></a>}
+  </div>
+ </TextPage>;
+}
+export function ClubPage({data}:{data:SiteData}){
+ const {lang,content:c}=data,t=SITE_UI[lang];
+ return <TextPage data={data} path="signup" kicker="Club" title={t.club} text={pickText(c.clubPage,lang)}><div className="ws-club-box"><h2>{t.clubJoin}</h2><MiraiSignup/></div>{c.clubRulesUrl&&<a className="ws-link" href={c.clubRulesUrl} target="_blank" rel="noopener noreferrer">{t.terms}<ArrowRight/></a>}</TextPage>;
+}
+export function NotFoundPage({data}:{data:SiteData}){
+ const t=SITE_UI[data.lang];
+ return <TextPage data={data} path="" title={t.notFound} text={t.notFoundText}><a className="ws-btn" href={href(data.lang)}>{t.backHome}<ArrowRight/></a></TextPage>;
+}
+
