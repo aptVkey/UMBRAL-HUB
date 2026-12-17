@@ -107,9 +107,9 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
    </div>
    <a className="ws-hero-scroll" href="#oportunidades" aria-label={t.opportunities}><span/></a>
   </section>
-  <section className="ws-opp-band" id="oportunidades"><div className="ws-section">
-   <Opportunities cards={props.slice(0,40).map(x=>toCard(x,lang,t))} regions={SITE_REGIONS.map(r=>({key:r.key,label:r.label[lang]}))} labels={{kicker:t.opportunities,title:t.opportunitiesSub,seeAll:t.seeAll,seeAllHref:href(lang,'propriedades'),prev:t.prev,next:t.next,info:t.info,guests:Array.from({length:21},(_,i)=>t.upTo(i))}}/>
-  </div></section>
+  <section className="ws-opp-band" id="oportunidades">
+   <Opportunities cards={props.slice(0,40).map(x=>toCard(x,lang,t))} regions={SITE_REGIONS.map(r=>({key:r.key,label:r.label[lang]}))} labels={{kicker:t.opportunities,title:t.opportunitiesSub,prev:t.prev,next:t.next,info:t.info,guests:Array.from({length:21},(_,i)=>t.upTo(i))}}/>
+  </section>
   <section className="ws-section ws-about">
    <p className="ws-kicker">{t.whoWeAre}</p><h2>{pickText(c.aboutTitle,lang)}</h2>
    <Rich text={pickText(c.aboutText,lang)}/>
