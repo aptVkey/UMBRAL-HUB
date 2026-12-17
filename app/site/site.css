@@ -29,7 +29,7 @@
 /* Cabeçalho */
 .ws-header{background:var(--c);color:#fff;position:sticky;top:0;z-index:40;box-shadow:0 1px 0 rgba(0,0,0,.06)}
 .ws-header-inner{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:0 var(--g);height:72px;display:flex;align-items:center;gap:32px}
-.ws-logo img{height:28px;width:auto}
+.ws-logo img{height:26px;width:auto}
 .ws-nav{display:flex;align-items:center;gap:30px;font-weight:600;font-size:15px;margin-left:auto}
 .ws-nav>a,.ws-nav-group>span{color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:4px;padding:8px 0;cursor:default;position:relative}
 .ws-nav>a{cursor:pointer}
@@ -268,23 +268,31 @@
 .ws-signup{min-height:60px}
 
 /* Rodapé */
-.ws-footer{background:var(--c);color:#fff;margin-top:72px}
-.ws-footer-inner{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:56px var(--g) 32px;display:grid;grid-template-columns:1.2fr 1fr 1fr 1.2fr;gap:32px}
-.ws-footer-brand img{height:26px;width:auto}
-.ws-footer-brand p{font-family:"Montserrat Umbral",Arial,sans-serif;font-weight:800;font-size:12px;letter-spacing:.12em;margin-top:10px!important;text-transform:uppercase}
-.ws-social{display:flex;gap:8px;margin-top:20px}
-.ws-social a{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;color:#fff}
-.ws-social a:hover{background:rgba(255,255,255,.28)}
-.ws-footer-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-weight:600;font-size:14px}
-.ws-footer-links a,.ws-footer-contact a{text-decoration:none;color:#fff}
+/* Rodapé: réplica do byumbral.com (medidas a 1920 px) */
+.ws-footer{margin-top:72px;color:#f9f9f9}
+.ws-footer-main{background:#ea525c;padding:64px 16px 32px}
+.ws-footer-inner{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:30fr 23.333fr 23.333fr 23.334fr}
+.ws-footer-brand img{height:31px;width:auto;display:block}
+.ws-footer-brand>p{font:800 12.4px/16.4px "Montserrat Umbral",Arial,sans-serif;text-transform:uppercase;margin-top:16px!important;color:#f9f9f9}
+.ws-social{display:flex;margin-top:32px}
+.ws-social a{width:40px;height:40px;display:grid;place-items:center;border-radius:10%;transition:transform .2s}
+.ws-social a:hover{transform:scale(1.08)}
+.ws-social svg{width:24px;height:24px}
+.ws-footer-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px;line-height:21.12px}
+.ws-footer-links a{font:600 16px/21.12px "Montserrat Umbral",Arial,sans-serif;color:#f9f9f9;text-decoration:none}
 .ws-footer-links a:hover,.ws-footer-contact a:hover{text-decoration:underline}
-.ws-footer-contact{display:flex;flex-direction:column;gap:2px;font-size:14px}
-.ws-footer-contact span{font-weight:700;margin-top:8px}
-.ws-footer-contact span:first-child{margin-top:0}
-.ws-footer-note p{font-size:14px;margin-bottom:16px!important;color:rgba(255,255,255,.92)}
-.ws-footer-funding{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:0 var(--g) 16px}
-.ws-footer-funding img{max-height:44px;width:auto;background:#fff;border-radius:8px;padding:6px 10px}
-.ws-copy{text-align:center;font-size:12px;color:rgba(255,255,255,.8);padding:16px var(--g) 24px;border-top:1px solid rgba(255,255,255,.2);max-width:calc(var(--w) + 2 * var(--g));margin:0 auto!important}
+.ws-footer-h{font:600 16px/21.12px "Montserrat Umbral",Arial,sans-serif;color:#f9f9f9}
+.ws-footer-contact a{display:inline-block;margin-top:11px;font:400 16px/20px "Inter Umbral",system-ui,sans-serif;color:#f9f9f9;text-decoration:none}
+.ws-footer-contact a+.ws-footer-h{margin-top:24px!important}
+.ws-footer-text{margin-top:8px!important;max-width:304px;font:400 16px/26.24px "Inter Umbral",system-ui,sans-serif;color:#f9f9f9}
+.ws-footer-btn{position:relative;overflow:hidden;isolation:isolate;margin-top:31px;display:inline-flex;align-items:center;gap:20px;height:45px;padding:0 5px 0 20px;border-radius:50px;background:var(--navy);color:#fff;text-decoration:none;font:600 14px/18.48px "Montserrat Umbral",Arial,sans-serif}
+.ws-footer-btn:before{content:"";position:absolute;inset:0;background:var(--turq);transform:translateX(-101%);transition:transform .35s ease;z-index:-1}
+.ws-footer-btn:hover:before{transform:none}
+.ws-footer-btn svg{width:36px;height:36px;color:var(--navy);transition:color .35s}
+.ws-footer-btn:hover svg{color:var(--turq)}
+.ws-copy{margin:64px auto 0!important;text-align:center;font:500 12.4px/16.4px "Montserrat Umbral",Arial,sans-serif;color:#f9f9f9;padding:0}
+.ws-footer-funding{background:#f9f9f9;padding:16px;display:flex;justify-content:center}
+.ws-footer-funding img{width:300px;max-width:100%;height:auto;display:block}
 
 @media (max-width:1024px){
  .ws-nav{display:none}
@@ -294,7 +302,8 @@
  .ws-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ws-prop-layout{grid-template-columns:1fr;gap:0}
  .ws-book{position:static;margin-top:24px}
- .ws-footer-inner{grid-template-columns:1fr 1fr}
+ .ws-footer-inner{grid-template-columns:1fr 1fr;row-gap:40px}
+ .ws-copy{margin-top:56px!important}
 }
 @media (max-width:640px){
  .ws{--g:18px;font-size:15px}
@@ -321,6 +330,8 @@
  .ws-lightbox{padding:56px 8px}
  .ws-lb-nav{top:auto;bottom:10px}
  .ws-book-fab{display:flex;position:fixed;left:var(--g);right:var(--g);bottom:16px;z-index:30;justify-content:center;background:var(--c);color:#fff!important;text-decoration:none;font-weight:800;font-family:"Montserrat Umbral",Arial,sans-serif;padding:14px;border-radius:999px;box-shadow:0 10px 30px rgba(234,82,92,.4)}
- .ws-footer-inner{grid-template-columns:1fr;gap:28px}
+ .ws-footer-inner{grid-template-columns:1fr;row-gap:36px}
+ .ws-footer-main{padding:48px 24px 28px}
+ .ws-copy{margin-top:40px!important}
  .ws-stats dd{font-size:28px}
 }

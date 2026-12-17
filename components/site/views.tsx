@@ -10,10 +10,6 @@ import {Opportunities} from './opportunities';
 import {PropertyCard,type CardData} from './card';
 import {href,photoSrc} from './links';
 
-const Brand=({d}:{d:string})=><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={d}/></svg>;
-const Instagram=()=><Brand d="M12 7.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm6-7.9a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0zM12 4.6c2.4 0 2.7 0 3.6.1 2.4.1 3.6 1.3 3.7 3.7.1.9.1 1.2.1 3.6s0 2.7-.1 3.6c-.1 2.4-1.3 3.6-3.7 3.7-.9.1-1.2.1-3.6.1s-2.7 0-3.6-.1c-2.4-.1-3.6-1.3-3.7-3.7-.1-.9-.1-1.2-.1-3.6s0-2.7.1-3.6C4.8 6 6 4.8 8.4 4.7c.9-.1 1.2-.1 3.6-.1zM12 3c-2.4 0-2.8 0-3.7.1C5 3.2 3.2 5 3.1 8.3 3 9.2 3 9.6 3 12s0 2.8.1 3.7C3.2 19 5 20.8 8.3 20.9c.9.1 1.3.1 3.7.1s2.8 0 3.7-.1c3.3-.1 5.1-1.9 5.2-5.2.1-.9.1-1.3.1-3.7s0-2.8-.1-3.7C20.8 5 19 3.2 15.7 3.1 14.8 3 14.4 3 12 3z"/>;
-const Facebook=()=><Brand d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z"/>;
-const Linkedin=()=><Brand d="M6.9 8.9H3.8V20h3.1V8.9zM5.3 4a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM20.2 13.6c0-3-1.6-4.9-4.3-4.9-1.4 0-2.4.8-2.8 1.5V8.9H10V20h3.1v-5.7c0-1.5.3-2.9 2.1-2.9s1.9 1.7 1.9 3V20h3.1v-6.4z"/>;
 export type SiteData={lang:SiteLang,content:SiteContent,props:SiteProperty[]};
 export const displayName=(name:string)=>name.replace(/\s*[-–]?\s*by umbral\s*$/i,'').trim()||name;
 const HUB_CATEGORY:Record<string,string>={hotel:'Hotel',apartamentos:'Apartamento',apartamento:'Apartamento',moradia:'Moradia'};
@@ -47,6 +43,17 @@ export function Rich({text,className}:{text:string,className?:string}){
  })}</div>;
 }
 
+/** Ícones das redes no rodapé: quadrado branco com o símbolo a coral (como no site atual). */
+function SocialIcon({kind}:{kind:'instagram'|'facebook'|'tiktok'|'linkedin'}){
+ return <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#fff"/>
+  {kind==='instagram'&&<g fill="none" stroke="#ea525c" strokeWidth="1.8"><rect x="5.5" y="5.5" width="13" height="13" rx="3.6"/><circle cx="12" cy="12" r="3.1"/><circle cx="15.9" cy="8.1" r=".5" fill="#ea525c" stroke="none"/></g>}
+  {kind==='facebook'&&<path fill="#ea525c" d="M13.2 20v-6.6h2.2l.35-2.6H13.2V9.2c0-.75.2-1.26 1.3-1.26h1.36V5.62A18 18 0 0 0 13.88 5.5c-1.97 0-3.32 1.2-3.32 3.4v1.9H8.35v2.6h2.21V20z"/>}
+  {kind==='tiktok'&&<path fill="#ea525c" d="M15.6 6.1a3.3 3.3 0 0 1-.8-2.1h-2.4v9.6a2 2 0 1 1-1.4-1.9V9.2a4.4 4.4 0 1 0 3.8 4.4V8.9a5.6 5.6 0 0 0 3.3 1.1V7.6a3.3 3.3 0 0 1-2.5-1.5z"/>}
+  {kind==='linkedin'&&<path fill="#ea525c" d="M7.4 9.6h2.3V17H7.4zm1.15-3.6a1.33 1.33 0 1 1 0 2.66 1.33 1.33 0 0 1 0-2.66zM11.2 9.6h2.2v1h.03c.31-.58 1.06-1.2 2.18-1.2 2.33 0 2.76 1.53 2.76 3.53V17h-2.3v-3.6c0-.86-.02-1.97-1.2-1.97-1.2 0-1.38.94-1.38 1.9V17h-2.3z"/>}
+ </svg>;
+}
+/** Círculo branco com seta, usado no botão "Subscrever". */
+const GoIcon=()=><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#fff"/><path d="M13 23 23 13M14.5 13H23v8.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 /** Seta cheia dos menus do cabeçalho (igual à do site atual). */
 const Caret=()=><svg className="ws-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>;
 /** Cabeçalho, rodapé e motor de reservas, iguais em todas as páginas. */
@@ -61,34 +68,36 @@ export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,ho
  /** Seletor de língua do cabeçalho, como no site atual: "PT ▾" e as outras línguas num menu. */
  const langMenu=<div className="ws-nav-group ws-lang-menu"><span aria-label="Language">{lang.toUpperCase()}<Caret/></span><div className="ws-nav-menu">{SITE_LANGS.filter(l=>l!==lang).map(l=><a key={l} href={href(l,path)} hrefLang={l} lang={l}>{l.toUpperCase()}</a>)}</div></div>;
  const langs=<div className="ws-langs" aria-label="Language">{SITE_LANGS.map(l=><a key={l} href={href(l,path)} hrefLang={l} aria-current={l===lang?'true':undefined}>{l.toUpperCase()}</a>)}</div>;
- const social=[[c.instagram,Instagram,'Instagram'],[c.facebook,Facebook,'Facebook'],[c.linkedin,Linkedin,'LinkedIn']] as const;
- const tiktok=c.tiktok;
  return <div className="ws">
   <a className="ws-skip" href="#conteudo">{t.skip}</a>
   <MiraiRoot lang={lang} hotelId={hotelId}/>
   <header className="ws-header"><div className="ws-header-inner">
-   <a className="ws-logo" href={href(lang)}><img src="/umbral-logo-white.png" alt="Umbral" width="640" height="125"/></a>
+   <a className="ws-logo" href={href(lang)}><img src="/umbral-logo-wide.png" alt="Umbral" width="1024" height="126"/></a>
    <nav className="ws-nav" aria-label={t.menu}>{nav}</nav>
    <div className="ws-header-end">{langMenu}<MiraiSession/><MobileMenu label={t.menu} closeLabel={t.close}><nav className="ws-drawer-nav">
     <a href={href(lang,'propriedades')}>{t.properties}</a>{SITE_REGIONS.map(r=><a key={r.key} className="sub" href={href(lang,`localizacao/${r.key}`)}>{r.label[lang]}</a>)}<a href={href(lang,'sobre-nos')}>{t.about}</a><a href={href(lang,'contactos')}>{t.contacts}</a><a href={href(lang,'signup')}>{t.club}</a></nav>{langs}</MobileMenu></div>
   </div></header>
   <main id="conteudo">{children}</main>
-  <footer className="ws-footer"><div className="ws-footer-inner">
-   <div className="ws-footer-brand"><img src="/umbral-logo-white.png" alt="Umbral" width="640" height="125"/>{slogan&&<p>{slogan}</p>}
-    <div className="ws-social">{social.filter(([u])=>u).map(([u,Icon,label])=><a key={label} href={u} target="_blank" rel="noopener noreferrer" aria-label={label}><Icon/></a>)}{tiktok&&<a href={tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-1.8-2.5V9.7a5.7 5.7 0 1 0 4.9 5.7V9.1a7.3 7.3 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.2-1.6z"/></svg></a>}</div></div>
-   <ul className="ws-footer-links">
-    {c.termsUrl&&<li><a href={c.termsUrl} target="_blank" rel="noopener noreferrer">{t.terms}</a></li>}
-    {c.privacyUrl&&<li><a href={c.privacyUrl} target="_blank" rel="noopener noreferrer">{t.privacy}</a></li>}
-    {c.cookiesUrl&&<li><a href={c.cookiesUrl} target="_blank" rel="noopener noreferrer">{t.cookies}</a></li>}
-    <li><a href={href(lang,'resolucao-de-litigios')}>{t.disputes}</a></li>
-    {c.complaintsUrl&&<li><a href={c.complaintsUrl} target="_blank" rel="noopener noreferrer">{t.complaints}</a></li>}
-    <li><a href={href(lang,'signup')}>{t.club}</a></li>
-   </ul>
-   <div className="ws-footer-contact">{c.email&&<><span>{t.email}</span><a href={`mailto:${c.email}`}>{c.email}</a></>}{c.phone&&<><span>{t.phone}</span><a href={`tel:${c.phone.replace(/\s/g,'')}`}>{c.phone}</a></>}</div>
-   <div className="ws-footer-note">{pickText(c.newsletterText,lang)&&<p>{pickText(c.newsletterText,lang)}</p>}<a className="ws-btn ws-btn-light" href={href(lang,'signup')}>{t.club}<ArrowRight/></a></div>
-  </div>
-  {c.footerImage&&<div className="ws-footer-funding"><img src={siteMediaUrl(c.footerImage)} alt="" loading="lazy"/></div>}
-  <p className="ws-copy">UMBRAL {new Date().getFullYear()} © {t.rights}</p>
+  <footer className="ws-footer">
+   <div className="ws-footer-main">
+    <div className="ws-footer-inner">
+     <div className="ws-footer-brand"><a href={href(lang)}><img src="/umbral-logo-wide.png" alt="Umbral" width="1024" height="126"/></a>{slogan&&<p>{slogan}</p>}
+      <div className="ws-social">{c.instagram&&<a href={c.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><SocialIcon kind="instagram"/></a>}{c.facebook&&<a href={c.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><SocialIcon kind="facebook"/></a>}{c.tiktok&&<a href={c.tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok"><SocialIcon kind="tiktok"/></a>}{c.linkedin&&<a href={c.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><SocialIcon kind="linkedin"/></a>}</div>
+     </div>
+     <ul className="ws-footer-links">
+      {c.termsUrl&&<li><a href={c.termsUrl} target="_blank" rel="noopener noreferrer">{t.terms}</a></li>}
+      {c.privacyUrl&&<li><a href={c.privacyUrl} target="_blank" rel="noopener noreferrer">{t.privacy}</a></li>}
+      {c.cookiesUrl&&<li><a href={c.cookiesUrl} target="_blank" rel="noopener noreferrer">{t.cookies}</a></li>}
+      <li><a href={href(lang,'resolucao-de-litigios')}>{t.disputes}</a></li>
+      {c.complaintsUrl&&<li><a href={c.complaintsUrl} target="_blank" rel="noopener noreferrer">{t.complaints}</a></li>}
+      <li><a href={href(lang,'signup')}>{t.club}</a></li>
+     </ul>
+     <div className="ws-footer-contact">{c.email&&<><p className="ws-footer-h">{t.email}</p><a href={`mailto:${c.email}`}>{c.email}</a></>}{c.phone&&<><p className="ws-footer-h">{t.phone}</p><a href={`tel:${c.phone.replace(/\s/g,'')}`}>{c.phone}</a></>}</div>
+     <div className="ws-footer-note">{pickText(c.newsletterTitle,lang)&&<p className="ws-footer-h">{pickText(c.newsletterTitle,lang)}</p>}{pickText(c.newsletterText,lang)&&<p className="ws-footer-text">{pickText(c.newsletterText,lang)}</p>}<a className="ws-footer-btn" href={href(lang,'signup')}>{t.subscribe}<GoIcon/></a></div>
+    </div>
+    <p className="ws-copy">UMBRAL {new Date().getFullYear()} © {t.rights}</p>
+   </div>
+   {c.footerImage&&<div className="ws-footer-funding">{c.fundingUrl?<a href={c.fundingUrl} target="_blank" rel="noopener noreferrer"><img src={siteMediaUrl(c.footerImage)} alt="PRR · República Portuguesa · Financiado pela União Europeia" loading="lazy"/></a>:<img src={siteMediaUrl(c.footerImage)} alt="PRR · República Portuguesa · Financiado pela União Europeia" loading="lazy"/>}</div>}
   </footer>
  </div>;
 }

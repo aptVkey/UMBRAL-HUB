@@ -13,7 +13,7 @@ type Api={content?:SiteContent,error?:string};
 const LINKS:{key:keyof SiteContent,label:string,placeholder?:string}[]=[
  {key:'email',label:'Email de reservas',placeholder:'reservations@byumbral.com'},{key:'phone',label:'Telefone',placeholder:'+351 …'},{key:'whatsapp',label:'WhatsApp',placeholder:'+351 …'},
  {key:'instagram',label:'Instagram',placeholder:'https://www.instagram.com/…'},{key:'facebook',label:'Facebook',placeholder:'https://www.facebook.com/…'},{key:'tiktok',label:'TikTok',placeholder:'https://www.tiktok.com/@…'},{key:'linkedin',label:'LinkedIn',placeholder:'https://www.linkedin.com/company/…'},
- {key:'termsUrl',label:'Termos e condições (link)'},{key:'privacyUrl',label:'Política de privacidade (link)'},{key:'cookiesUrl',label:'Política de cookies (link)'},{key:'complaintsUrl',label:'Livro de reclamações (link)'},{key:'clubRulesUrl',label:'Regulamento do Club (link)'},
+ {key:'termsUrl',label:'Termos e condições (link)'},{key:'privacyUrl',label:'Política de privacidade (link)'},{key:'cookiesUrl',label:'Política de cookies (link)'},{key:'complaintsUrl',label:'Livro de reclamações (link)'},{key:'fundingUrl',label:'Rodapé: documento PRR (link dos logótipos)'},{key:'clubRulesUrl',label:'Regulamento do Club (link)'},
 ];
 /** Área "Website" (só administradores): conteúdo geral do site. Os alojamentos editam-se na ficha de cada um. */
 export default function SiteContentEditor(){

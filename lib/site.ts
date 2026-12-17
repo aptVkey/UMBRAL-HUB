@@ -97,9 +97,11 @@ export const siteContentSchema=z.object({
  clubPage:siteText(6000),
  disputes:siteText(6000),
  contactIntro:siteText(600),
+ newsletterTitle:siteText(120),
  newsletterText:siteText(300),
  regions:z.object({algarve:regionSchema,fatima:regionSchema,alentejo:regionSchema}).default({algarve:{intro:emptyText(),image:""},fatima:{intro:emptyText(),image:""},alentejo:{intro:emptyText(),image:""}}),
  footerImage:image,
+ fundingUrl:url,
 });
 export type SiteContent=z.infer<typeof siteContentSchema>;
 export const SITE_CONTENT_TEXTS=[
@@ -112,7 +114,8 @@ export const SITE_CONTENT_TEXTS=[
   {key:"clubPage",label:"Club de Membros",rows:10,hint:"Linhas a começar por \"## \" são títulos e por \"- \" são pontos de lista."},
   {key:"contactIntro",label:"Contactos: texto de abertura",rows:2},
   {key:"disputes",label:"Resolução de litígios",rows:6},
-  {key:"newsletterText",label:"Rodapé: texto ao lado dos contactos",rows:2}]},
+  {key:"newsletterTitle",label:"Rodapé: título da newsletter",rows:1},
+  {key:"newsletterText",label:"Rodapé: texto da newsletter",rows:2}]},
 ] as const;
 export type SiteContentTextKey=typeof SITE_CONTENT_TEXTS[number]["items"][number]["key"];
 
