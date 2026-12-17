@@ -164,7 +164,9 @@ export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
  const uniqueOffers=[...new Map(offers.map(o=>[o.label.toLowerCase(),o])).values()];
  const address=[p.address,p.postal,p.city].map(v=>v.trim()).filter(Boolean).join(', ')||`${p.name}, ${p.city}`;
  const phone=p.phone.trim(),digits=phone.replace(/[^\d+]/g,''),callNote=/^(\+351)?9/.test(digits)?t.callMobile:/^(\+351)?2/.test(digits)?t.callFixed:'';
- const nearby=props.filter(o=>o.slug!==x.slug&&o.region===x.region).slice(0,3);
+ /** Carrossel "Mais na mesma região": primeiro os da região; se forem poucos para o carrossel, completa com outros. */
+ const same=props.filter(o=>o.slug!==x.slug&&o.region===x.region);
+ const nearby=(same.length>=5?same:[...same,...props.filter(o=>o.slug!==x.slug&&o.region!==x.region)]).slice(0,12);
  const desc=tx('description')||p.description;
  const info:[string,React.ReactNode][]=[];
  if(phone)info.push([t.contact,<><a href={`tel:${digits}`}>{phone}</a>{callNote&&<small>{callNote}</small>}</>]);
@@ -189,8 +191,8 @@ export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
     <aside className="ws-book" id="reservar"><div className="ws-book-card"><h2>{t.bookNow}</h2><p className="ws-muted">{t.bookDirect}</p><MiraiFinder layout="column"/>
      {(promoTitle||c.promoCode)&&<div className="ws-promo">{promoTitle&&<strong>{promoTitle}</strong>}{c.promoCode&&<span className="ws-code">{c.promoCode}</span>}{promoText&&<small>{promoText}</small>}</div>}</div></aside>
    </div>
-   {nearby.length>0&&<section className="ws-section ws-prop-nearby"><div className="ws-section-head"><div><p className="ws-opp-kicker">{t.moreInRegion}</p><h2>{t.moreSub}</h2></div></div><div className="ws-prop-more">{nearby.map(o=><UmbralCard key={o.slug} c={toCard(o,lang,t)} info={t.info} guestsLabel={t.upTo(capacityOf(o))} breakfastLabel={t.breakfast}/>)}</div></section>}
   </div>
+  {nearby.length>0&&<section className="ws-opp-band ws-prop-nearby"><Opportunities cards={nearby.map(o=>toCard(o,lang,t))} regions={[]} labels={{kicker:t.moreInRegion,title:t.moreSub,prev:t.prev,next:t.next,info:t.info,guests:Array.from({length:41},(_,i)=>t.upTo(i))}}/></section>}
   <a className="ws-book-fab" href="#reservar">{t.bookNow}</a>
  </Shell>;
 }

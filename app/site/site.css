@@ -378,7 +378,7 @@ legend.ws-lf-h+*{clear:left}
 /* Página do alojamento: mesma estrutura, com as cores e a tipografia do byumbral.com */
 .ws main:has(> .ws-prop){background:#f9f9f9}
 .ws main:has(> .ws-prop)+.ws-footer{margin-top:0}
-.ws-prop{padding-bottom:64px}
+.ws-prop{padding-bottom:32px}
 .ws-prop-head{border-bottom-color:#dbdbdb}
 .ws-prop-city{font:400 18px/24px "Montserrat Umbral",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#303030;margin-bottom:8px!important}
 .ws .ws-prop-head h1{font:800 clamp(32px,3.4vw,48px)/1.32 "Montserrat Umbral",Arial,sans-serif;text-transform:uppercase;color:#303030;letter-spacing:0}
@@ -412,7 +412,6 @@ legend.ws-lf-h+*{clear:left}
 .ws .ws-prop .ws-book-card h2{font:800 12.4px/16.4px "Montserrat Umbral",Arial,sans-serif;text-transform:uppercase;color:#303030;letter-spacing:0;padding:16px 16px 0}
 .ws .ws-prop .ws-book-card h2:after{content:":"}
 .ws-prop .ws-book-card .ws-muted{color:#505050;padding:0 16px;margin:6px 0 16px}
-.ws-prop-nearby .ws-section-head h2{color:#303030;font-weight:600}
-.ws-prop-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media (max-width:1024px){.ws-prop .ws-offers{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-prop-more{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.ws-prop .ws-offers{grid-template-columns:1fr}.ws-prop-more{grid-template-columns:1fr}.ws-prop .ws-tagline{font-size:18px}}
+.ws-opp-head+.ws-opp-view{margin-top:72px}
+@media (max-width:1024px){.ws-prop .ws-offers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.ws-prop .ws-offers{grid-template-columns:1fr}.ws-prop .ws-tagline{font-size:18px}}
