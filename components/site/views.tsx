@@ -101,12 +101,13 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
   <section className="ws-hero" style={hero?{backgroundImage:`url("${hero}")`}:undefined}>
    <div className="ws-hero-inner">
     {pickText(c.heroKicker,lang)&&<p className="ws-kicker">{pickText(c.heroKicker,lang)}</p>}
-    <h1>{pickText(c.heroTitle,lang)||'Umbral'}</h1>
+    {(()=>{const [first,...rest]=(pickText(c.heroTitle,lang)||'Umbral').split('\n').map(x=>x.trim()).filter(Boolean);return <h1><span className="ws-hero-l1">{first}</span>{rest.length>0&&<span className="ws-hero-l2">{rest.join(' ')}</span>}</h1>})()}
     {pickText(c.heroSubtitle,lang)&&<p className="ws-hero-sub">{pickText(c.heroSubtitle,lang)}</p>}
+    <div className="ws-hero-finder"><MiraiFinder/></div>
    </div>
-   <div className="ws-hero-finder"><MiraiFinder/></div>
+   <a className="ws-hero-scroll" href="#oportunidades" aria-label={t.opportunities}><span/></a>
   </section>
-  <section className="ws-section">
+  <section className="ws-section" id="oportunidades">
    <div className="ws-section-head"><div><p className="ws-kicker">{t.opportunities}</p><h2>{t.opportunitiesSub}</h2></div><a className="ws-link" href={href(lang,'propriedades')}>{t.seeAll}<ArrowRight/></a></div>
    <div className="ws-grid">{featured.map(x=><PropertyCard key={x.slug} c={toCard(x,lang,t)}/>)}</div>
   </section>

@@ -104,7 +104,7 @@ export const siteContentSchema=z.object({
 export type SiteContent=z.infer<typeof siteContentSchema>;
 export const SITE_CONTENT_TEXTS=[
  {group:"Página inicial",items:[
-  {key:"heroKicker",label:"Antetítulo",rows:1},{key:"heroTitle",label:"Título principal",rows:2},{key:"heroSubtitle",label:"Subtítulo",rows:2},
+  {key:"heroKicker",label:"Antetítulo",rows:1},{key:"heroTitle",label:"Título principal",rows:2,hint:"A primeira linha aparece maior; as seguintes, mais pequenas (ex.: \"Neste Natal\" e, na linha de baixo, \"fica mas não pares.\")."},{key:"heroSubtitle",label:"Subtítulo",rows:2},
   {key:"aboutTitle",label:"Título \"Quem somos\"",rows:1},{key:"aboutText",label:"Texto \"Quem somos\"",rows:5},{key:"slogan",label:"Slogan do rodapé",rows:1}]},
  {group:"Promoção (página de cada alojamento)",items:[{key:"promoTitle",label:"Título da promoção",rows:1},{key:"promoText",label:"Texto da promoção",rows:2}]},
  {group:"Páginas",items:[
