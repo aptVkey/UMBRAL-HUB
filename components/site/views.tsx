@@ -174,7 +174,6 @@ export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
  if(tx('rules'))info.push([t.rules,<Rich text={tx('rules')}/>]);
  if(tx('children'))info.push([t.children,<Rich text={tx('children')}/>]);
  if(p.license.trim())info.push([t.license,<p className="ws-license">{p.license}</p>]);
- const promoTitle=pickText(c.promoTitle,lang),promoText=pickText(c.promoText,lang);
  return <Shell data={data} path={`propriedades/${x.slug}`} hotelId={s.miraiId||undefined}>
   <div className="ws-prop">
    <Gallery photos={x.photos} name={name} labels={{gallery:t.gallery,close:t.close,prev:t.prev,next:t.next,count:t.photos(x.photos.length),photoOf:x.photos.map((_,i)=>t.photoOf(i+1,x.photos.length))}}/>
@@ -186,8 +185,7 @@ export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
      <section className="ws-block"><h3>{t.location}</h3><p className="ws-address"><MapPin/>{address}</p><MapBox query={address} show={t.showMap} note={t.mapNote} open={t.openMaps}/></section>
      {info.length>0&&<section className="ws-block"><h2>{t.useful}</h2><div className="ws-info">{info.map(([label,body],i)=><div key={i} className="ws-info-item"><h3>{label}</h3>{body}</div>)}</div></section>}
     </div>
-    <aside className="ws-book" id="reservar"><div className="ws-book-card"><h2>{t.bookNow}</h2><p className="ws-muted">{t.bookDirect}</p><MiraiFinder layout="column"/>
-     {(promoTitle||c.promoCode)&&<div className="ws-promo">{promoTitle&&<strong>{promoTitle}</strong>}{c.promoCode&&<span className="ws-code">{c.promoCode}</span>}{promoText&&<small>{promoText}</small>}</div>}</div></aside>
+    <aside className="ws-book" id="reservar"><div className="ws-book-card"><h2>{t.bookNow}</h2><p className="ws-muted">{t.bookDirect}</p><MiraiFinder layout="column"/></div></aside>
    </div>
   </div>
   {nearby.length>0&&<section className="ws-opp-band ws-prop-nearby"><Opportunities cards={nearby.map(o=>toCard(o,lang,t))} regions={[]} labels={{kicker:t.moreInRegion,title:t.moreSub,prev:t.prev,next:t.next,info:t.info,guests:Array.from({length:41},(_,i)=>t.upTo(i))}}/></section>}
