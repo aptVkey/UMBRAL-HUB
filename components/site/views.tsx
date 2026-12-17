@@ -149,11 +149,9 @@ export function ListingPage({data}:{data:SiteData}){
 }
 
 export function RegionPage({data,region}:{data:SiteData,region:SiteRegionKey}){
- const {lang,props,content:c}=data,t=SITE_UI[lang],r=SITE_REGIONS.find(x=>x.key===region)!,list=props.filter(x=>x.region===region);
- const img=siteMediaUrl(c.regions[region].image)||(list.find(x=>x.cover)?photoSrc(list.find(x=>x.cover)!.cover!,1600):'');
+ const {lang,props}=data,t=SITE_UI[lang],r=SITE_REGIONS.find(x=>x.key===region)!,list=props.filter(x=>x.region===region);
  return <Shell data={data} path={`localizacao/${region}`}>
-  <section className="ws-page-head ws-page-head-img" style={img?{backgroundImage:`url("${img}")`}:undefined}><p className="ws-kicker">{t.region}</p><h1>{r.label[lang]}</h1>{pickText(c.regions[region].intro,lang)&&<p>{pickText(c.regions[region].intro,lang)}</p>}</section>
-  <section className="ws-lf-band ws-lf-band-region"><h2 className="ws-sr">{t.regionProps(r.label[lang])}</h2><ListingBlock cards={list.map(x=>toCard(x,lang,t))} lang={lang} t={t}/></section></Shell>;
+  <section className="ws-lf-band"><ListingBlock cards={list.map(x=>toCard(x,lang,t))} lang={lang} t={t} title={t.regionProps(r.label[lang])}/></section></Shell>;
 }
 
 export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
