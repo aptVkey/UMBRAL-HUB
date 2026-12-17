@@ -1,5 +1,5 @@
 import {Fragment} from 'react';
-import {Check,Mail,Phone,MessageCircle,Clock,MapPin,ShieldCheck,Baby,ScrollText,Info,Quote,ArrowRight,ChevronDown,Star} from 'lucide-react';
+import {Check,Mail,Phone,MessageCircle,Clock,MapPin,ShieldCheck,Baby,ScrollText,Info,Quote,ArrowRight,Star} from 'lucide-react';
 import {SITE_LANGS,SITE_REGIONS,HIGHLIGHTS,PRICE_LEVELS,SITE_CATEGORIES,pickText,siteMediaUrl,type SiteLang,type SiteContent,type SiteRegionKey} from '@/lib/site';
 import {SITE_UI,amenityLabel,type SiteDict} from '@/lib/site-i18n';
 import {highlightsOf,type SiteProperty,type SiteReview} from '@/lib/site-server';
@@ -47,15 +47,19 @@ export function Rich({text,className}:{text:string,className?:string}){
  })}</div>;
 }
 
+/** Seta cheia dos menus do cabeçalho (igual à do site atual). */
+const Caret=()=><svg className="ws-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>;
 /** Cabeçalho, rodapé e motor de reservas, iguais em todas as páginas. */
 export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,hotelId?:string,children:React.ReactNode}){
  const {lang,content:c}=data,t=SITE_UI[lang],slogan=pickText(c.slogan,lang);
  const nav=<>
   <a href={href(lang,'propriedades')}>{t.properties}</a>
-  <div className="ws-nav-group"><span>{t.region}<ChevronDown/></span><div className="ws-nav-menu">{SITE_REGIONS.map(r=><a key={r.key} href={href(lang,`localizacao/${r.key}`)}>{r.label[lang]}</a>)}</div></div>
+  <div className="ws-nav-group"><span>{t.region}<Caret/></span><div className="ws-nav-menu">{SITE_REGIONS.map(r=><a key={r.key} href={href(lang,`localizacao/${r.key}`)}>{r.label[lang]}</a>)}</div></div>
   <a href={href(lang,'sobre-nos')}>{t.about}</a>
   <a href={href(lang,'contactos')}>{t.contacts}</a>
  </>;
+ /** Seletor de língua do cabeçalho, como no site atual: "PT ▾" e as outras línguas num menu. */
+ const langMenu=<div className="ws-nav-group ws-lang-menu"><span aria-label="Language">{lang.toUpperCase()}<Caret/></span><div className="ws-nav-menu">{SITE_LANGS.filter(l=>l!==lang).map(l=><a key={l} href={href(l,path)} hrefLang={l} lang={l}>{l.toUpperCase()}</a>)}</div></div>;
  const langs=<div className="ws-langs" aria-label="Language">{SITE_LANGS.map(l=><a key={l} href={href(l,path)} hrefLang={l} aria-current={l===lang?'true':undefined}>{l.toUpperCase()}</a>)}</div>;
  const social=[[c.instagram,Instagram,'Instagram'],[c.facebook,Facebook,'Facebook'],[c.linkedin,Linkedin,'LinkedIn']] as const;
  const tiktok=c.tiktok;
@@ -65,7 +69,7 @@ export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,ho
   <header className="ws-header"><div className="ws-header-inner">
    <a className="ws-logo" href={href(lang)}><img src="/umbral-logo-white.png" alt="Umbral" width="640" height="125"/></a>
    <nav className="ws-nav" aria-label={t.menu}>{nav}</nav>
-   <div className="ws-header-end">{langs}<MiraiSession/><MobileMenu label={t.menu} closeLabel={t.close}><nav className="ws-drawer-nav">
+   <div className="ws-header-end">{langMenu}<MiraiSession/><MobileMenu label={t.menu} closeLabel={t.close}><nav className="ws-drawer-nav">
     <a href={href(lang,'propriedades')}>{t.properties}</a>{SITE_REGIONS.map(r=><a key={r.key} className="sub" href={href(lang,`localizacao/${r.key}`)}>{r.label[lang]}</a>)}<a href={href(lang,'sobre-nos')}>{t.about}</a><a href={href(lang,'contactos')}>{t.contacts}</a><a href={href(lang,'signup')}>{t.club}</a></nav>{langs}</MobileMenu></div>
   </div></header>
   <main id="conteudo">{children}</main>
