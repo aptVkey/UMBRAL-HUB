@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {GoIcon} from './go-icon';
 export type ContactLabels={name:string,email:string,phone:string,subject:string,region:string,message:string,terms:string,termsLink:string,send:string,sending:string,sent:string,error:string,invalid:string};
 /** Formulário de Contactos (réplica do byumbral.com). Envia para /api/site/contact; a mensagem fica no hub e segue por email. */
 export function ContactForm({labels,regions,lang,termsUrl}:{labels:ContactLabels,regions:{key:string,label:string}[],lang:string,termsUrl:string}){
@@ -32,6 +33,6 @@ export function ContactForm({labels,regions,lang,termsUrl}:{labels:ContactLabels
   <div className="ws-cf-hp" aria-hidden="true"><label htmlFor="cf-website">Website</label><input id="cf-website" name="website" tabIndex={-1} autoComplete="off"/></div>
   <label className="ws-cf-terms"><input type="checkbox" name="terms" required aria-invalid={inv('terms')}/><span>{termsUrl?<>{labels.terms.replace(labels.termsLink,'')}<a href={termsUrl} target="_blank" rel="noopener noreferrer">{labels.termsLink}</a></>:labels.terms}</span></label>
   {msg&&<p className="ws-cf-error" role="alert">{msg}</p>}
-  <button type="submit" disabled={state==='sending'}>{state==='sending'?labels.sending:labels.send}</button>
+  <button type="submit" className="ws-footer-btn ws-cf-btn" disabled={state==='sending'}>{state==='sending'?labels.sending:labels.send}<GoIcon/></button>
  </form>;
 }

@@ -9,6 +9,7 @@ import {Listing,type ListingLabels} from './listing';
 import {Opportunities} from './opportunities';
 import {AboutReviews} from './about-reviews';
 import {ContactForm} from './contact-form';
+import {GoIcon} from './go-icon';
 import {UmbralCard,type CardData} from './card';
 import {href,photoSrc} from './links';
 
@@ -55,8 +56,6 @@ function SocialIcon({kind,bg='#fff',fg='#ea525c'}:{kind:'instagram'|'facebook'|'
   {kind==='linkedin'&&<path fill={fg} d="M7.4 9.6h2.3V17H7.4zm1.15-3.6a1.33 1.33 0 1 1 0 2.66 1.33 1.33 0 0 1 0-2.66zM11.2 9.6h2.2v1h.03c.31-.58 1.06-1.2 2.18-1.2 2.33 0 2.76 1.53 2.76 3.53V17h-2.3v-3.6c0-.86-.02-1.97-1.2-1.97-1.2 0-1.38.94-1.38 1.9V17h-2.3z"/>}
  </svg>;
 }
-/** Círculo branco com seta, usado no botão "Subscrever". */
-const GoIcon=()=><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#fff"/><path d="M13 23 23 13M14.5 13H23v8.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 /** Seta cheia dos menus do cabeçalho (igual à do site atual). */
 const Caret=()=><svg className="ws-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>;
 /** Cabeçalho, rodapé e motor de reservas, iguais em todas as páginas. */
