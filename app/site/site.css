@@ -441,3 +441,63 @@ legend.ws-lf-h+*{clear:left}
 .ws-cf-done{margin-top:32px;padding:24px;border-radius:8px;background:#f9f9f9;font:400 16px/26px "Inter Umbral",system-ui,sans-serif;color:#303030}
 @media (max-width:900px){.ws-ct-head{margin-bottom:40px}.ws-ct-grid{grid-template-columns:1fr;gap:56px}.ws-ct-grid:before{display:none}.ws-ct-col:first-child,.ws-ct-col:last-child{grid-column:1;grid-row:auto}.ws-ct-sub{font-size:18px}}
 @media (max-width:640px){.ws-cf-row{grid-template-columns:1fr}}
+/* Sobre nós: réplica do byumbral.com — capa a toda a altura, blocos de foto + texto, parceiros, distinção e equipa */
+.ws main:has(> .ws-ab){background:#f9f9f9}
+.ws main:has(> .ws-ab)+.ws-footer{margin-top:0}
+.ws-ab{padding-bottom:144px}
+.ws-ab-hero{position:relative;isolation:isolate;min-height:calc(100vh - 72px);min-height:calc(100svh - 72px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px var(--g) 140px;text-align:center;background:#303030 center/cover no-repeat;color:#f9f9f9}
+.ws-ab-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#303030 0%,rgba(37,37,37,0) 60%);opacity:.5}
+.ws-ab-kicker{font:400 18px/23.76px "Montserrat Umbral",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase}
+.ws .ws-ab-hero h1{max-width:600px;margin-top:8px;font:800 clamp(32px,3.4vw,48px)/1.32 "Montserrat Umbral",Arial,sans-serif;text-transform:uppercase;color:#f9f9f9;letter-spacing:0}
+.ws-ab-sub{max-width:800px;margin-top:8px;font:italic 400 clamp(18px,1.6vw,22px)/1.32 "Inter Umbral",system-ui,sans-serif}
+.ws-ab-scroll{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);width:24px;height:40px;border:2px solid #f9f9f9;border-radius:12px;opacity:.9}
+.ws-ab-scroll span{position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#f9f9f9;animation:ws-ab-wheel 1.6s ease-in-out infinite}
+.ws-ab-scroll:after{content:"";position:absolute;left:50%;top:48px;width:12px;height:12px;margin-left:-6px;border:solid #f9f9f9;border-width:0 2px 2px 0;transform:rotate(45deg)}
+@keyframes ws-ab-wheel{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){.ws-ab-scroll span{animation:none}}
+.ws-ab-row{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:160px var(--g) 0;display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.ws-ab-hero+.ws-ab-row{padding-top:144px}
+.ws-ab-mosaic{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;aspect-ratio:688/700}
+.ws-ab-mosaic>img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:16px}
+.ws-ab-mosaic>.ws-ab-tall{grid-row:span 2}
+.ws-ab-seal{position:absolute;left:50%;top:50%;width:33.6%;margin:-16.8% 0 0 -16.8%;aspect-ratio:1;will-change:transform}
+.ws-ab-seal img{display:block;width:100%;height:auto}
+.ws .ws-ab-text h2,.ws .ws-ab-team h2{font:600 clamp(28px,2.6vw,36px)/1.32 "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0;margin-bottom:24px}
+.ws-ab-text .ws-rich p,.ws-ab-award-card .ws-rich p{font:400 16px/26.24px "Inter Umbral",system-ui,sans-serif;color:#303030;margin:0 0 15px}
+.ws-ab-text .ws-rich p:last-child,.ws-ab-award-card .ws-rich p:last-child{margin-bottom:0}
+.ws-ab-text strong,.ws-ab-award-card strong{font-weight:700}
+.ws-ab-logos{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ws-ab-logos li.wide{grid-column:span 2}
+.ws-ab-logos img{display:block;width:100%;height:auto;aspect-ratio:5/2;object-fit:contain}
+.ws-ab-award{position:relative}
+.ws-ab-award-img{display:block;width:100%;height:auto}
+.ws-ab-badge{position:absolute;left:0;top:12%;width:21.8%;will-change:transform}
+.ws-ab-badge img{display:block;width:100%;height:auto}
+.ws-ab-award-card{position:absolute;left:10%;right:10%;bottom:10%;background:#fff;border-radius:16px;padding:16px}
+.ws-ab-team{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:160px var(--g) 0}
+.ws-ab-team header{text-align:center;margin-bottom:39px}
+.ws .ws-ab-team h2{margin-bottom:0}
+.ws-ab-team ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ws-ab-team li{background:#fff;border-radius:8px;padding:8px 8px 24px}
+.ws-ab-team li img,.ws-ab-nophoto{display:block;width:100%;aspect-ratio:332/400;object-fit:cover;background:#ececec}
+.ws .ws-ab-team h3{margin:24px 16px 0;font:600 16px/21.12px "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0}
+.ws-ab-team li p{margin:6px 16px 0;font:400 14px/1.4 "Montserrat Umbral",Arial,sans-serif;color:#303030}
+@media (max-width:1024px){
+ .ws-ab{padding-bottom:96px}
+ .ws-ab-row{grid-template-columns:1fr;gap:40px;padding-top:96px}
+ .ws-ab-hero+.ws-ab-row{padding-top:72px}
+ .ws-ab-mosaic{max-width:688px;width:100%;margin:0 auto}
+ .ws-ab-award{max-width:688px;width:100%;margin:0 auto}
+ .ws-ab-team{padding-top:96px}
+ .ws-ab-team ul{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+ .ws-ab-hero{padding-bottom:120px}
+ .ws-ab-logos{grid-template-columns:repeat(2,1fr);gap:12px}
+ .ws-ab-logos li.wide{grid-column:span 1}
+ .ws-ab-award-card{position:static;margin-top:16px;padding:20px}
+ .ws-ab-team ul{gap:12px}
+ .ws-ab-team li{padding:6px 6px 18px}
+ .ws .ws-ab-team h3{margin:16px 8px 0;font-size:15px}
+ .ws-ab-team li p{margin:4px 8px 0;font-size:13px}
+}

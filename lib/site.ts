@@ -82,6 +82,20 @@ export type SiteRegionKey=typeof SITE_REGIONS[number]["key"];
 export const regionOf=(hubRegion:string)=>SITE_REGIONS.find(r=>r.hub.toLowerCase()===hubRegion.trim().toLowerCase())?.key||null;
 const regionSchema=z.object({intro:siteText(2000),image}).default({intro:emptyText(),image:""});
 
+const aboutBlock=z.object({kicker:siteText(60),title:siteText(120),text:siteText(4000),images:z.array(image).max(3).default([])});
+const emptyBlock=()=>({kicker:emptyText(),title:emptyText(),text:emptyText(),images:[] as string[]});
+export const aboutSchema=z.object({
+ heroImage:image,heroTitle:siteText(120),heroSub:siteText(240),
+ essence:aboutBlock.default(emptyBlock()),
+ partners:aboutBlock.default(emptyBlock()),
+ logos:z.array(z.object({image,name:z.string().trim().max(60).default(""),wide:z.boolean().default(false)})).max(24).default([]),
+ awardImage:image,awardBadge:image,awardText:siteText(800),
+ identity:aboutBlock.default(emptyBlock()),
+ teamKicker:siteText(60),teamTitle:siteText(120),
+ team:z.array(z.object({name:z.string().trim().max(80).default(""),role:siteText(80),photo:image})).max(24).default([]),
+}).default({heroImage:"",heroTitle:emptyText(),heroSub:emptyText(),essence:emptyBlock(),partners:emptyBlock(),logos:[],awardImage:"",awardBadge:"",awardText:emptyText(),identity:emptyBlock(),teamKicker:emptyText(),teamTitle:emptyText(),team:[]});
+export type AboutContent=z.infer<typeof aboutSchema>;
+
 export const siteContentSchema=z.object({
  version:z.number().int().min(0).default(0),
  indexable:z.boolean().default(false),
@@ -105,6 +119,8 @@ export const siteContentSchema=z.object({
  /** Números da caixa "Quem somos": calculados do Hub (source) ou escritos à mão (value, ex. "+100K"). Todos vazios: usa os números reais do Hub. */
  aboutStats:z.array(z.object({source:z.enum(["","properties","units","cities","reviews"]).default(""),value:z.string().trim().max(12).default(""),label:siteText(30)})).max(4).default([]),
  fundingUrl:url,
+ /** Página "Sobre nós" (réplica do byumbral.com): capa, 3 blocos de texto com fotos, parceiros, distinção e equipa. */
+ about:aboutSchema,
 });
 export type SiteContent=z.infer<typeof siteContentSchema>;
 export const SITE_CONTENT_TEXTS=[
@@ -113,7 +129,6 @@ export const SITE_CONTENT_TEXTS=[
   {key:"aboutTitle",label:"Título \"Quem somos\"",rows:1},{key:"aboutText",label:"Texto \"Quem somos\"",rows:5},{key:"slogan",label:"Slogan do rodapé",rows:1}]},
  {group:"Promoção (página de cada alojamento)",items:[{key:"promoTitle",label:"Título da promoção",rows:1},{key:"promoText",label:"Texto da promoção",rows:2}]},
  {group:"Páginas",items:[
-  {key:"aboutPage",label:"Sobre nós",rows:12,hint:"Linhas a começar por \"## \" são títulos de secção. Uma linha em branco separa parágrafos."},
   {key:"clubPage",label:"Club de Membros",rows:10,hint:"Linhas a começar por \"## \" são títulos e por \"- \" são pontos de lista."},
   {key:"contactIntro",label:"Contactos: texto de abertura",rows:2},
   {key:"disputes",label:"Resolução de litígios",rows:6},

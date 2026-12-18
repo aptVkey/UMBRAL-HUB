@@ -1190,3 +1190,10 @@ h2,h3{color:var(--brand-navy)}
 .site-message-body{padding:4px 24px 20px}.site-message-body dl{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 12px;font-size:13px}.site-message-body dt{color:var(--muted-foreground);font-size:12px}.site-message-body dd{margin:0}
 .site-message-body p{white-space:pre-wrap;margin:0 0 14px;line-height:1.55}.site-message-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:640px){.site-message-head{flex-direction:column;align-items:flex-start;gap:4px;padding:12px 16px}.site-message-body{padding:4px 16px 16px}}
+/* Website → listas editáveis (logótipos, equipa) */
+.site-list{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.site-list-row{display:grid;grid-template-columns:220px 1fr;gap:20px;padding:16px;border:1px solid var(--border);border-radius:10px}
+.site-list-fields{display:flex;flex-direction:column;gap:12px;min-width:0}
+.site-list-actions{display:flex;gap:4px;flex-wrap:wrap}
+.site-check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+@media(max-width:640px){.site-list-row{grid-template-columns:1fr}}

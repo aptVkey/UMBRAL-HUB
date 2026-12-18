@@ -1,6 +1,6 @@
 "use client";
-import {useEffect,useRef,useState} from 'react';
-import {ExternalLink,LoaderCircle,Save,Upload,X,Globe,ImageIcon} from 'lucide-react';
+import {useEffect,useState} from 'react';
+import {ExternalLink,LoaderCircle,Save,Globe} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Switch} from '@/components/ui/switch';
@@ -8,7 +8,9 @@ import {Skeleton} from '@/components/ui/skeleton';
 import {toast} from 'sonner';
 import {SiteTexts} from '@/components/site-texts';
 import SiteMessages from '@/components/site-messages';
-import {SITE_CONTENT_TEXTS,SITE_REGIONS,SITE_BASE,siteContentSchema,siteMediaUrl,type SiteContent,type SiteText} from '@/lib/site';
+import {AboutEditor} from '@/components/site-about-editor';
+import {ImageField} from '@/components/site-image-field';
+import {SITE_CONTENT_TEXTS,SITE_REGIONS,SITE_BASE,siteContentSchema,type SiteContent,type SiteText} from '@/lib/site';
 
 type Api={content?:SiteContent,error?:string};
 const LINKS:{key:keyof SiteContent,label:string,placeholder?:string}[]=[
@@ -52,23 +54,11 @@ export default function SiteContentEditor(){
     <SiteTexts fields={[0,1,2,3].map(i=>({key:`s${i}`,label:`Legenda do número ${i+1}`,rows:1,max:30}))} values={Object.fromEntries(stats.map((s,i)=>[`s${i}`,s.label]))} canEdit idPrefix="sc-stat-label" onChange={next=>set({aboutStats:stats.map((s,i)=>({...s,label:next[`s${i}`]??s.label}))})}/></div>
    {SITE_CONTENT_TEXTS.map(g=><div className="policy-group" key={g.group}><h3><Globe size={16}/> {g.group}</h3>
     <SiteTexts fields={g.items} values={Object.fromEntries(g.items.map(i=>[i.key,c[i.key]])) as Record<string,SiteText>} canEdit idPrefix={`sc-${g.group}`} onChange={next=>set(next as Partial<SiteContent>)}/></div>)}
+   <AboutEditor a={c.about} onChange={about=>set({about})}/>
    <div className="policy-group"><h3><Globe size={16}/> Texto de cada região</h3><p className="field-help">Aparece no topo da página de cada região, por baixo do nome.</p>
     <SiteTexts fields={SITE_REGIONS.map(r=>({key:r.key,label:r.label.pt,rows:3,max:2000}))} values={Object.fromEntries(SITE_REGIONS.map(r=>[r.key,c.regions[r.key].intro]))} canEdit idPrefix="sc-region" onChange={next=>set({regions:Object.fromEntries(SITE_REGIONS.map(r=>[r.key,{...c.regions[r.key],intro:next[r.key]}])) as SiteContent['regions']})}/></div>
   </section>
   <SiteMessages/>
   {dirty&&<div className="site-savebar"><span>Tens alterações por guardar.</span><Button onClick={save} disabled={busy}>{busy?<LoaderCircle className="spin"/>:<Save/>} Guardar</Button></div>}
  </>;
-}
-
-function ImageField({label,value,onChange,help}:{label:string,value:string,onChange:(v:string)=>void,help?:string}){
- const [busy,setBusy]=useState(false),input=useRef<HTMLInputElement>(null);
- async function upload(file:File){setBusy(true);try{const f=new FormData();f.append('file',file);const r=await fetch('/api/site/media',{method:'POST',body:f});const d=await r.json() as {key?:string,error?:string};if(!r.ok||!d.key)throw Error(d.error||'Não foi possível carregar.');onChange(d.key);toast.success('Imagem carregada. Guarda para aplicar.')}catch(e){toast.error(e instanceof Error?e.message:'Não foi possível carregar.')}finally{setBusy(false);if(input.current)input.current.value=''}}
- const src=siteMediaUrl(value);
- return <div className="site-image"><span className="field-label">{label}</span>
-  <div className="site-image-box">{src?<img src={src} alt=""/>:<ImageIcon/>}</div>
-  <div className="site-image-actions"><input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const f=e.target.files?.[0];if(f)upload(f)}}/>
-   <Button variant="outline" size="sm" disabled={busy} onClick={()=>input.current?.click()}>{busy?<LoaderCircle className="spin"/>:<Upload/>} {value?'Substituir':'Carregar'}</Button>
-   {value&&<Button variant="ghost" size="sm" onClick={()=>onChange('')}><X/> Remover</Button>}</div>
-  {help&&<p className="field-help">{help}</p>}
- </div>;
 }

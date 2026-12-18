@@ -10,6 +10,7 @@ import {Opportunities} from './opportunities';
 import {AboutReviews} from './about-reviews';
 import {ContactForm} from './contact-form';
 import {GoIcon} from './go-icon';
+import {ScrollMotion} from './scroll-motion';
 import {UmbralCard,type CardData} from './card';
 import {href,photoSrc} from './links';
 
@@ -37,7 +38,9 @@ function ListingBlock({cards,lang,t,title=''}:{cards:CardData[],lang:SiteLang,t:
 /** Texto com parágrafos (linha em branco), títulos ("## "), listas ("- ") e endereços clicáveis. */
 export function Rich({text,className}:{text:string,className?:string}){
  const blocks=text.replace(/\r/g,'').split(/\n{2,}/).map(b=>b.trim()).filter(Boolean);
- const linkify=(s:string)=>s.split(/(https?:\/\/[^\s)]+)/g).map((part,i)=>/^https?:\/\//.test(part)?<a key={i} href={part.replace(/[.,;]$/,'')} target="_blank" rel="noopener noreferrer">{part.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')}</a>:<Fragment key={i}>{part}</Fragment>);
+ const links=(s:string)=>s.split(/(https?:\/\/[^\s)]+)/g).map((part,i)=>/^https?:\/\//.test(part)?<a key={i} href={part.replace(/[.,;]$/,'')} target="_blank" rel="noopener noreferrer">{part.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')}</a>:<Fragment key={i}>{part}</Fragment>);
+ /** **texto** fica a negrito. */
+ const linkify=(s:string)=>s.split(/\*\*(.+?)\*\*/g).map((part,i)=>i%2?<strong key={i}>{links(part)}</strong>:<Fragment key={i}>{links(part)}</Fragment>);
  return <div className={'ws-rich '+(className||'')}>{blocks.map((b,i)=>{
   const lines=b.split('\n');
   if(lines.every(l=>/^[-•]\s/.test(l)))return <ul key={i}>{lines.map((l,j)=><li key={j}>{linkify(l.replace(/^[-•]\s+/,''))}</li>)}</ul>;
@@ -196,9 +199,38 @@ export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
 export function TextPage({data,path,kicker,title,text,children}:{data:SiteData,path:string,kicker?:string,title:string,text:string,children?:React.ReactNode}){
  return <Shell data={data} path={path}><section className="ws-page-head">{kicker&&<p className="ws-kicker">{kicker}</p>}<h1>{title}</h1></section><section className="ws-section ws-section-tight ws-text">{text&&<Rich text={text}/>}{children}</section></Shell>;
 }
+/** Bloco da página "Sobre nós": mosaico de 3 fotos com o selo a rodar, e o texto ao lado. */
+function AboutMosaic({images}:{images:string[]}){
+ const [a,b,c]=images.map(siteMediaUrl);
+ return <div className="ws-ab-mosaic">
+  {a&&<img className="ws-ab-tall" src={a} alt="" loading="lazy"/>}{b&&<img src={b} alt="" loading="lazy"/>}{c&&<img src={c} alt="" loading="lazy"/>}
+  <ScrollMotion kind="spin" className="ws-ab-seal"><img src="/umbral-stay-local.png" alt="" width="231" height="231" loading="lazy"/></ScrollMotion>
+ </div>;
+}
 export function AboutPage({data,stats}:{data:SiteData,stats:{properties:number,units:number,reviews:number,cities:number}}){
- const {lang,content:c}=data,t=SITE_UI[lang];
- return <TextPage data={data} path="sobre-nos" kicker="Umbral" title={t.about} text={pickText(c.aboutPage,lang)||pickText(c.aboutText,lang)}><Stats data={data} stats={stats}/><a className="ws-btn" href={href(lang,'propriedades')}>{t.seeAll}<ArrowRight/></a></TextPage>;
+ const {lang,content:c}=data,t=SITE_UI[lang],a=c.about;
+ const fill=(s:string)=>s.replace(/\{(alojamentos|quartos|localidades|avaliacoes)\}/g,(_,k:string)=>String(({alojamentos:stats.properties,quartos:stats.units,localidades:stats.cities,avaliacoes:stats.reviews} as Record<string,number>)[k]||''));
+ const p=(v:{pt:string,en:string,es:string,fr:string})=>fill(pickText(v,lang));
+ const hero=siteMediaUrl(a.heroImage);
+ const Text=({b,id}:{b:typeof a.essence,id?:string})=><div className="ws-ab-text" id={id}>{p(b.kicker)&&<p className="ws-opp-kicker">{p(b.kicker)}</p>}{p(b.title)&&<h2>{p(b.title)}</h2>}{p(b.text)&&<Rich text={p(b.text)}/>}</div>;
+ return <Shell data={data} path="sobre-nos">
+  <div className="ws-ab">
+   <section className="ws-ab-hero" style={hero?{backgroundImage:`url("${hero}")`}:undefined}>
+    <p className="ws-ab-kicker">{t.about}</p><h1>{p(a.heroTitle)||t.about}</h1>{p(a.heroSub)&&<p className="ws-ab-sub">{p(a.heroSub)}</p>}
+    <a className="ws-ab-scroll" href="#quem-somos" aria-label={t.skip}><span/></a>
+   </section>
+   <section className="ws-ab-row" id="quem-somos"><AboutMosaic images={a.essence.images}/><Text b={a.essence}/></section>
+   <section className="ws-ab-row">
+    <div><Text b={a.partners}/>{a.logos.length>0&&<ul className="ws-ab-logos">{a.logos.filter(l=>l.image).map((l,i)=><li key={i} className={l.wide?'wide':undefined}><img src={siteMediaUrl(l.image)} alt={l.name} loading="lazy"/></li>)}</ul>}</div>
+    {(a.awardImage||p(a.awardText))&&<div className="ws-ab-award">{a.awardImage&&<img className="ws-ab-award-img" src={siteMediaUrl(a.awardImage)} alt="" loading="lazy"/>}
+     {a.awardBadge&&<ScrollMotion kind="float" className="ws-ab-badge"><img src={siteMediaUrl(a.awardBadge)} alt="Growth Mindset by Booking.com" loading="lazy"/></ScrollMotion>}
+     {p(a.awardText)&&<div className="ws-ab-award-card"><Rich text={p(a.awardText)}/></div>}</div>}
+   </section>
+   <section className="ws-ab-row"><AboutMosaic images={a.identity.images}/><Text b={a.identity}/></section>
+   {a.team.length>0&&<section className="ws-ab-team"><header>{p(a.teamKicker)&&<p className="ws-opp-kicker">{p(a.teamKicker)}</p>}{p(a.teamTitle)&&<h2>{p(a.teamTitle)}</h2>}</header>
+    <ul>{a.team.map((m,i)=><li key={i}>{m.photo?<img src={siteMediaUrl(m.photo)} alt="" loading="lazy"/>:<span className="ws-ab-nophoto"/>}<h3>{m.name}</h3>{p(m.role)&&<p>{p(m.role)}</p>}</li>)}</ul></section>}
+  </div>
+ </Shell>;
 }
 export function ContactPage({data}:{data:SiteData}){
  const {lang,content:c}=data,t=SITE_UI[lang],wa=c.whatsapp.replace(/[^\d]/g,'');
