@@ -1,0 +1,71 @@
+import type {Near,NearKind} from './draft-format';
+/**
+ * ESBOÇO (/site/esboco): dados que ainda não têm campo próprio no hub.
+ * - photos: escolha e ordem provisória das fotos dos cartões (no hub, 28 dos 29 alojamentos não têm capa escolhida).
+ * - near: distâncias que já estão escritas nas descrições dos alojamentos ("tipo|sítio|distância"; b praia, s santuário, p ponto de interesse, a aeroporto).
+ * Se o esboço for aprovado, passam a campos da ficha e este ficheiro desaparece.
+ */
+const DRAFT:Record<string,{photos:string[],near:string[]}>={
+ "agua-viva-by-umbral":{photos:["7373bb2a-2f1b-482c-b365-e634e8dbfb18","35777a65-722c-48f8-9dd3-9c05716e6ea1","242a7906-c120-4a97-9b13-24fbacb14870","7c75a047-eae3-4e63-be6d-8574293e8508","ddba671d-bd7b-4ae6-9a32-b605b0ea8c93"],
+  near:["b|Praia dos Aveiros|200 m","p|Rua da Oura|500 m","a|Aeroporto de Faro|35 km"]},
+ "apartamentos-atlantico":{photos:["1400d213-2b3f-47b6-bc02-c3954720ad31","23f73a47-8bff-4c1d-8321-2a7e132d002b","2bf9baf9-c3f9-4ae0-8d7f-d69deb22c193","b251564b-1d94-4cec-90a0-d2d94a41fec3","b1ebde9d-55ea-4a1e-b9f7-7144e76d88b7"],
+  near:["b|Praia da Franquia|2 min a pé"]},
+ "apartamentos-benvindo":{photos:["9680097b-a787-40e7-81fd-2fccbafa2d32","fefc7cea-8639-41ef-8805-327a46b8fe5f","d806d793-4202-4672-b8f0-687a561676b3","db1965c9-7694-4504-835d-7eeba19035ee","35405e41-ad79-43af-adbf-464e9d89adbe"],
+  near:["b|Praia do Forte de São João|450 m","p|Mini-mercado|100 m","p|Centro histórico de Albufeira|15 min a pé","p|Algarve Shopping|10 km","a|Aeroporto de Faro|35 km"]},
+ "apartamentos-patio-victoria":{photos:["0739b1a5-c43e-4ff2-a7c6-76263d782ca1","2435edb7-fc00-4db2-ab44-924096d5f101","3a544ddf-d692-41f6-93ad-590c12532756","72719f04-a5ee-4a0b-ba45-575b61927f2f","5ace162b-683b-42c3-852a-53ff8f56349d"],
+  near:["b|Praia da Franquia|300 m","p|Forte de São Clemente|400 m","p|Ilha do Pessegueiro|16 km","p|Cabo Sardão|20 km"]},
+ "arcadia":{photos:["36257157-6e04-4cb2-bc2a-87291225dc61","6c8e8cd0-484c-47c8-bf8f-bff4efa5ee80","d73c284c-e16f-4d7e-8bff-30ae698eb810","06a011c3-357f-46d3-82e7-4e47bc0c12e2"],
+  near:["s|Capela das Aparições|1 km","p|Mosteiro da Batalha|22 km","p|Castelo de Leiria|26 km","p|Mosteiro de Alcobaça|36 km"]},
+ "casa-alagoinha":{photos:["7b47d5f7-c965-4d61-bcfb-9eab45f0df03","62390ea4-f165-449d-9da0-662345c7e2bf","5ca96513-49cf-4cb8-8420-850fcb3dc62a","1a0cab98-cffd-40df-8296-68a9c6ce3d56","4c98f9a1-f551-441a-9a2f-728a72932697"],
+  near:["b|Praia das Furnas|8 km","p|Sines|32 km"]},
+ "casa-das-pedras-by-umbral":{photos:["9ee04d26-be4b-4b29-994d-06b117fa46f2","2e307e0b-a5ec-4ff7-b271-b06d600a9831","c3e5af2c-776c-4b16-b262-e84dc66017ce","1291161e-d5c2-4382-b87c-2921ab774a72","e7922df8-00df-4dd5-8825-803ef5385c4b"],
+  near:["b|Praia dos Olhos de Água|5 min a pé","p|Marina de Albufeira|9 km","p|Algarve Shopping|12 km","a|Aeroporto de Faro|32 km"]},
+ "casa-do-vale-by-umbral":{photos:["706675de-2020-4ba0-829d-e691ae895292","66ae17d6-a573-4f20-aa0f-8805726c365e","47105213-e754-4db4-9cf6-1e4bebf5bc12","675eef31-cd18-4dbd-806c-6454dc14aa38","9553a420-0ce8-416b-9543-0b25ba1eaf5c"],
+  near:["p|Centro histórico de Évora|menos de 2 km"]},
+ "cerro-atlantico":{photos:["552e54c3-2023-4108-871e-49ab3fd1e5c8","280671d7-5496-4b70-8cb7-7b03a336dfb0","b77751e9-c5df-4000-bdbc-174c1e6ea868","6c908a06-6d2a-4ecc-bb2e-d2662fd0f93e","bd57a182-2a27-45dc-ba01-3ed42f02ac88"],
+  near:["b|Praia dos Pescadores|400 m","p|Praça da Cidade Velha|500 m","p|Vilamoura|16 km","a|Aeroporto de Faro|41 km"]},
+ "edificio-sequeira":{photos:["c43d8559-57c3-4dc7-b1f1-2d58d660a0bd","91191561-22b5-45a1-a452-e685fe974955","4b715267-72da-4319-a352-0d7197a010da","99857cde-51c4-4370-9c7d-9a8277419293","2e4c78be-c943-49ae-9d4c-b2a601a99d08"],
+  near:["b|Praia dos Pescadores|200 m","b|Praia do Inatel|300 m","a|Aeroporto de Faro|46 km"]},
+ "eirasol":{photos:["da4a253b-b8d4-4034-be33-dcaa9cc15050","8e73f140-2f88-44a0-95c8-4f5b4d8e5484","9e0961b1-bd8f-4da6-a2d7-a46ef2751b7c","3cf18ded-01b4-4dbe-840d-5556c73831b9","c0a23987-a000-47f8-b267-ec20eeda4945"],
+  near:["b|Praia dos Alemães|1,2 km","b|Praia da Oura|1,6 km","a|Aeroporto de Faro|39 km"]},
+ "guest-house-rsa":{photos:["4f78d4de-c649-4fdb-9efe-2b74460baf14","b8c19386-37b9-4fd5-bf5b-781472f3bc46","fcba1b00-a163-4b26-8742-d64ab60cb813","993e9b5b-d0cb-4e88-9a8d-208d9b6273ad"],
+  near:["a|Aeroporto de Faro|15 min","p|Estação de comboios de Loulé|4,8 km","p|Parque aquático Aquashow|5 km","p|Vilamoura|11 km"]},
+ "hotel-13-de-outubro":{photos:["4373d28d-9f16-449b-b55f-44ebaa5746c5","b7567ae3-0d6e-42b9-aef1-ba70d7d90d09","5b79d22f-af49-4ed8-99f9-8acb1fcdbb4f","51fff83a-b889-460d-b350-64de20731bc1","b0a0ef13-c7ac-43c8-bd1d-d9131c729603"],
+  near:["a|Aeroporto de Lisboa|123 km"]},
+ "hotel-padre-pio":{photos:["7674cb11-02e9-4ba4-a245-cd7b743613a3","a1d254e4-f3b1-47d1-9e6b-48a37ed866fc","9cc26385-7b5a-4532-b9ce-7f7b928863e9","139faa38-25c4-4f3d-a4e2-b309fb9a15f0"],
+  near:["p|Castelo de Leiria|27 km","a|Aeroporto de Lisboa|122 km"]},
+ "hotel-peregrinos-de-fatima":{photos:["ed1d00d2-19ea-407d-9d63-0d2d4b6af8b3","9cc659ca-da2f-4c20-af42-604d79d3daf3","33fa08fb-26c8-4041-b726-4880dedd7533","8fcd2772-901d-4519-ac67-f1b21c4c36d1","9e447be2-e764-4e82-a851-eb774678d160"],
+  near:["s|Santuário de Fátima|12 min a pé","p|Mosteiro da Batalha|21 km","p|Castelo de Leiria|25 km","a|Aeroporto de Lisboa|121 km"]},
+ "hotel-rosa-mistica":{photos:["4a24c85b-671c-44e7-8476-8f6b6309fe3e","720644c2-290d-4792-9af9-1c8462f9879d","4f70640b-f034-4730-b79c-43df1050d842","8566ec64-cb5b-4c28-9a32-5d9c8508022a","cf275ed9-dca7-4f0d-bff1-dd12786019f8"],
+  near:["s|Santuário de Fátima|350 m","p|Via Sacra e Calvário|300 m"]},
+ "huma":{photos:["775e834b-c4b8-4fd5-947c-a1104763bc84","5fab79d9-dadf-47db-9863-a02a8d209b92","71cbb416-2381-40ec-bb1b-5a519a538e8a","b0ff108f-8d28-46a6-817e-e00d0908fd07","c99a20f3-4a84-47ba-911f-9b1189e38afa"],
+  near:["b|Praia Maria Luísa|850 m","b|Praia da Falésia|5 min de carro"]},
+ "imperhotel":{photos:["d1c5c022-c7f8-49c7-bd6e-5a01cb670c5e","493c0be7-8045-4d0a-8706-679e47ecd451","426168a6-0426-4f57-afdc-bd20d46d63e7","9081e618-2feb-40fb-8f05-b686e3375b84","ea52387f-a1f9-4e1e-8b01-836ad1d0f5b1"],
+  near:[]},
+ "portimao-center-hotel":{photos:["ff133469-bd40-410a-9bb9-863410a991ed","02a98925-762b-4b55-813f-12157f9dc351","c33a74a7-90ee-4ae9-ae18-510ec4a0c36b","9e978aef-d234-479e-b413-113f6fbbb4f6","7fd917f3-c2db-435f-bca1-fb507d1f269e"],
+  near:["b|Praia da Rocha|2,5 km","p|Autódromo do Algarve|20 min de carro"]},
+ "quinta-das-varandas":{photos:["cc7092da-70ec-4187-885e-475d7cb2ed9e","d36149ae-1fe4-4024-acf3-d7918267ee31","d3ee0f93-7b2c-4b19-a2f2-1226bd88cc36","20dfb09f-7ad0-4a6c-be60-1f611ebc953d","166438ce-82e4-4765-a815-784c53c811b4"],
+  near:["b|Praia mais próxima|300 m","p|Restaurantes|500 m","p|Estação de autocarros|500 m","p|Centro de Milfontes|10 min de carro"]},
+ "recanto-da-gale":{photos:["3eb3526e-9297-41da-a67f-7a2bd85a635f","88804cfa-868d-4451-bffc-e3ade8eb91aa","6768003f-ed80-480d-9b64-fbd76d517b54","0708f89a-f564-4756-8510-3b25e476eb5d","c6365a5c-869b-42e5-8368-3af225999414"],
+  near:["b|Praia da Galé Oeste|menos de 1 km","b|Praia Manuel Lourenço|11 min a pé","a|Aeroporto de Faro|50 km"]},
+ "residencia-s-francisco":{photos:["f288f097-7c18-497d-af53-1a649bd985ee","bf86aacd-38b2-4272-8346-663a6be474c0","091460f8-4eda-4d9b-ab7e-c8ef90d8c4ae"],
+  near:["s|Santuário de Fátima|50 m","p|Autoestrada A1|3,4 km","p|Mosteiro da Batalha|19 km"]},
+ "residencial-boavistense":{photos:["f06eb15c-ac5b-47f0-bd44-18365dedfb3b","dfca4abc-c283-4f04-be23-4ede4f530524","14de7933-4a30-4665-85fa-d75b30b6cb84","5fd32949-18f7-4ca8-8b33-c6e95f77e7cb"],
+  near:["p|Recinto MEO Sudoeste|12 km","p|Cabo Sardão|17 km"]},
+ "residencial-campo-mar":{photos:["07083ea0-be0f-4a00-818c-4174f45b484c","80be9adc-e355-4304-8c54-1947af70dc27","56afba08-9488-4df2-9b97-5a1ab1c84cf4","544a7b77-b24a-49e9-bb3e-b1d3ff4f36b6"],
+  near:["b|Praia do Vau|1 km","b|Praia dos Careanos|1,2 km","b|Praia do Alemão|1,4 km","p|Slide & Splash|9,4 km","a|Aeroporto de Faro|73 km"]},
+ "residencial-capri":{photos:["ffacb791-e7fb-491b-a12c-12cb14631b03","6a0e8d4e-d06f-49ee-9fd3-6203a6386c27","b752c83a-15c4-41c7-89f1-36aca7230a03","3d4b5f3d-62a7-4f56-b756-7356fa338813"],
+  near:["b|Praia dos Pescadores|500 m","p|Marina de Albufeira|1,5 km","b|Praia da Oura|3 km","a|Aeroporto de Faro|43 km"]},
+ "residencial-santa-barbara":{photos:["8801f7d5-72f9-4695-b0bf-6b171e46fd88","e6aac094-807c-417f-8853-208b3b198806","4b360704-6220-4d68-b814-fd8d29b33f90","f6929eba-0aec-412a-ac48-43e1423ca0ca"],
+  near:["s|Santuário de Fátima|5 min a pé"]},
+ "torre-da-aldeia":{photos:["97b916b0-4a7c-4ba4-ba1b-bcf70017e6b6","5e1eab84-3520-4173-bad1-d55dcb4b6e43","bf5869aa-9717-452e-a326-ca28e7773367","8a9f463a-64f6-4285-a59d-d381276a30b0","b2beca90-9187-44d5-bba1-7109dffe0890"],
+  near:["b|Praia da Oura|600 m","b|Praia dos Pescadores|2 km","p|Marina de Albufeira|3 km","p|Zoomarine|10 km","a|Aeroporto de Faro|33 km"]},
+ "vale-de-carros":{photos:["6fe5303c-6a52-4810-9b39-966ae0e57cdd","783e6f0a-a088-45f5-b9ef-a1f3be47e7dc","4f5980cc-00dd-4c16-b7ef-1598083d2073","7f0f2acd-c2ab-41be-b62b-f0106e315750","1a69125e-213f-4952-acd7-69aaf761c26b"],
+  near:["b|Praia da Falésia|2,5 km","p|Bares e cafés das Açoteias|600 m"]},
+ "villa-fatima":{photos:["d8557edf-b29e-407f-bee5-8c2514b88ca9","74fa7d0d-406a-4230-94f3-9cd49fff3b88","75ca06a2-6dab-4329-a8ed-b5699e267eec","25820c77-490f-4d8c-91ae-0d0eeb86ec66"],
+  near:["s|Capela das Aparições|1,2 km","p|Mosteiro da Batalha|22 km","p|Castelo de Leiria|27 km","a|Aeroporto de Lisboa|123 km"]},
+};
+/** Fotos do cartão (as que ainda existirem no hub), completadas com as restantes do alojamento. */
+export function draftPhotos(slug:string,all:string[]):string[]{const pick=(DRAFT[slug]?.photos||[]).filter(id=>all.includes(id));return [...pick,...all.filter(id=>!pick.includes(id))]}
+export const draftPicked=(slug:string,all:string[])=>(DRAFT[slug]?.photos||[]).filter(id=>all.includes(id)).length;
+export const draftNear=(slug:string):Near[]=>(DRAFT[slug]?.near||[]).map(v=>{const [kind,label,distance]=v.split('|');return {kind:kind as NearKind,label,distance}});

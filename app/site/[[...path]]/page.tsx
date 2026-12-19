@@ -3,8 +3,9 @@ import {cache} from "react";
 import {notFound} from "next/navigation";
 import {SITE_LANGS,SITE_REGIONS,isSiteLang,pickText,type SiteLang,type SiteRegionKey} from "@/lib/site";
 import {SITE_UI} from "@/lib/site-i18n";
-import {loadSiteContent,loadSiteProperties,loadSiteReviews,siteStats,type SiteProperty} from "@/lib/site-server";
+import {loadSiteContent,loadSiteProperties,loadSiteReviews,loadSiteRatings,loadPropertyQuotes,siteStats,type SiteProperty} from "@/lib/site-server";
 import {HomePage,ListingPage,RegionPage,PropertyPage,AboutPage,ContactPage,ClubPage,TextPage,displayName,type SiteData} from "@/components/site/views";
+import {DraftListingPage,DraftPropertyPage} from "@/components/site/draft/views";
 import {href,photoSrc} from "@/components/site/links";
 export const dynamic="force-dynamic";
 
@@ -13,12 +14,14 @@ const parse=(path:string[]|undefined):Route=>{const parts=(path||[]).map(decodeU
 /** Os dados são lidos uma vez por pedido (metadados e página partilham). */
 const load=cache(async()=>{const [content,props]=await Promise.all([loadSiteContent(),loadSiteProperties()]);return {content,props}});
 
-type View={kind:"home"|"listing"|"404"|"sobre-nos"|"contactos"|"signup"|"resolucao-de-litigios"}|{kind:"property",x:SiteProperty}|{kind:"region",region:SiteRegionKey};
+type View={kind:"home"|"listing"|"404"|"sobre-nos"|"contactos"|"signup"|"resolucao-de-litigios"}|{kind:"property",x:SiteProperty}|{kind:"draft"}|{kind:"draft-property",x:SiteProperty}|{kind:"region",region:SiteRegionKey};
 function resolve(r:Route,props:SiteProperty[]):View{
  const [a,b,c]=r.rest;
  if(!a)return {kind:"home"};
  if(a==="propriedades"&&!b)return {kind:"listing"};
  if(a==="propriedades"&&b&&!c){const x=props.find(p=>p.slug===b);return x?{kind:"property",x}:{kind:"404"}}
+ /** Esboço da nova lista e da nova página de alojamento (só em português, nunca indexado). */
+ if(a==="esboco"&&r.lang==="pt"&&!c){if(!b)return {kind:"draft"};const x=props.find(p=>p.slug===b);return x?{kind:"draft-property",x}:{kind:"404"}}
  if(a==="localizacao"&&b&&!c&&SITE_REGIONS.some(s=>s.key===b))return {kind:"region",region:b as SiteRegionKey};
  if(r.rest.length===1&&["sobre-nos","contactos","signup","resolucao-de-litigios"].includes(a))return {kind:a as "sobre-nos"};
  return {kind:"404"};
@@ -29,6 +32,8 @@ export async function generateMetadata({params}:{params:Promise<{path?:string[]}
  const r=parse((await params).path),{content,props}=await load(),t=SITE_UI[r.lang],view=resolve(r,props);
  let title="UMBRAL – Hotels & More",description=pickText(content.aboutText,r.lang).slice(0,160),image:string|undefined;
  if(view.kind==="property"){const p=view.x.p,name=displayName(p.name);title=pickText(p.site.seoTitle,r.lang)||`${name} | Site Oficial`;description=(pickText(p.site.seoDescription,r.lang)||pickText(p.site.description,r.lang)||p.description).replace(/\s+/g," ").slice(0,160);image=view.x.cover?photoSrc(view.x.cover,1600):undefined}
+ else if(view.kind==="draft")title="Esboço: alojamentos – UMBRAL";
+ else if(view.kind==="draft-property")title=`Esboço: ${displayName(view.x.p.name)} – UMBRAL`;
  else if(view.kind==="listing")title=`${t.properties} – UMBRAL`;
  else if(view.kind==="region")title=`${SITE_REGIONS.find(s=>s.key===view.region)!.label[r.lang]} – UMBRAL`;
  else if(view.kind==="sobre-nos")title=`${t.about} – UMBRAL`;
@@ -37,7 +42,7 @@ export async function generateMetadata({params}:{params:Promise<{path?:string[]}
  else if(view.kind==="resolucao-de-litigios")title=`${t.disputes} – UMBRAL`;
  else if(view.kind==="404")title=`${t.notFound} – UMBRAL`;
  const path=pathOf(r);
- return {title,description,robots:content.indexable&&view.kind!=="404"?{index:true,follow:true}:{index:false,follow:false},
+ return {title,description,robots:content.indexable&&view.kind!=="404"&&!view.kind.startsWith("draft")?{index:true,follow:true}:{index:false,follow:false},
   alternates:{canonical:href(r.lang,path),languages:Object.fromEntries(SITE_LANGS.map(l=>[l,href(l,path)]))},
   openGraph:{title,description,type:"website",siteName:"UMBRAL",images:image?[image]:undefined},icons:{icon:"/favicon.svg"}};
 }
@@ -48,6 +53,8 @@ export default async function SitePage({params}:{params:Promise<{path?:string[]}
  switch(view.kind){
   case "home":{const [stats,reviews]=await Promise.all([siteStats(props),loadSiteReviews(props)]);return <HomePage data={data} stats={stats} reviews={reviews}/>}
   case "listing":return <ListingPage data={data}/>;
+  case "draft":return <DraftListingPage data={data} ratings={await loadSiteRatings()}/>;
+  case "draft-property":{const [ratings,quotes]=await Promise.all([loadSiteRatings(),loadPropertyQuotes(view.x.p.id)]);return <DraftPropertyPage data={data} x={view.x} ratings={ratings} quotes={quotes}/>}
   case "region":return <RegionPage data={data} region={view.region}/>;
   case "property":return <PropertyPage data={data} x={view.x}/>;
   case "sobre-nos":return <AboutPage data={data} stats={await siteStats(props)}/>;

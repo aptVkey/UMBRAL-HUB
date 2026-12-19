@@ -23,7 +23,7 @@ export async function saveSiteContent(input:unknown,who:string):Promise<SaveResu
 }
 
 export type SitePhoto={id:string,roomId:string};
-export type SiteProperty={p:Property,slug:string,region:SiteRegionKey|null,photos:string[],cover:string|null,checkin:string,checkinEnd:string,checkout:string};
+export type SiteProperty={p:Property,slug:string,region:SiteRegionKey|null,photos:string[],roomPhotos:Record<string,string[]>,cover:string|null,checkin:string,checkinEnd:string,checkout:string};
 type PhotoRow={id:string,property_id:string,room_id:string};
 /** Alojamentos publicados no site (e ativos no hub), com as fotos pela ordem das tipologias. */
 export async function loadSiteProperties():Promise<SiteProperty[]>{
@@ -39,10 +39,11 @@ export async function loadSiteProperties():Promise<SiteProperty[]>{
   const p=parsed.data,slug=p.site.slug||propertySlug(p.name);if(!slug||seen.has(slug))continue;seen.add(slug);
   const roomOrder=new Map(p.rooms.map((r,i)=>[r.id,i]));
   const list=(byProperty.get(p.id)||[]).slice().sort((a,b)=>(roomOrder.get(a.room_id)??999)-(roomOrder.get(b.room_id)??999)).map(r=>r.id);
+  const roomPhotos:Record<string,string[]>={};for(const r of byProperty.get(p.id)||[])if(r.room_id)(roomPhotos[r.room_id]??=[]).push(r.id);
   const cover=p.site.coverPhotoId&&list.includes(p.site.coverPhotoId)?p.site.coverPhotoId:list[0]||null;
   const photosOrdered=cover?[cover,...list.filter(x=>x!==cover)]:list;
   const pol=p.policies||{};
-  out.push({p,slug,region:regionOf(p.region),photos:photosOrdered,cover,checkin:pol.checkin_alta||pol.checkin_baixa||"",checkinEnd:pol.checkinEnd_alta||pol.checkinEnd_baixa||"",checkout:pol.checkout_alta||pol.checkout_baixa||""});
+  out.push({p,slug,region:regionOf(p.region),photos:photosOrdered,roomPhotos,cover,checkin:pol.checkin_alta||pol.checkin_baixa||"",checkinEnd:pol.checkinEnd_alta||pol.checkinEnd_baixa||"",checkout:pol.checkout_alta||pol.checkout_baixa||""});
  }
  return out.sort((a,b)=>Number(b.p.site.featured)-Number(a.p.site.featured)||a.p.name.localeCompare(b.p.name,"pt"));
 }
@@ -63,4 +64,17 @@ export async function loadSiteReviews(props:SiteProperty[],limit=8):Promise<Site
 export async function siteStats(props:SiteProperty[]){
  const row=await database().prepare("SELECT count(*)::int AS n FROM reviews").first<{n:number}>();
  return {properties:props.length,units:props.reduce((n,x)=>n+x.p.rooms.reduce((m,r)=>m+(r.units||0),0),0),reviews:row?.n||0,cities:new Set(props.map(x=>x.p.city.trim().toLowerCase()).filter(Boolean)).size};
+}
+
+export type SiteRating={avg:number,count:number};
+/** Média e número de avaliações guardadas no hub, por alojamento (a chave é o id da ficha). */
+export async function loadSiteRatings():Promise<Map<string,SiteRating>>{
+ const {results}=await database().prepare("SELECT property_id,avg(rating)::float8 AS avg,count(*)::int AS n FROM reviews WHERE rating>0 GROUP BY property_id").all<{property_id:string,avg:number,n:number}>();
+ return new Map(results.map(r=>[r.property_id,{avg:Number(r.avg),count:Number(r.n)}]));
+}
+export type SiteQuote={author:string,body:string,date:string};
+/** Comentários de 5 estrelas mais recentes de um alojamento. */
+export async function loadPropertyQuotes(propertyId:string,limit=3):Promise<SiteQuote[]>{
+ const {results}=await database().prepare("SELECT author,body,review_date FROM reviews WHERE property_id=? AND rating=5 AND length(body) BETWEEN 50 AND 420 ORDER BY review_date DESC LIMIT ?").bind(propertyId,limit).all<{author:string,body:string,review_date:string}>();
+ return results.map(r=>({author:r.author.trim().split(/\s+/)[0]||"",body:r.body.trim(),date:String(r.review_date).slice(0,10)}));
 }
