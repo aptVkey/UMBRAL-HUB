@@ -92,9 +92,11 @@ export const aboutSchema=z.object({
  awardImage:image,awardBadge:image,awardText:siteText(800),
  identity:aboutBlock.default(emptyBlock()),
  teamKicker:siteText(60),teamTitle:siteText(120),
- team:z.array(z.object({name:z.string().trim().max(80).default(""),role:siteText(80),photo:image})).max(24).default([]),
+ /** Equipa, pela ordem em que aparece. visible=false: fica guardado no hub mas não sai no site. */
+ team:z.array(z.object({name:z.string().trim().max(80).default(""),role:siteText(80),photo:image,visible:z.boolean().default(true)})).max(60).default([]),
 }).default({heroImage:"",heroTitle:emptyText(),heroSub:emptyText(),essence:emptyBlock(),partners:emptyBlock(),logos:[],awardImage:"",awardBadge:"",awardText:emptyText(),identity:emptyBlock(),teamKicker:emptyText(),teamTitle:emptyText(),team:[]});
 export type AboutContent=z.infer<typeof aboutSchema>;
+export type TeamMember=AboutContent["team"][number];
 
 export const siteContentSchema=z.object({
  version:z.number().int().min(0).default(0),
@@ -123,19 +125,6 @@ export const siteContentSchema=z.object({
  about:aboutSchema,
 });
 export type SiteContent=z.infer<typeof siteContentSchema>;
-export const SITE_CONTENT_TEXTS=[
- {group:"Página inicial",items:[
-  {key:"heroKicker",label:"Antetítulo",rows:1},{key:"heroTitle",label:"Título principal",rows:2,hint:"A primeira linha aparece maior; as seguintes, mais pequenas (ex.: \"Neste Natal\" e, na linha de baixo, \"fica mas não pares.\")."},{key:"heroSubtitle",label:"Subtítulo",rows:2},
-  {key:"aboutTitle",label:"Título \"Quem somos\"",rows:1},{key:"aboutText",label:"Texto \"Quem somos\"",rows:5},{key:"slogan",label:"Slogan do rodapé",rows:1}]},
- {group:"Promoção (página de cada alojamento)",items:[{key:"promoTitle",label:"Título da promoção",rows:1},{key:"promoText",label:"Texto da promoção",rows:2}]},
- {group:"Páginas",items:[
-  {key:"clubPage",label:"Club de Membros",rows:10,hint:"Linhas a começar por \"## \" são títulos e por \"- \" são pontos de lista."},
-  {key:"contactIntro",label:"Contactos: texto de abertura",rows:2},
-  {key:"disputes",label:"Resolução de litígios",rows:6},
-  {key:"newsletterTitle",label:"Rodapé: título da newsletter",rows:1},
-  {key:"newsletterText",label:"Rodapé: texto da newsletter",rows:2}]},
-] as const;
-export type SiteContentTextKey=typeof SITE_CONTENT_TEXTS[number]["items"][number]["key"];
 
 /** Endereço do alojamento no site. */
 export const siteSlug=(p:{name:string,site?:{slug?:string}},fallback:(name:string)=>string)=>p.site?.slug||fallback(p.name);

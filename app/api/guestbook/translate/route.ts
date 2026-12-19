@@ -9,6 +9,7 @@ const SYSTEM=`You translate guest information for holiday accommodation in Portu
 Rules:
 - Translate faithfully, in a warm and clear tone suitable for hotel guests. Do not add, remove or invent information.
 - Keep line breaks, lists, numbers, times, prices, phone numbers, e-mail addresses, URLs and Wi-Fi names exactly as they are.
+- Keep placeholders in curly braces (such as {quartos}) and formatting marks (**bold**, ## title, - list) exactly as they are.
 - Do not translate proper names of places, streets, restaurants or businesses.
 - Reply with JSON only, no comments and no code fences, with exactly the ids you receive.`;
 /** Traduz textos do livro de PT para as línguas pedidas, com o fornecedor de IA configurado. */

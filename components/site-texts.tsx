@@ -10,7 +10,7 @@ import {SITE_LANGS,SITE_LANG_LABEL,type SiteLang,type SiteText} from '@/lib/site
 const OTHER:SiteLang[]=['en','es','fr'];
 export type SiteTextField={key:string,label:string,hint?:string,rows:number,max?:number};
 /** Traduz de PT para EN/ES/FR com o mesmo serviço do livro de informações (fornecedor de IA do hub). */
-async function translate(items:{id:string,text:string}[]){
+export async function translateTexts(items:{id:string,text:string}[]){
  const r=await fetch('/api/guestbook/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,langs:OTHER})});
  const d=await r.json().catch(()=>({})) as {error?:string,translations?:Record<string,Partial<SiteText>>,failed?:SiteLang[]};
  if(!r.ok)throw Error(d.error||'Não foi possível traduzir.');
@@ -30,7 +30,7 @@ export function SiteTexts({fields,values,onChange,canEdit,idPrefix}:{fields:read
   for(const i of items){if(cur.length&&(size+i.text.length>12000||cur.length>=20)){chunks.push(cur);cur=[];size=0}cur.push(i);size+=i.text.length}if(cur.length)chunks.push(cur);
   setBusy(true);
   try{const next={...values};let n=0;
-   for(const c of chunks){const out=await translate(c);for(const [k,tr] of Object.entries(out)){const v={...next[k]};for(const l of OTHER){if(tr[l]&&(overwrite||!v[l].trim())){v[l]=tr[l]!;n++}}next[k]=v}}
+   for(const c of chunks){const out=await translateTexts(c);for(const [k,tr] of Object.entries(out)){const v={...next[k]};for(const l of OTHER){if(tr[l]&&(overwrite||!v[l].trim())){v[l]=tr[l]!;n++}}next[k]=v}}
    onChange(next);toast.success(n?`${n} traduções preenchidas. Revê-as e guarda.`:'Nada para atualizar.')}
   catch(e){toast.error(e instanceof Error?e.message:'Não foi possível traduzir.')}finally{setBusy(false)}
  }

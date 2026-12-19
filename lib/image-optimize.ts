@@ -31,3 +31,21 @@ export async function preparePhoto(file:File):Promise<{file:File,variants:{width
   return {file:out,variants};
  }catch{return {file,variants:[]}}finally{bitmap.close()}
 }
+/**
+ * Prepara uma imagem do site antes do envio: reduz as grandes (o servidor recusa pedidos acima de ~4,5 MB) e mantém a
+ * transparência dos PNG (WebP; se o browser não souber gerar WebP, as fotos seguem em JPEG e os PNG como estão).
+ */
+export async function prepareSiteImage(file:File):Promise<File>{
+ if(file.size<=SKIP_BELOW||typeof createImageBitmap!=='function')return file;
+ let bitmap:ImageBitmap;try{bitmap=await createImageBitmap(file)}catch{return file}
+ try{
+  const scale=Math.min(1,PHOTO_MAX_EDGE/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d');if(!ctx)return file;
+  ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  let blob=await new Promise<Blob|null>(r=>canvas.toBlob(r,'image/webp',PHOTO_QUALITY));
+  if(blob?.type!=='image/webp')blob=file.type==='image/jpeg'?await new Promise<Blob|null>(r=>canvas.toBlob(r,'image/jpeg',PHOTO_QUALITY)):blob;
+  if(!blob||blob.size>=file.size)return file;
+  return new File([blob],file.name,{type:blob.type,lastModified:file.lastModified});
+ }catch{return file}finally{bitmap.close()}
+}

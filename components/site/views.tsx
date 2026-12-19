@@ -211,7 +211,7 @@ export function AboutPage({data,stats}:{data:SiteData,stats:{properties:number,u
  const {lang,content:c}=data,t=SITE_UI[lang],a=c.about;
  const fill=(s:string)=>s.replace(/\{(alojamentos|quartos|localidades|avaliacoes)\}/g,(_,k:string)=>String(({alojamentos:stats.properties,quartos:stats.units,localidades:stats.cities,avaliacoes:stats.reviews} as Record<string,number>)[k]||''));
  const p=(v:{pt:string,en:string,es:string,fr:string})=>fill(pickText(v,lang));
- const hero=siteMediaUrl(a.heroImage);
+ const hero=siteMediaUrl(a.heroImage),team=a.team.filter(m=>m.visible&&m.name);
  const Text=({b,id}:{b:typeof a.essence,id?:string})=><div className="ws-ab-text" id={id}>{p(b.kicker)&&<p className="ws-opp-kicker">{p(b.kicker)}</p>}{p(b.title)&&<h2>{p(b.title)}</h2>}{p(b.text)&&<Rich text={p(b.text)}/>}</div>;
  return <Shell data={data} path="sobre-nos">
   <div className="ws-ab">
@@ -227,8 +227,8 @@ export function AboutPage({data,stats}:{data:SiteData,stats:{properties:number,u
      {p(a.awardText)&&<div className="ws-ab-award-card"><Rich text={p(a.awardText)}/></div>}</div>}
    </section>
    <section className="ws-ab-row"><AboutMosaic images={a.identity.images}/><Text b={a.identity}/></section>
-   {a.team.length>0&&<section className="ws-ab-team"><header>{p(a.teamKicker)&&<p className="ws-opp-kicker">{p(a.teamKicker)}</p>}{p(a.teamTitle)&&<h2>{p(a.teamTitle)}</h2>}</header>
-    <ul>{a.team.map((m,i)=><li key={i}>{m.photo?<img src={siteMediaUrl(m.photo)} alt="" loading="lazy"/>:<span className="ws-ab-nophoto"/>}<h3>{m.name}</h3>{p(m.role)&&<p>{p(m.role)}</p>}</li>)}</ul></section>}
+   {team.length>0&&<section className="ws-ab-team" id="equipa"><header>{p(a.teamKicker)&&<p className="ws-opp-kicker">{p(a.teamKicker)}</p>}{p(a.teamTitle)&&<h2>{p(a.teamTitle)}</h2>}</header>
+    <ul>{team.map((m,i)=><li key={i}>{m.photo?<img src={siteMediaUrl(m.photo)} alt="" loading="lazy"/>:<span className="ws-ab-nophoto"/>}<h3>{m.name}</h3>{p(m.role)&&<p>{p(m.role)}</p>}</li>)}</ul></section>}
   </div>
  </Shell>;
 }

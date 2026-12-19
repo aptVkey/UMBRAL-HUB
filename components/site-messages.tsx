@@ -8,12 +8,13 @@ import type {SiteMessage} from '@/app/api/site/messages/route';
 
 const when=(iso:string)=>new Date(iso).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 /** Área Website: mensagens do formulário de Contactos do site (as mais recentes primeiro). */
-export default function SiteMessages(){
+export default function SiteMessages({onUnread}:{onUnread?:(n:number)=>void}){
  const [items,setItems]=useState<SiteMessage[]|null>(null),[error,setError]=useState(''),[open,setOpen]=useState(''),[busy,setBusy]=useState('');
  const load=async()=>{setError('');try{const r=await fetch('/api/site/messages',{cache:'no-store'});const d=await r.json() as {messages?:SiteMessage[],error?:string};if(!r.ok||!d.messages)throw Error(d.error||'Não foi possível carregar.');setItems(d.messages)}catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar.')}};
  useEffect(()=>{load()},[]);
  async function mark(m:SiteMessage,read:boolean){setBusy(m.id);try{const r=await fetch('/api/site/messages',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:m.id,read})});if(!r.ok)throw Error();setItems(l=>l?.map(x=>x.id===m.id?{...x,read_at:read?new Date().toISOString():''}:x)||null)}catch{toast.error('Não foi possível atualizar.')}finally{setBusy('')}}
  const unread=items?.filter(m=>!m.read_at).length||0;
+ useEffect(()=>{onUnread?.(unread)},[unread,onUnread]);
  return <section className="panel site-messages">
   <div className="panel-heading"><h2><Mail size={18}/> Mensagens do site</h2><span className="muted">{items?`${items.length} ${items.length===1?'mensagem':'mensagens'}${unread?` · ${unread} por ler`:''}`:''}</span><Button variant="ghost" size="sm" onClick={load} aria-label="Atualizar"><RefreshCw/></Button></div>
   {error?<div className="error-banner" role="alert">{error}<Button variant="outline" onClick={load}>Tentar novamente</Button></div>
