@@ -1,4 +1,4 @@
-import {localDay,type SlimReservation} from "./reservation";
+import {holdsRoom,localDay,type SlimReservation} from "./reservation";
 export type OccupancyUnit={id:string,number:string,category:string,/** Pessoas que a tipologia leva, quando a ficha o diz. */capacity:number|null};
 export type OccupancyProperty={id:string,name:string,city:string,units:OccupancyUnit[]};
 export type Month={y:number,m:number};
@@ -15,11 +15,11 @@ export function searchRooms(list:OccupancyProperty[],query:string){
  const q=fold(query.trim());if(!q)return list;
  return list.flatMap(p=>{if(fold(p.name+" "+p.city).includes(q))return [p];const units=p.units.filter(u=>fold(u.number+" "+u.category).includes(q));return units.length?[{...p,units}]:[]});
 }
-/** Reservas de cada quarto, por alojamento. */
+/** Reservas de cada quarto, por alojamento. Só as que ocupam mesmo o quarto. */
 export type Booked=Map<string,Map<string,SlimReservation[]>>;
 export function byRoom(list:SlimReservation[]):Booked{
  const out:Booked=new Map();
- for(const r of list){const p=out.get(r.propertyId)||new Map<string,SlimReservation[]>();p.set(r.unitId,[...(p.get(r.unitId)||[]),r]);out.set(r.propertyId,p)}
+ for(const r of list){if(!holdsRoom(r.status))continue;const p=out.get(r.propertyId)||new Map<string,SlimReservation[]>();p.set(r.unitId,[...(p.get(r.unitId)||[]),r]);out.set(r.propertyId,p)}
  return out;
 }
 /** O que acontece num quarto num dia: quem lá dorme nessa noite e quem sai nessa manhã. */

@@ -14,7 +14,7 @@ export async function GET(request:Request){
 export async function POST(request:Request){
  if(!sameOrigin(request))return reply({error:"Pedido não autorizado."},403);
  const g=await guard(request,"reservations","edit");if("response" in g)return g.response;
- const raw=await request.text();if(raw.length>30000)return reply({error:"A reserva excede o tamanho permitido."},413);
+ const raw=await request.text();if(raw.length>200000)return reply({error:"A reserva excede o tamanho permitido."},413);
  let input;try{input=JSON.parse(raw)}catch{return reply({error:"Dados inválidos."},400)}
  const parsed=reservationSchema.safeParse(input);if(!parsed.success)return reply({error:"Revê os campos assinalados.",issues:parsed.error.issues},400);
  try{const r=await saveReservation(g.access,parsed.data);

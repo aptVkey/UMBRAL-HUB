@@ -44,7 +44,7 @@ export async function applyPropertyDelete(id:string,version:number):Promise<{ok:
  if(linked)return {ok:false,status:409,error:"Este alojamento está associado a um acordo corporate. Remove primeiro a associação na ficha da empresa."};
  const inCampaign=await db.prepare("SELECT campaign_id FROM campaign_properties WHERE property_id=? LIMIT 1").bind(id).first();
  if(inCampaign)return {ok:false,status:409,error:"Este alojamento está associado a uma campanha. Remove primeiro a associação na ficha da campanha."};
- const booked=await db.prepare("SELECT id FROM reservations WHERE property_id=? LIMIT 1").bind(id).first();
+ const booked=await db.prepare("SELECT id FROM reservation_rooms WHERE property_id=? LIMIT 1").bind(id).first();
  if(booked)return {ok:false,status:409,error:"Este alojamento tem reservas registadas, por isso não pode ser eliminado. Muda o estado da ficha para Inativo."};
  const {results:photos}=await db.prepare("SELECT key FROM property_room_photos WHERE property_id=?").bind(id).all<{key:string}>();
  const r=await db.prepare("DELETE FROM properties WHERE id=? AND version=?").bind(id,version).run();

@@ -7,17 +7,17 @@ import {Skeleton} from '@/components/ui/skeleton';
 import {Empty,EmptyHeader,EmptyTitle,EmptyDescription,EmptyMedia} from '@/components/ui/empty';
 import {ReservationDetails,ReservationForm,type ReservationStart} from '@/components/reservation-dialog';
 import {byRoom,dayOf,monthDays,monthLabel,monthOf,searchRooms,shiftMonth,type Booked,type Day,type OccupancyProperty} from '@/lib/occupancy';
-import {localDay,shortDay,type Reservation,type SlimReservation} from '@/lib/reservation';
+import {holdsRoom,localDay,shortDay,STATUS_LABEL,type Reservation,type SlimReservation} from '@/lib/reservation';
 
 const ROW=38; // altura de cada quarto (igual à do CSS), para reservar o espaço dos que ainda não foram desenhados
 const plural=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;
-const about=(r:SlimReservation)=>`${r.guest}, ${shortDay(r.arrival)} a ${shortDay(r.departure)}`;
+const about=(r:SlimReservation)=>`${r.guest}, ${shortDay(r.arrival)} a ${shortDay(r.departure)} (${STATUS_LABEL[r.status].toLowerCase()})`;
 /** Um dia de um quarto. Só o primeiro dia visível de cada estadia entra na navegação por teclado, para não haver uma paragem por dia. */
 function DayCell({d,list,first,onOpen}:{d:Day,list?:SlimReservation[],first:boolean,onOpen:(id:string)=>void}){
  const {stay,out}=dayOf(list,d.iso),today=d.today?' today':'';
  if(!stay&&!out)return <td className={'free'+today}/>;
  const button=(r:SlimReservation,label:string,tab:boolean)=><button type="button" tabIndex={tab?undefined:-1} title={`${label}: ${about(r)}`} aria-label={`${label}: ${about(r)}`} onClick={()=>onOpen(r.id)}/>;
- return <td className={(stay&&out?'turn':stay?'stay':'out')+today}><span>{out&&button(out,'Check-out',first)}{stay&&button(stay,stay.arrival===d.iso?'Check-in':'Estadia',first||stay.arrival===d.iso)}</span></td>;
+ return <td className={(stay&&out?'turn':stay?'stay':'out')+(stay?' s-'+stay.status:'')+today}><span>{out&&button(out,'Check-out',first)}{stay&&button(stay,stay.arrival===d.iso?'Check-in':'Estadia',first||stay.arrival===d.iso)}</span></td>;
 }
 /** Um alojamento e os seus quartos. São centenas de quartos × 31 dias, por isso só se desenham os que estão perto da zona visível. */
 const PropertyRows=memo(function PropertyRows({p,eager,days,open,booked,onToggle,onOpen,onFree,root}:{p:OccupancyProperty,/** Os primeiros aparecem logo, sem esperar. */eager:boolean,days:Day[],open:boolean,booked?:Map<string,SlimReservation[]>,onToggle:(id:string)=>void,onOpen:(id:string)=>void,onFree?:(propertyId:string,unitId:string,day:string)=>void,root:RefObject<HTMLDivElement|null>}){
@@ -31,7 +31,7 @@ const PropertyRows=memo(function PropertyRows({p,eager,days,open,booked,onToggle
 const NONE:Booked=new Map();
 export default function OccupancyMap({canEdit}:{canEdit:boolean}){
  const [properties,setProperties]=useState<OccupancyProperty[]|null>(null),[error,setError]=useState(''),[month,setMonth]=useState(()=>monthOf(new Date())),[closed,setClosed]=useState<Set<string>>(new Set()),[query,setQuery]=useState('');
- const [bookings,setBookings]=useState<{key:string,list:SlimReservation[]}|null>(null),[bookingError,setBookingError]=useState(''),[form,setForm]=useState<ReservationStart|null>(null),[viewing,setViewing]=useState('');
+ const [bookings,setBookings]=useState<{key:string,list:SlimReservation[]}|null>(null),[bookingError,setBookingError]=useState(''),[form,setForm]=useState<ReservationStart|null>(null),[viewing,setViewing]=useState(''),[showOff,setShowOff]=useState(false);
  const scroller=useRef<HTMLDivElement>(null),from=localDay(new Date(month.y,month.m,1)),to=localDay(new Date(month.y,month.m+1,1)),wanted=useRef(from);
  async function load(quiet=false){if(!quiet)setError('');try{const r=await fetch('/api/reservations/rooms',{cache:'no-store'});const d:{properties?:OccupancyProperty[],error?:string}=await r.json();if(!r.ok||!d.properties)throw Error(d.error);setProperties(d.properties);setError('')}catch(e){if(!quiet)setError(e instanceof Error&&e.message?e.message:'Não foi possível carregar os quartos.')}}
  // Se o mês mudar enquanto se espera pela resposta, essa resposta já não interessa.
@@ -41,9 +41,11 @@ export default function OccupancyMap({canEdit}:{canEdit:boolean}){
  useEffect(()=>{loadBookings();const back=()=>{if(document.visibilityState==='visible'){load(true);loadBookings(true)}};document.addEventListener('visibilitychange',back);return()=>document.removeEventListener('visibilitychange',back)},[from]);
  const loaded=bookings?.key===from,booked=useMemo(()=>loaded?byRoom(bookings!.list):NONE,[bookings,loaded]);
  // Reservas em quartos que já saíram da ficha (ou de um alojamento inativo): não têm linha no mapa, mas não podem desaparecer.
- const lost=useMemo(()=>{if(!loaded||!properties)return [];const units=new Set(properties.flatMap(p=>p.units.map(u=>u.id)));return bookings!.list.filter(r=>!units.has(r.unitId))},[bookings,loaded,properties]);
+ const lost=useMemo(()=>{if(!loaded||!properties)return [];const units=new Set(properties.flatMap(p=>p.units.map(u=>u.id)));return bookings!.list.filter((r,i,l)=>holdsRoom(r.status)&&!units.has(r.unitId)&&l.findIndex(x=>x.id===r.id&&!units.has(x.unitId)&&holdsRoom(x.status))===i)},[bookings,loaded,properties]);
+ // Canceladas e não comparências não ocupam quartos, mas têm de se poder consultar.
+ const off=useMemo(()=>loaded?bookings!.list.filter((r,i,l)=>!holdsRoom(r.status)&&l.findIndex(x=>x.id===r.id&&x.status===r.status)===i):[],[bookings,loaded]),busyRooms=loaded?bookings!.list.filter(r=>holdsRoom(r.status)):[],count=new Set(busyRooms.map(r=>r.id)).size;
  const open=useRef((id:string)=>setViewing(id)).current,free=useRef((propertyId:string,unitId:string,arrival:string)=>setForm({propertyId,unitId,arrival})).current;
- function saved(r:Reservation){setForm(null);setViewing('');setClosed(s=>{const n=new Set(s);n.delete(r.propertyId);return n});const [y,m]=r.arrival.split('-').map(Number);if(r.departure<from||r.arrival>=to)setMonth({y,m:m-1});else loadBookings()}
+ function saved(r:Reservation){setForm(null);setViewing('');setClosed(s=>{const n=new Set(s);r.stays.forEach(x=>n.delete(x.propertyId));return n});const [y,m]=r.stays[0].arrival.split('-').map(Number);if(!r.stays.some(x=>x.departure>=from&&x.arrival<to))setMonth({y,m:m-1});else loadBookings()}
  const days=useMemo(()=>monthDays(month),[month]),shown=useMemo(()=>searchRooms(properties||[],query),[properties,query]);
  // Em ecrãs estreitos o mês não cabe: começa no dia de hoje.
  const ready=!!properties;useEffect(()=>{const s=scroller.current,t=s?.querySelector<HTMLElement>('th.today'),first=s?.querySelector<HTMLElement>('thead th');if(s&&first)s.scrollLeft=t?t.offsetLeft-first.offsetWidth-t.offsetWidth:0},[month,ready]);
@@ -59,8 +61,9 @@ export default function OccupancyMap({canEdit}:{canEdit:boolean}){
   <div className="occ-tools"><div className="bar-search"><Search size={14}/><Input aria-label="Pesquisar alojamento ou quarto" value={query} placeholder="Pesquisar alojamento ou quarto" onChange={e=>setQuery(e.target.value)}/></div><span>{plural(shown.length,'alojamento','alojamentos')} · {plural(rooms,'quarto','quartos')}</span><Button variant="ghost" disabled={!shown.length||!!query.trim()} onClick={()=>setClosed(allClosed?new Set():new Set(shown.map(p=>p.id)))}>{allClosed?'Abrir todos':'Fechar todos'}</Button></div>
   <div className={'occ-scroll'+(canEdit&&loaded?' can':'')+(loaded?'':' wait')} aria-busy={!loaded&&!bookingError} ref={scroller} tabIndex={0} role="region" aria-label={`Mapa de ocupação, ${monthLabel(month)}`}>{shown.length?<table><colgroup><col className="occ-col"/>{days.map(d=><col key={d.day}/>)}</colgroup><thead><tr><th scope="col">Alojamento / Quarto</th>{days.map(d=><th key={d.day} scope="col" className={[d.weekend&&'weekend',d.today&&'today'].filter(Boolean).join(' ')||undefined} aria-current={d.today?'date':undefined}><small>{d.letter}</small><span>{d.day}</span></th>)}</tr></thead>
    {shown.map((p,i)=><PropertyRows key={p.id} p={p} eager={i<3} days={days} root={scroller} booked={booked.get(p.id)} onOpen={open} onFree={canEdit&&loaded?free:undefined} open={!!query.trim()||!closed.has(p.id)} onToggle={toggle}/>)}</table>:<p className="occ-empty">Nenhum alojamento ou quarto corresponde à pesquisa.</p>}</div>
-  <div className="occ-legend"><span><i className="stay"/>Check-in / Estadia</span><span><i className="out"/>Check-out</span><span><i className="turn"/>Check-out + Check-in</span><span><i/>Livre</span><p aria-live="polite">{loaded?bookings!.list.length?plural(bookings!.list.length,'reserva neste mês','reservas neste mês'):'Ainda não há reservas neste mês.':bookingError?'':'A carregar as reservas…'}</p></div></>}
-  {viewing&&!form&&<ReservationDetails key={viewing} id={viewing} canEdit={canEdit} onClose={()=>setViewing('')} onEdit={r=>setForm({arrival:r.arrival,edit:r})} onCancelled={()=>{setViewing('');loadBookings()}}/>}
+  <div className="occ-legend"><span><i className="s-pending"/>Por confirmar</span><span><i className="s-confirmed"/>Confirmada</span><span><i className="s-checked_in"/>Check-in feito</span><span><i className="s-checked_out"/>Check-out feito</span><span><i className="out"/>Dia de saída</span><span><i className="turn"/>Saída e entrada</span><span><i/>Livre</span><p aria-live="polite">{loaded?count?`${plural(count,'reserva','reservas')} neste mês`+(busyRooms.length>count?` · ${plural(new Set(busyRooms.map(r=>r.id+r.unitId)).size,'quarto reservado','quartos reservados')}`:''):'Ainda não há reservas neste mês.':bookingError?'':'A carregar as reservas…'}</p></div>
+  {!!off.length&&<div className="occ-off"><button type="button" aria-expanded={showOff} onClick={()=>setShowOff(v=>!v)}><ChevronDown size={15}/>{plural(off.length,'cancelada ou não compareceu','canceladas ou não compareceram')} neste mês</button>{showOff&&<div>{off.map(r=><button key={r.id+r.status} type="button" onClick={()=>setViewing(r.id)}>#{r.number} {r.guest}, {shortDay(r.arrival)} a {shortDay(r.departure)} ({STATUS_LABEL[r.status].toLowerCase()})</button>)}</div>}</div>}</>}
+  {viewing&&!form&&<ReservationDetails key={viewing} id={viewing} properties={properties||[]} canEdit={canEdit} onClose={()=>setViewing('')} onEdit={r=>setForm({arrival:r.stays[0].arrival,edit:r})} onChanged={()=>loadBookings(true)}/>}
   {form&&properties&&<ReservationForm properties={properties} start={form} onClose={()=>{setForm(null);loadBookings(true)}} onSaved={saved}/>}
  </div>;
 }
