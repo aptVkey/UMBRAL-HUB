@@ -2,7 +2,7 @@ import {z} from "zod";
 import {newId} from "./property";
 import {TOOL_CATEGORIES} from "./tool";
 export const AREAS=[
- {key:"properties",name:"Alojamentos"},{key:"operators",name:"Operadores"},{key:"corporates",name:"Corporates"},{key:"partnerships",name:"Parcerias / Afiliados"},{key:"campaigns",name:"Campanhas Ativas"},{key:"training",name:"Formação"},{key:"tools",name:"Ferramentas"},{key:"reviews",name:"Reviews"},{key:"orgchart",name:"Organograma"},{key:"ecommerce",name:"Ecommerce"}
+ {key:"properties",name:"Alojamentos"},{key:"operators",name:"Operadores"},{key:"corporates",name:"Corporates"},{key:"partnerships",name:"Parcerias / Afiliados"},{key:"campaigns",name:"Campanhas"},{key:"ecommerce",name:"Ecommerce"},{key:"reviews",name:"Reviews"},{key:"orgchart",name:"Organograma"},{key:"training",name:"Formação"},{key:"tools",name:"Ferramentas"}
 ] as const;
 export type AreaKey=typeof AREAS[number]["key"];
 export const LEVELS=["none","view","propose","edit"] as const;
