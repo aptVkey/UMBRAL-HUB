@@ -34,7 +34,7 @@ async function call<T>(url:string,init?:RequestInit):Promise<{ok:boolean,status:
 const send=(method:string,body:unknown):RequestInit=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const message=(e:unknown,fallback:string)=>e instanceof Error&&e.message&&!(e instanceof TypeError)&&!(e instanceof SyntaxError)?e.message:fallback;
 
-function F({label,error,hint,required,children}:{label:string,error?:string,hint?:string,required?:boolean,children:(p:{id:string,'aria-invalid':boolean|undefined,'aria-describedby':string|undefined})=>ReactNode}){
+export function F({label,error,hint,required,children}:{label:string,error?:string,hint?:string,required?:boolean,children:(p:{id:string,'aria-invalid':boolean|undefined,'aria-describedby':string|undefined})=>ReactNode}){
  const id=useId(),note=error||hint;
  return <div className="field"><label htmlFor={id}>{label}{required&&<span className="required"> *</span>}</label>{children({id,'aria-invalid':error?true:undefined,'aria-describedby':note?id+'n':undefined})}{note&&<small id={id+'n'} className={error?'rsv-error':undefined}>{note}</small>}</div>;
 }
