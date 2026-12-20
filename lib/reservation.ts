@@ -69,8 +69,14 @@ export const reservationSchema=z.object({
  v.stays.forEach((s,i)=>{if(holdsRoom(s.status))for(const u of s.unitIds){const before=seen.get(u)||[];if(before.some(b=>overlaps(b,s)))ctx.addIssue({code:"custom",path:["stays",i,"unitIds"],message:"O mesmo quarto está escolhido duas vezes nas mesmas datas."});seen.set(u,[...before,s])}});
 });
 export type ReservationInput=z.infer<typeof reservationSchema>;
-/** O que o mapa precisa de cada quarto reservado. Uma reserva de 20 quartos tem 20 destes. */
-export type SlimReservation={id:string,number:number,propertyId:string,unitId:string,unitNumber:string,arrival:string,departure:string,status:Status,guest:string};
+/** O que o mapa precisa de cada quarto reservado. Uma reserva de 20 quartos tem 20 destes; pessoas, valor e `rooms` são da reserva toda. */
+export type SlimReservation={id:string,number:number,propertyId:string,unitId:string,unitNumber:string,arrival:string,departure:string,status:Status,guest:string,adults:number,children:number,channel:string,totalCents:number|null,rooms:number};
+export const peopleLabel=(adults:number,children:number)=>`${adults} ${adults===1?"adulto":"adultos"}`+(children?` e ${children} ${children===1?"criança":"crianças"}`:"");
+/** Filtros da tabela de reservas. Com `from` e sem `to`, é tudo a partir desse dia. */
+export const listSchema=z.object({query:z.string().max(120),status:z.enum(["",...STATUSES]),from:z.union([z.literal(""),isoDay]),to:z.union([z.literal(""),isoDay]),sort:z.enum(["next","new"]),offset:z.number().int().min(0).max(1_000_000),limit:z.number().int().min(1).max(200)});
+export type ListQuery=z.infer<typeof listSchema>;
+/** Uma linha da tabela de reservas. */
+export type ListedReservation={id:string,number:number,guest:string,channel:string,adults:number,children:number,totalCents:number|null,arrival:string,departure:string,statuses:Status[],places:{property:string,units:string[]}[]};
 export type Stay={propertyId:string,propertyName:string,arrival:string,departure:string,status:Status,units:{id:string,number:string}[]};
 export type Reservation=Pick<ReservationInput,"id"|"version"|"adults"|"children"|"channel"|"totalCents"|"notes"|"guest">&{number:number,stays:Stay[],/** Paragens em alojamentos que esta pessoa não pode ver. */hidden:number,/** Sem os dados de identificação do cliente (acesso de consulta). */masked:boolean,createdBy:string,createdAt:string,updatedAt:string};
 /** A noite em que os quartos levam menos pessoas do que o grupo. Nas noites sem nenhum quarto não há nada a avisar. */

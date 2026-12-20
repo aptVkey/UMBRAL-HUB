@@ -12,10 +12,9 @@ import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,Alert
 import {euro,parseEuroToCents} from '@/lib/collab';
 import {newId} from '@/lib/property';
 import {suggestRooms,type OccupancyProperty,type OccupancyUnit} from '@/lib/occupancy';
-import {addDays,CHANNELS,COMMON_COUNTRIES,countries,countryName,DOCUMENTS,guestName,holdsRoom,isDay,localDay,longDay,nightsBetween,overlaps,reservationSchema,shortDay,shortNight,sibaMissing,STATUS_LABEL,STATUSES,type FoundGuest,type Guest,type Reservation,type SlimReservation,type Status,type Stay} from '@/lib/reservation';
+import {addDays,CHANNELS,COMMON_COUNTRIES,countries,countryName,DOCUMENTS,guestName,holdsRoom,isDay,localDay,longDay,nightsBetween,overlaps,peopleLabel as people,reservationSchema,shortDay,shortNight,sibaMissing,STATUS_LABEL,STATUSES,type FoundGuest,type Guest,type Reservation,type SlimReservation,type Status,type Stay} from '@/lib/reservation';
 
 const plural=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;
-const people=(a:number,c:number)=>plural(a,'adulto','adultos')+(c?` e ${plural(c,'criança','crianças')}`:'');
 const listed=(l:string[])=>l.length<2?l.join(''):`${l.slice(0,-1).join(', ')} e ${l[l.length-1]}`;
 const byNumber=(a:{number:string},b:{number:string})=>a.number.localeCompare(b.number,'pt',{numeric:true});
 /** Com que o formulário abre: vazio, a partir de um dia do mapa, ou de uma reserva existente. */

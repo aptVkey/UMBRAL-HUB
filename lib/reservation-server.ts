@@ -2,7 +2,7 @@ import {z} from "zod";
 import {database} from "@/db/raw";
 import {propertyAllowed,type Access} from "./access-server";
 import type {OccupancyProperty} from "./occupancy";
-import {guestName,holdsRoom,isDay,STATUSES,type FoundGuest,type Guest,type Reservation,type ReservationInput,type SlimReservation,type Status,type Stay} from "./reservation";
+import {guestName,holdsRoom,isDay,localDay,STATUSES,type FoundGuest,type Guest,type ListedReservation,type ListQuery,type Reservation,type ReservationInput,type SlimReservation,type Status,type Stay} from "./reservation";
 export const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export const sameOrigin=(r:Request)=>!r.headers.get("origin")||r.headers.get("origin")===new URL(r.url).origin;
 type Fail={ok:false,status:number,error:string,duplicate?:FoundGuest};
@@ -19,8 +19,24 @@ export async function listRooms(access:Access):Promise<OccupancyProperty[]>{
 /** Quartos reservados que tocam em [from, to), incluindo os que saem no próprio dia `from`. Traz também os cancelados e os que não compareceram. */
 export async function listReservations(access:Access,from:string,to:string){
  const s=scope(access,"rr.property_id");
- const {results}=await database().prepare(`SELECT r.id,r.number,rr.property_id,rr.unit_id,rr.unit_number,rr.arrival,rr.departure,rr.status,g.first_name,g.last_name FROM reservation_rooms rr JOIN reservations r ON r.id=rr.reservation_id JOIN guests g ON g.id=r.guest_id WHERE rr.arrival<? AND rr.departure>=? AND ${s.sql} ORDER BY rr.arrival,r.number`).bind(to,from,...s.params).all<{id:string,number:number,property_id:string,unit_id:string,unit_number:string,arrival:string,departure:string,status:Status,first_name:string,last_name:string}>();
- return results.map((r):SlimReservation=>({id:r.id,number:r.number,propertyId:r.property_id,unitId:r.unit_id,unitNumber:r.unit_number,arrival:r.arrival,departure:r.departure,status:r.status,guest:guestName({firstName:r.first_name,lastName:r.last_name})}));
+ const {results}=await database().prepare(`SELECT r.id,r.number,rr.property_id,rr.unit_id,rr.unit_number,rr.arrival,rr.departure,rr.status,g.first_name,g.last_name,r.adults,r.children,r.channel,r.total_cents,(SELECT COUNT(*) FROM reservation_rooms o WHERE o.reservation_id=r.id AND o.status NOT IN ('no_show','cancelled'))::int AS rooms FROM reservation_rooms rr JOIN reservations r ON r.id=rr.reservation_id JOIN guests g ON g.id=r.guest_id WHERE rr.arrival<? AND rr.departure>=? AND ${s.sql} ORDER BY rr.arrival,r.number`).bind(to,from,...s.params).all<{id:string,number:number,property_id:string,unit_id:string,unit_number:string,arrival:string,departure:string,status:Status,first_name:string,last_name:string,adults:number,children:number,channel:string,total_cents:number|null,rooms:number}>();
+ return results.map((r):SlimReservation=>({id:r.id,number:r.number,propertyId:r.property_id,unitId:r.unit_id,unitNumber:r.unit_number,arrival:r.arrival,departure:r.departure,status:r.status,guest:guestName({firstName:r.first_name,lastName:r.last_name}),adults:r.adults,children:r.children,channel:r.channel,totalCents:r.total_cents,rooms:r.rooms}));
+}
+const PLAIN=(sql:string)=>`translate(lower(${sql}),'áàâãäéèêëíìîïóòôõöúùûüçñ','aaaaaeeeeiiiiooooouuuucn')`;
+const words=(query:string)=>query.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/\s+/).filter(Boolean).slice(0,6);
+/** Tabela de reservas, uma linha por reserva. Só entram as paragens dos alojamentos a que a pessoa tem acesso. */
+export async function searchReservations(access:Access,q:ListQuery):Promise<{list:ListedReservation[],total:number}>{
+ const s=scope(access,"rr.property_id"),hit:string[]=[],hitParams:string[]=[],today=localDay(new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Lisbon"}))),find=words(q.query);
+ if(q.status){hit.push("rr.status=?");hitParams.push(q.status)}
+ if(q.from){hit.push("rr.departure>=?::date");hitParams.push(q.from)}
+ if(q.to){hit.push("rr.arrival<=?::date");hitParams.push(q.to)}
+ const order=q.sort==="new"?"r.number DESC":"(x.departure>=?::date) DESC,CASE WHEN x.departure>=?::date THEN x.arrival END,x.arrival DESC,r.number DESC";
+ const {results}=await database().prepare(`WITH x AS (SELECT rr.reservation_id,MIN(rr.arrival) AS arrival,MAX(rr.departure) AS departure,bool_or(${hit.join(" AND ")||"TRUE"}) AS hit,string_agg(rr.unit_number||' '||p.name,' ') AS hay,jsonb_agg(jsonb_build_object('p',p.name,'u',rr.unit_number,'s',rr.status) ORDER BY rr.arrival,lower(p.name),rr.unit_number) AS rooms FROM reservation_rooms rr JOIN properties p ON p.id=rr.property_id WHERE ${s.sql} GROUP BY rr.reservation_id)
+  SELECT r.id,r.number,g.first_name,g.last_name,r.channel,r.adults,r.children,r.total_cents,x.arrival,x.departure,x.rooms,(COUNT(*) OVER())::int AS total FROM x JOIN reservations r ON r.id=x.reservation_id JOIN guests g ON g.id=r.guest_id
+  WHERE x.hit${find.map(()=>` AND strpos(${PLAIN("'#'||r.number||' '||g.first_name||' '||g.last_name||' '||g.email||' '||regexp_replace(g.phone,'[^0-9+]','','g')||' '||x.hay")},?)>0`).join("")} ORDER BY ${order} LIMIT ${q.limit} OFFSET ${q.offset}`)
+  .bind(...hitParams,...s.params,...find,...(q.sort==="new"?[]:[today,today])).all<{id:string,number:number,first_name:string,last_name:string,channel:string,adults:number,children:number,total_cents:number|null,arrival:string,departure:string,rooms:{p:string,u:string,s:Status}[],total:number}>();
+ return {total:results[0]?.total||0,list:results.map(r=>{const places=new Map<string,Set<string>>();for(const x of r.rooms)places.set(x.p,(places.get(x.p)||new Set()).add(x.u));
+  return {id:r.id,number:r.number,guest:guestName({firstName:r.first_name,lastName:r.last_name}),channel:r.channel,adults:r.adults,children:r.children,totalCents:r.total_cents,arrival:r.arrival,departure:r.departure,statuses:STATUSES.filter(x=>r.rooms.some(y=>y.s===x)),places:[...places].map(([property,u])=>({property,units:[...u]}))}})};
 }
 type GuestRow={first_name:string,last_name:string,email:string,phone:string,nationality:string,birth_date:string|null,birth_place:string,document_type:Guest["documentType"],document_number:string,document_country:string,country:string,city:string};
 const GUEST_COLUMNS=["first_name","last_name","email","phone","nationality","birth_date","birth_place","document_type","document_number","document_country","country","city"] as const;
@@ -53,10 +69,10 @@ async function findGuests(access:Access,where:string,params:unknown[],limit:numb
  const {results}=await database().prepare(`SELECT g.id,g.version,${guestSelect},(SELECT COUNT(DISTINCT c.id) FROM reservations c JOIN reservation_rooms cr ON cr.reservation_id=c.id WHERE c.guest_id=g.id AND cr.status<>'cancelled' AND ${c.sql})::int AS stays FROM guests g WHERE ${where} AND ${s.sql} ORDER BY lower(g.first_name),lower(g.last_name) LIMIT ${limit}`).bind(...c.params,...params,...s.params).all<GuestRow&{id:string,version:number,stays:number}>();
  return results.map(r=>({id:r.id,version:r.version,...guestFields(r),stays:r.stays}));
 }
-const HAY="translate(lower(g.first_name||' '||g.last_name||' '||g.email||' '||g.phone||' '||g.document_number||' '||regexp_replace(g.phone,'[^0-9+]','','g')),'áàâãäéèêëíìîïóòôõöúùûüçñ','aaaaaeeeeiiiiooooouuuucn')";
+const HAY=PLAIN("g.first_name||' '||g.last_name||' '||g.email||' '||g.phone||' '||g.document_number||' '||regexp_replace(g.phone,'[^0-9+]','','g')");
 export async function searchGuests(access:Access,query:string){
- const words=query.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/\s+/).filter(Boolean).slice(0,6);
- return words.length?findGuests(access,words.map(()=>`strpos(${HAY},?)>0`).join(" AND "),words,8):[];
+ const find=words(query);
+ return find.length?findGuests(access,find.map(()=>`strpos(${HAY},?)>0`).join(" AND "),find,8):[];
 }
 const digits=(phone:string)=>phone.replace(/\D/g,"").slice(-9);
 async function sameGuest(access:Access,g:Guest){
