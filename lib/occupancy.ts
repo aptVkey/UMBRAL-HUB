@@ -24,3 +24,24 @@ export function byRoom(list:SlimReservation[]):Booked{
 }
 /** O que acontece num quarto num dia: quem lá dorme nessa noite e quem sai nessa manhã. */
 export const dayOf=(list:SlimReservation[]|undefined,iso:string)=>({stay:list?.find(r=>r.arrival<=iso&&iso<r.departure),out:list?.find(r=>r.departure===iso)});
+/** Quartos para acomodar `people`: o mínimo de lugares vazios e, em empate, o mínimo de quartos. Se não houver lugar para todos, devolve todos os livres. Quartos sem lotação na ficha ficam de fora. */
+export function suggestRooms(free:OccupancyUnit[],people:number):string[]{
+ if(people<1)return [];
+ const byCapacity=new Map<number,OccupancyUnit[]>();
+ for(const u of free)if(u.capacity)byCapacity.set(u.capacity,[...(byCapacity.get(u.capacity)||[]),u]);
+ const layers=[...byCapacity].sort((a,b)=>b[0]-a[0]),seats=layers.reduce((n,[c,l])=>n+c*l.length,0);
+ if(seats<=people)return layers.flatMap(([,l])=>l.map(u=>u.id));
+ // best[s]: menos quartos que somam exatamente s lugares; picks[i][s]: quantos são da lotação i.
+ const top=Math.min(seats,people+layers[0][0]-1),picks:number[][]=[];
+ let best=Array<number>(top+1).fill(Infinity);best[0]=0;
+ for(const [c,l] of layers){const next=[...best],pick=Array<number>(top+1).fill(0);
+  for(let s=c;s<=top;s++)for(let k=1;k<=l.length&&k*c<=s;k++)if(best[s-k*c]+k<next[s]){next[s]=best[s-k*c]+k;pick[s]=k}
+  best=next;picks.push(pick)}
+ let s=people;while(best[s]===Infinity)s++;
+ const out:string[]=[];
+ for(let i=layers.length-1;i>=0;i--){const [c,l]=layers[i],k=picks[i][s];s-=k*c;if(!k)continue;
+  // Com a mesma lotação, deixa os superiores e suites para o fim e prefere a tipologia com mais quartos livres, para o grupo ficar em quartos iguais.
+  const count=(u:OccupancyUnit)=>l.filter(x=>x.category===u.category).length,extra=(u:OccupancyUnit)=>Number(/superior|su[ií]te|deluxe|premium/i.test(u.category));
+  out.push(...[...l].sort((a,b)=>extra(a)-extra(b)||count(b)-count(a)||a.category.localeCompare(b.category,"pt")||a.number.localeCompare(b.number,"pt",{numeric:true})).slice(0,k).map(u=>u.id))}
+ return out;
+}

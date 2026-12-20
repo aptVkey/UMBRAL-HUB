@@ -11,7 +11,7 @@ import {NativeSelect,NativeSelectOptGroup,NativeSelectOption} from '@/components
 import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogHeader,AlertDialogTitle} from '@/components/ui/alert-dialog';
 import {euro,parseEuroToCents} from '@/lib/collab';
 import {newId} from '@/lib/property';
-import type {OccupancyProperty,OccupancyUnit} from '@/lib/occupancy';
+import {suggestRooms,type OccupancyProperty,type OccupancyUnit} from '@/lib/occupancy';
 import {addDays,CHANNELS,COMMON_COUNTRIES,countries,countryName,DOCUMENTS,guestName,holdsRoom,isDay,localDay,longDay,nightsBetween,overlaps,reservationSchema,shortDay,shortNight,sibaMissing,STATUS_LABEL,STATUSES,type FoundGuest,type Guest,type Reservation,type SlimReservation,type Status,type Stay} from '@/lib/reservation';
 
 const plural=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;
@@ -20,10 +20,17 @@ const listed=(l:string[])=>l.length<2?l.join(''):`${l.slice(0,-1).join(', ')} e 
 const byNumber=(a:{number:string},b:{number:string})=>a.number.localeCompare(b.number,'pt',{numeric:true});
 /** Com que o formulário abre: vazio, a partir de um dia do mapa, ou de uma reserva existente. */
 export type ReservationStart={arrival:string,propertyId?:string,unitId?:string,edit?:Reservation};
-/** Uma paragem no formulário. `names` guarda os números dos quartos que já vinham na reserva, caso tenham saído da ficha. */
-type Draft={key:string,propertyId:string,arrival:string,departure:string,status:Status,unitIds:string[],names:Record<string,string>};
+/** Uma paragem no formulário. `names` guarda os números dos quartos que já vinham na reserva, caso tenham saído da ficha. Com `auto`, é o Hub que escolhe os quartos para o número de pessoas, até alguém mexer neles; `pinned` é o quarto clicado no mapa, que se mantém. */
+type Draft={key:string,propertyId:string,arrival:string,departure:string,status:Status,unitIds:string[],names:Record<string,string>,auto:boolean,pinned?:string};
 type GuestMode='search'|'picked'|'form';
 const emptyGuest=():Guest=>({id:newId(),version:0,firstName:'',lastName:'',email:'',phone:'',nationality:'',birthDate:'',birthPlace:'',documentType:'',documentNumber:'',documentCountry:'',country:'',city:''});
+const capacityOf=(properties:OccupancyProperty[],propertyId:string,unitId:string)=>properties.find(p=>p.id===propertyId)?.units.find(u=>u.id===unitId)?.capacity||0;
+/** Pessoas ainda sem quarto numa paragem, na noite em que faltam mais, descontando os outros hotéis das mesmas datas. */
+function peopleLeft(stay:Draft,others:Draft[],people:number,properties:OccupancyProperty[]){
+ const on=others.filter(o=>holdsRoom(o.status)&&isDay(o.arrival)&&isDay(o.departure)&&overlaps(o,stay)),nights=[stay.arrival,...on.flatMap(o=>[o.arrival,o.departure])].filter(d=>d>=stay.arrival&&d<stay.departure);
+ const seats=nights.map(d=>on.filter(o=>o.arrival<=d&&d<o.departure).reduce((n,o)=>n+o.unitIds.reduce((m,u)=>m+capacityOf(properties,o.propertyId,u),0),0));
+ return Math.max(0,people-(seats.length?Math.min(...seats):0));
+}
 async function call<T>(url:string,init?:RequestInit):Promise<{ok:boolean,status:number,data:T&{error?:string}}>{const r=await fetch(url,{cache:'no-store',...init});return {ok:r.ok,status:r.status,data:await r.json()}}
 const send=(method:string,body:unknown):RequestInit=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const message=(e:unknown,fallback:string)=>e instanceof Error&&e.message&&!(e instanceof TypeError)&&!(e instanceof SyntaxError)?e.message:fallback;
@@ -44,8 +51,8 @@ function Country({label,value,onChange,error}:{label:string,value:string,onChang
 }
 
 /** Uma paragem: datas, alojamento e quantos quartos de cada tipologia (ou quais, um a um). */
-function StayCard({value,properties,siblings,reservationId,refresh,open,only,errors,onOpen,onChange,onRemove,onTaken}:{value:Draft,properties:OccupancyProperty[],siblings:Draft[],reservationId:string,refresh:number,open:boolean,only:boolean,errors:Record<string,string>,onOpen:()=>void,onChange:(p:Partial<Draft>)=>void,onRemove:()=>void,onTaken:(key:string,units:string[])=>void}){
- const {key,arrival,departure,propertyId,unitIds}=value;
+function StayCard({value,properties,siblings,fixed,need,reservationId,refresh,open,only,errors,onOpen,onChange,onRemove,onTaken}:{value:Draft,properties:OccupancyProperty[],siblings:Draft[],/** Paragens que escolhem antes desta: as anteriores e as escolhidas à mão. */fixed:Draft[],need:number,reservationId:string,refresh:number,open:boolean,only:boolean,errors:Record<string,string>,onOpen:()=>void,onChange:(p:Partial<Draft>)=>void,onRemove:()=>void,onTaken:(key:string,units:string[])=>void}){
+ const {key,arrival,departure,propertyId,unitIds,auto,pinned}=value;
  const [busy,setBusy]=useState<Set<string>|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0),[shownRooms,setShownRooms]=useState<string|null>(null);
  const nights=isDay(arrival)&&isDay(departure)?nightsBetween(arrival,departure):0,datesOk=nights>0&&nights<=730,holds=holdsRoom(value.status);
  // Quartos ocupados nas datas desta paragem, em todos os alojamentos. A própria reserva não conta.
@@ -56,17 +63,31 @@ function StayCard({value,properties,siblings,reservationId,refresh,open,only,err
  const blocked=useMemo(()=>{if(!busy)return null;const b=new Set(busy);for(const s of siblings)if(holdsRoom(s.status)&&overlaps(s,{arrival,departure}))s.unitIds.forEach(u=>b.add(u));return b},[busy,siblings,arrival,departure]);
  const taken=holds&&blocked?unitIds.filter(u=>blocked.has(u)):[],takenKey=taken.join();
  useEffect(()=>{onTaken(key,taken)},[key,takenKey]);
- const property=properties.find(p=>p.id===propertyId),units=property?.units||[],nameOf=(id:string)=>units.find(u=>u.id===id)?.number||value.names[id]||'?';
+ const property=properties.find(p=>p.id===propertyId);
+ // Sugestão de quartos: refaz-se quando mudam as pessoas, as datas ou o alojamento, enquanto ninguém mexer nos quartos.
+ const suggested=useMemo(()=>{if(!auto||!busy||!property)return null;const b=new Set(busy);for(const s of fixed)if(holdsRoom(s.status)&&overlaps(s,{arrival,departure}))s.unitIds.forEach(u=>b.add(u));
+  const free=property.units.filter(u=>!b.has(u.id)),pin=free.find(u=>u.id===pinned);
+  if(!pin)return suggestRooms(free,need);return [pin.id,...(pin.capacity?suggestRooms(free.filter(u=>u!==pin),need-pin.capacity):[])]},[auto,busy,property,fixed,arrival,departure,need,pinned]);
+ const suggestedKey=suggested?.join();
+ useEffect(()=>{if(suggested&&suggestedKey!==unitIds.join())onChange({unitIds:suggested})},[suggestedKey,unitIds]);
+ const units=property?.units||[],nameOf=(id:string)=>units.find(u=>u.id===id)?.number||value.names[id]||'?';
  const free=(p:OccupancyProperty)=>blocked?p.units.filter(u=>!blocked.has(u.id)).length:p.units.length;
  const groups=useMemo(()=>{const m=new Map<string,OccupancyUnit[]>();for(const u of units)m.set(u.category,[...(m.get(u.category)||[]),u]);return [...m].map(([name,list])=>({name,list:list.sort(byNumber)})).sort((a,b)=>a.name.localeCompare(b.name,'pt'))},[property]);
- const gone=unitIds.filter(id=>!units.some(u=>u.id===id)),first=units.find(u=>u.id===unitIds[0])?.category;
+ const gone=unitIds.filter(id=>!units.some(u=>u.id===id)),first=units.find(u=>u.id===pinned)?.category;
  // Abre já na tipologia do quarto escolhido no mapa.
- const visible=shownRooms??(unitIds.length===1&&first!==undefined?first:null);
+ const visible=shownRooms??first??null;
  const dates=(p:Partial<Draft>)=>{const a=p.arrival??arrival,d=p.departure??departure;onChange({...p,departure:isDay(a)&&(!isDay(d)||d<=a)&&p.arrival!==undefined?addDays(a,Math.max(1,Math.min(nights||1,730))):d})};
- const toggle=(id:string)=>onChange({unitIds:unitIds.includes(id)?unitIds.filter(x=>x!==id):[...unitIds,id]});
+ const pick=(ids:string[])=>onChange({unitIds:ids,auto:false}),toggle=(id:string)=>pick(unitIds.includes(id)?unitIds.filter(x=>x!==id):[...unitIds,id]);
  function setCount(list:OccupancyUnit[],n:number){const mine=unitIds.filter(id=>list.some(u=>u.id===id));
-  if(n<mine.length){const drop=new Set([...mine].sort((a,b)=>Number(taken.includes(b))-Number(taken.includes(a))).slice(0,mine.length-n));onChange({unitIds:unitIds.filter(id=>!drop.has(id))})}
-  else onChange({unitIds:[...unitIds,...list.filter(u=>!unitIds.includes(u.id)&&!blocked?.has(u.id)).slice(0,n-mine.length).map(u=>u.id)]})}
+  if(n<mine.length){const drop=new Set([...mine].sort((a,b)=>Number(taken.includes(b))-Number(taken.includes(a))).slice(0,mine.length-n));pick(unitIds.filter(id=>!drop.has(id)))}
+  else pick([...unitIds,...list.filter(u=>!unitIds.includes(u.id)&&!blocked?.has(u.id)).slice(0,n-mine.length).map(u=>u.id)])}
+ const seats=unitIds.reduce((n,u)=>n+(units.find(x=>x.id===u)?.capacity||0),0),unknown=units.some(u=>!u.capacity),forPeople=plural(need,'pessoa','pessoas');
+ const hint=!units.some(u=>u.capacity)?'A ficha deste alojamento não indica a lotação. Escolhe os quartos à mão.'
+  :!auto?`${plural(seats,'lugar','lugares')} para ${forPeople}.`
+  :!need&&!unitIds.length?'Os quartos já escolhidos nos outros alojamentos chegam para o grupo.'
+  :!unitIds.length?`Não há quartos livres${unknown?' com lotação na ficha':''} nestas datas.`
+  :seats<need?`Estão escolhidos todos os quartos livres${unknown?' com lotação na ficha':''}. Para quem falta, junta outro hotel nas mesmas datas.`
+  :`Sugestão para ${forPeople}, com ${plural(seats,'lugar','lugares')}. Podes ajustar.`;
  const bad=taken.length>0||Object.keys(errors).length>0;
  const summary=<><strong>{property?.name||(propertyId?'Alojamento fora das fichas':'Escolher alojamento')}</strong><small>{datesOk?`${shortDay(arrival)} a ${shortDay(departure)} · ${plural(nights,'noite','noites')}`:'Datas por indicar'} · {plural(unitIds.length,'quarto','quartos')}</small></>;
  if(!open)return <div className={'rsv-stay'+(bad?' bad':'')}><button type="button" className="rsv-stay-head" aria-expanded={false} onClick={onOpen}><span>{summary}</span>{value.status!=='confirmed'&&<em className={'rsv-status s-'+value.status}>{STATUS_LABEL[value.status]}</em>}<ChevronDown size={17}/></button>{bad&&<p className="rsv-error">{taken.length?'Há quartos ocupados nestas datas.':Object.values(errors)[0]}</p>}</div>;
@@ -74,16 +95,16 @@ function StayCard({value,properties,siblings,reservationId,refresh,open,only,err
   {!only&&<div className="rsv-stay-head"><span>{summary}</span>{value.status!=='confirmed'&&<em className={'rsv-status s-'+value.status}>{STATUS_LABEL[value.status]}</em>}<button type="button" aria-label="Retirar esta paragem" title="Retirar esta paragem" onClick={onRemove}><Trash2 size={16}/></button></div>}
   <div className="rsv-two"><F label="Check-in" required error={errors.arrival}>{p=><Input {...p} type="date" value={arrival} onChange={e=>dates({arrival:e.target.value})}/>}</F>
    <F label="Check-out" required error={errors.departure||(departure&&isDay(arrival)&&nights<1?'A saída tem de ser depois da entrada.':undefined)} hint={datesOk?plural(nights,'noite','noites'):undefined}>{p=><Input {...p} type="date" min={isDay(arrival)?addDays(arrival,1):undefined} value={departure} onChange={e=>dates({departure:e.target.value})}/>}</F></div>
-  <F label="Alojamento" required error={errors.propertyId}>{p=><Select value={property?propertyId:undefined} onValueChange={v=>{onChange({propertyId:v,unitIds:[]});setShownRooms(null)}}><SelectTrigger {...p} className="w-full"><SelectValue placeholder="Escolher alojamento"/></SelectTrigger><SelectContent>{properties.map(x=><SelectItem key={x.id} value={x.id} disabled={!x.units.length||(!!blocked&&!free(x)&&x.id!==propertyId)}>{x.name}<small className="rsv-count">{!x.units.length?'sem quartos':!blocked?plural(x.units.length,'quarto','quartos'):free(x)?plural(free(x),'livre','livres'):'completo'}</small></SelectItem>)}</SelectContent></Select>}</F>
+  <F label="Alojamento" required error={errors.propertyId}>{p=><Select value={property?propertyId:undefined} onValueChange={v=>{onChange({propertyId:v,unitIds:[],auto:true,pinned:undefined});setShownRooms(null)}}><SelectTrigger {...p} className="w-full"><SelectValue placeholder="Escolher alojamento"/></SelectTrigger><SelectContent>{properties.map(x=><SelectItem key={x.id} value={x.id} disabled={!x.units.length||(!!blocked&&!free(x)&&x.id!==propertyId)}>{x.name}<small className="rsv-count">{!x.units.length?'sem quartos':!blocked?plural(x.units.length,'quarto','quartos'):free(x)?plural(free(x),'livre','livres'):'completo'}</small></SelectItem>)}</SelectContent></Select>}</F>
   {property&&<div className="field"><span className="field-label">Quartos<span className="required"> *</span></span>
    {!datesOk?<p className="rsv-note">Escolhe primeiro as datas para veres os quartos livres.</p>
     :error?<p className="rsv-note">{error} <button type="button" className="rsv-link" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></p>
     :!blocked?<p className="rsv-note" role="status"><LoaderCircle size={15} className="spin"/> A ver que quartos estão livres…</p>
-    :<ul className="rsv-types">{groups.map(({name,list})=>{const on=list.filter(u=>unitIds.includes(u.id)).length,left=list.filter(u=>!blocked.has(u.id)).length,rooms=list.filter(u=>!blocked.has(u.id)||unitIds.includes(u.id)),show=visible===name&&!!rooms.length,seats=list[0].capacity;
+    :<><p className="rsv-note" aria-live="polite">{hint}{!auto&&need>0&&units.some(u=>u.capacity)&&<> <button type="button" className="rsv-link" onClick={()=>{onChange({auto:true,pinned:undefined});setShownRooms(null)}}>Sugerir quartos</button></>}</p><ul className="rsv-types">{groups.map(({name,list})=>{const on=list.filter(u=>unitIds.includes(u.id)).length,left=list.filter(u=>!blocked.has(u.id)).length,rooms=list.filter(u=>!blocked.has(u.id)||unitIds.includes(u.id)),show=visible===name&&!!rooms.length,seats=list[0].capacity;
       return <li key={name} className={on?'on':undefined}><div><button type="button" disabled={!rooms.length} aria-expanded={show} onClick={()=>setShownRooms(show?'\u0000':name)}><strong>{name||'Sem tipologia'}</strong><small>{seats?`${plural(seats,'pessoa','pessoas')} · `:''}{left?plural(left,'livre','livres'):'completo'}{!!rooms.length&&<ChevronDown size={14}/>}</small></button><Stepper hideLabel label={`Quartos ${name||'sem tipologia'}`} value={on} max={Math.max(on,left+list.filter(u=>unitIds.includes(u.id)&&blocked.has(u.id)).length)} onChange={n=>setCount(list,n)}/></div>
-       {show&&<div className="rsv-rooms" role="group" aria-label={`Quartos ${name}`}>{rooms.map(u=><button key={u.id} type="button" aria-pressed={unitIds.includes(u.id)} className={blocked.has(u.id)&&holds?'taken':undefined} onClick={()=>toggle(u.id)}>{u.number}</button>)}</div>}</li>})}</ul>}
+       {show&&<div className="rsv-rooms" role="group" aria-label={`Quartos ${name}`}>{rooms.map(u=><button key={u.id} type="button" aria-pressed={unitIds.includes(u.id)} className={blocked.has(u.id)&&holds?'taken':undefined} onClick={()=>toggle(u.id)}>{u.number}</button>)}</div>}</li>})}</ul></>}
    {!!gone.length&&<small className="rsv-warn"><TriangleAlert size={14}/> Já não {gone.length===1?'está na ficha':'estão na ficha'}: {gone.map(nameOf).join(', ')}.</small>}
-   {!!taken.length&&<small className="rsv-error" role="alert">{taken.length===1?`O quarto ${nameOf(taken[0])} está ocupado`:`Os quartos ${listed(taken.map(nameOf))} estão ocupados`} nestas datas. <button type="button" className="rsv-link" onClick={()=>onChange({unitIds:unitIds.filter(u=>!taken.includes(u))})}>Retirar {taken.length===1?'este quarto':'estes quartos'}</button></small>}
+   {!!taken.length&&<small className="rsv-error" role="alert">{taken.length===1?`O quarto ${nameOf(taken[0])} está ocupado`:`Os quartos ${listed(taken.map(nameOf))} estão ocupados`} nestas datas. <button type="button" className="rsv-link" onClick={()=>pick(unitIds.filter(u=>!taken.includes(u)))}>Retirar {taken.length===1?'este quarto':'estes quartos'}</button></small>}
    {errors.unitIds&&!taken.length&&<small className="rsv-error">{errors.unitIds}</small>}</div>}
  </div>;
 }
@@ -91,7 +112,7 @@ function StayCard({value,properties,siblings,reservationId,refresh,open,only,err
 export function ReservationForm({properties,start,onClose,onSaved}:{properties:OccupancyProperty[],start:ReservationStart,onClose:()=>void,onSaved:(r:Reservation)=>void}){
  const edit=start.edit;
  const [id]=useState(()=>edit?.id||newId());
- const [stays,setStays]=useState<Draft[]>(()=>edit?edit.stays.map(s=>({key:newId(),propertyId:s.propertyId,arrival:s.arrival,departure:s.departure,status:s.status,unitIds:s.units.map(u=>u.id),names:Object.fromEntries(s.units.map(u=>[u.id,u.number]))})):[{key:newId(),propertyId:start.propertyId||'',arrival:start.arrival,departure:addDays(start.arrival,1),status:'confirmed',unitIds:start.unitId?[start.unitId]:[],names:{}}]);
+ const [stays,setStays]=useState<Draft[]>(()=>edit?edit.stays.map(s=>({key:newId(),propertyId:s.propertyId,arrival:s.arrival,departure:s.departure,status:s.status,unitIds:s.units.map(u=>u.id),names:Object.fromEntries(s.units.map(u=>[u.id,u.number])),auto:false})):[{key:newId(),propertyId:start.propertyId||'',arrival:start.arrival,departure:addDays(start.arrival,1),status:'confirmed',unitIds:start.unitId?[start.unitId]:[],names:{},auto:true,pinned:start.unitId}]);
  const [openStay,setOpenStay]=useState(()=>stays.length===1?stays[0].key:''),[takenBy,setTakenBy]=useState<Record<string,string[]>>({}),[refresh,setRefresh]=useState(0);
  const [group,setGroup]=useState({adults:edit?.adults??2,children:edit?.children??0});
  const [channel,setChannel]=useState(edit?.channel||''),[total,setTotal]=useState(edit?.totalCents==null?'':(edit.totalCents/100).toFixed(2).replace('.',',')),[notes,setNotes]=useState(edit?.notes||'');
@@ -107,11 +128,11 @@ export function ReservationForm({properties,start,onClose,onSaved}:{properties:O
  const onTaken=useRef((key:string,units:string[])=>setTakenBy(t=>(t[key]||[]).join()===units.join()?t:{...t,[key]:units})).current;
  /** Outra paragem: nas mesmas datas (grupo dividido por hotéis) ou a seguir à última (circuito). */
  function addStay(next:boolean){const l=stays.reduce((a,b)=>b.departure>a.departure?b:a),n=isDay(l.arrival)&&isDay(l.departure)?Math.max(1,nightsBetween(l.arrival,l.departure)):1,arrival=next&&isDay(l.departure)?l.departure:l.arrival;
-  const s:Draft={key:newId(),propertyId:'',arrival,departure:isDay(arrival)?addDays(arrival,n):'',status:stays.every(x=>x.status==='pending')?'pending':'confirmed',unitIds:[],names:{}};setStays([...stays,s]);setOpenStay(s.key);setTried(false)}
+  const s:Draft={key:newId(),propertyId:'',arrival,departure:isDay(arrival)?addDays(arrival,n):'',status:stays.every(x=>x.status==='pending')?'pending':'confirmed',unitIds:[],names:{},auto:true};setStays([...stays,s]);setOpenStay(s.key);setTried(false)}
  function removeStay(key:string){const rest=stays.filter(s=>s.key!==key);setStays(rest);setOpenStay(rest.length===1?rest[0].key:'');setTakenBy(({[key]:_,...t})=>t)}
 
  const cents=total.trim()===''?null:parseEuroToCents(total);
- const input={id,version:edit?.version??0,stays:stays.map(({key,names,...s})=>s),...group,channel,totalCents:cents,notes,guest,saveGuest:guest.version>0&&touchedGuest};
+ const input={id,version:edit?.version??0,stays:stays.map(({key,names,auto,pinned,...s})=>s),...group,channel,totalCents:cents,notes,guest,saveGuest:guest.version>0&&touchedGuest};
  const parsed=reservationSchema.safeParse({...input,totalCents:Number.isNaN(cents)?-1:cents}),errors:Record<string,string>={};
  if(!parsed.success)for(const i of parsed.error.issues)errors[i.path.join('.')]??=i.message;
  if(Number.isNaN(cents))errors.totalCents='Indica o valor em euros, por exemplo 180 ou 180,50.';
@@ -123,8 +144,9 @@ export function ReservationForm({properties,start,onClose,onSaved}:{properties:O
  // Só avisa da lotação quando a ficha a indica para todos os quartos escolhidos.
  const seats=active.map(s=>{const p=properties.find(x=>x.id===s.propertyId),caps=s.unitIds.map(u=>p?.units.find(x=>x.id===u)?.capacity);return caps.every(Boolean)?{arrival:s.arrival,departure:s.departure,seats:caps.reduce<number>((n,c)=>n+c!,0)}:null});
  const short=seats.length&&seats.every(s=>s!==null)?shortNight(seats as {arrival:string,departure:string,seats:number}[],total_):null;
+ const before=useMemo(()=>stays.map((s,i)=>stays.filter((x,j)=>j<i||(j>i&&!x.auto))),[stays]),needs=stays.map((s,i)=>isDay(s.arrival)&&isDay(s.departure)?peopleLeft(s,before[i],total_,properties):total_);
  const missing=sibaMissing(guest);
- const snapshot=JSON.stringify([stays.map(({names,...s})=>s),group,channel,total,notes,mode==='search'?null:guest,query.trim()]),[baseline]=useState(snapshot),dirty=snapshot!==baseline;
+ const snapshot=JSON.stringify([stays.map(({names,...s})=>s.auto?{...s,unitIds:[]}:s),group,channel,total,notes,mode==='search'?null:guest,query.trim()]),[baseline]=useState(snapshot),dirty=snapshot!==baseline;
 
  const choose=({stays:_,...g}:FoundGuest)=>{setGuest(g);setTouchedGuest(false);setMode('picked');setDuplicate(null);setError('')};
  function create(){const q=query.trim(),g=emptyGuest();if(q.includes('@'))g.email=q;else if(/^[+\d][\d\s().-]+$/.test(q))g.phone=q;else{const [first='',...rest]=q.split(/\s+/);g.firstName=first;g.lastName=rest.join(' ')}setGuest(g);setTouchedGuest(false);setDuplicate(null);setMode('form')}
@@ -147,7 +169,7 @@ export function ReservationForm({properties,start,onClose,onSaved}:{properties:O
    <div className="rsv-col">
     <Section icon={Users} title="Pessoas"><div className="rsv-people"><Stepper label="Adultos" value={group.adults} min={1} max={2000} onChange={adults=>setGroup(g=>({...g,adults}))}/><Stepper label="Crianças" value={group.children} max={2000} onChange={children=>setGroup(g=>({...g,children}))}/></div></Section>
     <Section icon={BedDouble} title="Alojamentos e quartos">
-     {stays.map((s,i)=><StayCard key={s.key} value={s} properties={properties} siblings={stays.filter(x=>x!==s)} reservationId={id} refresh={refresh} open={stays.length===1||openStay===s.key} only={stays.length===1} errors={stayErrors(i)} onOpen={()=>setOpenStay(s.key)} onChange={p=>patchStay(s.key,p)} onRemove={()=>removeStay(s.key)} onTaken={onTaken}/>)}
+     {stays.map((s,i)=><StayCard key={s.key} value={s} properties={properties} siblings={stays.filter(x=>x!==s)} fixed={before[i]} need={needs[i]} reservationId={id} refresh={refresh} open={stays.length===1||openStay===s.key} only={stays.length===1} errors={stayErrors(i)} onOpen={()=>setOpenStay(s.key)} onChange={p=>patchStay(s.key,p)} onRemove={()=>removeStay(s.key)} onTaken={onTaken}/>)}
      {short&&<p className="rsv-warn"><TriangleAlert size={15}/><span>Na noite de {shortDay(short.day)}, os quartos levam {plural(short.seats,'pessoa','pessoas')} e o grupo tem {total_}. Podes guardar na mesma.</span></p>}
      <div className="rsv-add"><Button type="button" variant="outline" size="sm" onClick={()=>addStay(false)}><Hotel/> Outro hotel, mesmas datas</Button><Button type="button" variant="outline" size="sm" onClick={()=>addStay(true)}><CalendarDays/> Paragem seguinte</Button></div></Section>
    </div>
