@@ -1,13 +1,20 @@
-import {holdsRoom,localDay,type SlimReservation} from "./reservation";
+import {addDays,holdsRoom,localDay,type SlimReservation} from "./reservation";
 export type OccupancyUnit={id:string,number:string,category:string,/** Pessoas que a tipologia leva, quando a ficha o diz. */capacity:number|null};
 export type OccupancyProperty={id:string,name:string,city:string,units:OccupancyUnit[]};
-export type Month={y:number,m:number};
-export const monthOf=(d:Date):Month=>({y:d.getFullYear(),m:d.getMonth()});
-export const shiftMonth=({y,m}:Month,by:number):Month=>monthOf(new Date(y,m+by,1));
-export const monthLabel=({y,m}:Month)=>{const n=new Date(y,m,1).toLocaleDateString("pt-PT",{month:"long"});return `${n[0].toUpperCase()}${n.slice(1)} ${y}`};
-export type Day={iso:string,day:number,letter:string,weekend:boolean,today:boolean};
-export function monthDays({y,m}:Month,now=new Date()):Day[]{
- return Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{const w=new Date(y,m,i+1).getDay();return {iso:localDay(new Date(y,m,i+1)),day:i+1,letter:"DSTQQSS"[w],weekend:w===0||w===6,today:now.getFullYear()===y&&now.getMonth()===m&&now.getDate()===i+1}});
+/** O mapa mostra um mês a contar de hoje: hoje é sempre o primeiro dia. `n` anda meses para a frente ou para trás a partir daí, sem dias repetidos nem saltados. */
+export function windowStart(today:string,n:number){const [y,m,d]=today.split("-").map(Number);return localDay(new Date(y,m-1+n,Math.min(d,new Date(y,m+n,0).getDate())))}
+/** Em que janela cai um dia. */
+export function windowOf(today:string,day:string){let n=0;while(day<windowStart(today,n))n--;while(day>=windowStart(today,n+1))n++;return n}
+export type Day={iso:string,day:number,letter:string,weekend:boolean,today:boolean,/** Dia 1, onde muda o mês. */first:boolean};
+export function daysBetween(from:string,to:string,today:string):Day[]{
+ const out:Day[]=[];for(let iso=from;iso<to;iso=addDays(iso,1)){const w=new Date(iso+"T00:00:00Z").getUTCDay(),day=Number(iso.slice(8));out.push({iso,day,letter:"DSTQQSS"[w],weekend:w===0||w===6,today:iso===today,first:day===1})}
+ return out;
+}
+/** Os meses que a janela atravessa e quantos dias mostra de cada um. */
+export function monthSpans(days:Day[]){
+ const out:{key:string,label:string,short:string,span:number}[]=[];
+ for(const d of days){const key=d.iso.slice(0,7),last=out[out.length-1];if(last?.key===key){last.span++;continue}const n=new Date(d.iso+"T00:00:00Z").toLocaleDateString("pt-PT",{month:"long",timeZone:"UTC"}),label=n[0].toUpperCase()+n.slice(1);out.push({key,label:`${label} ${key.slice(0,4)}`,short:label.slice(0,3),span:1})}
+ return out;
 }
 const fold=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 /** Pelo nome ou localidade mostra o alojamento inteiro; pelo quarto ou tipologia, só os quartos encontrados. */
