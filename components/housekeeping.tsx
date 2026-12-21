@@ -1,6 +1,6 @@
 "use client";
 import {useMemo,useState} from 'react';
-import {BedDouble,Camera,CheckCheck,ChevronLeft,ChevronRight,LoaderCircle,MessageSquare,Play,Plus,Search,TriangleAlert,User,Users} from 'lucide-react';
+import {BedDouble,RotateCcw,Camera,CheckCheck,ChevronLeft,ChevronRight,LoaderCircle,MessageSquare,Play,Plus,Search,TriangleAlert,User,Users} from 'lucide-react';
 import {toast} from 'sonner';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -38,7 +38,7 @@ export default function Housekeeping(){
   <div className="page-heading ops-heading"><div><div className="eyebrow">OPERAÇÃO</div><h1>Housekeeping</h1><p>Os quartos para limpar em cada dia. As saídas aparecem sozinhas; o resto acrescenta-se aqui.</p></div>
    {canEdit&&ctx&&<Button className="primary-btn ops-new" onClick={()=>setOpen(blank('cleaning',ctx,{day:data!.day}))}><Plus/> Nova limpeza</Button>}</div>
   <div className="ops-bar">
-   <div className="ops-day"><button type="button" aria-label="Dia anterior" onClick={()=>day&&setDay(addDays(day,-1))}><ChevronLeft size={18}/></button><label><span className="sr-only">Dia</span><Input type="date" value={day} onChange={e=>e.target.value&&setDay(e.target.value)}/></label><button type="button" aria-label="Dia seguinte" onClick={()=>day&&setDay(addDays(day,1))}><ChevronRight size={18}/></button>{data&&!today&&<Button variant="outline" size="sm" onClick={()=>setDay(data.today)}>Hoje</Button>}</div>
+   <div className="ops-day"><button type="button" className="ops-nav" aria-label="Dia anterior" onClick={()=>day&&setDay(addDays(day,-1))}><ChevronLeft size={18}/></button><label><span className="sr-only">Dia</span><Input type="date" value={day} onChange={e=>e.target.value&&setDay(e.target.value)}/></label><button type="button" className="ops-nav" aria-label="Dia seguinte" onClick={()=>day&&setDay(addDays(day,1))}><ChevronRight size={18}/></button>{data&&!today&&<button type="button" className="ops-today" onClick={()=>setDay(data.today)}><RotateCcw size={15}/> Hoje</button>}</div>
    <div className="ops-switch" role="group" aria-label="Ver"><button type="button" aria-pressed={tab==='tasks'} onClick={()=>setTab('tasks')}>Limpezas{data?` ${n.open}`:''}</button><button type="button" aria-pressed={tab==='rooms'} onClick={()=>setTab('rooms')}>Quartos</button></div>
   </div>
   <div className="ops-filters"><div className="bar-search"><Search size={14}/><Input aria-label="Procurar quarto" value={query} placeholder="Procurar quarto" onChange={e=>setQuery(e.target.value)}/></div>
