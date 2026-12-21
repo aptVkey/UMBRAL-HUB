@@ -96,6 +96,7 @@ export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,ho
       <li><a href={href(lang,'resolucao-de-litigios')}>{t.disputes}</a></li>
       {c.complaintsUrl&&<li><a href={c.complaintsUrl} target="_blank" rel="noopener noreferrer">{t.complaints}</a></li>}
       <li><a href={href(lang,'signup')}>{t.club}</a></li>
+      <li><a href={href(lang,'carreiras')}>{t.careers}</a></li>
      </ul>
      <div className="ws-footer-contact">{c.email&&<><p className="ws-footer-h">{t.email}</p><a href={`mailto:${c.email}`}>{c.email}</a></>}{c.phone&&<><p className="ws-footer-h">{t.phone}</p><a href={`tel:${c.phone.replace(/\s/g,'')}`}>{c.phone}</a></>}</div>
      <div className="ws-footer-note">{pickText(c.newsletterTitle,lang)&&<p className="ws-footer-h">{pickText(c.newsletterTitle,lang)}</p>}{pickText(c.newsletterText,lang)&&<p className="ws-footer-text">{pickText(c.newsletterText,lang)}</p>}<a className="ws-footer-btn" href={href(lang,'signup')}>{t.subscribe}<GoIcon/></a></div>
@@ -229,6 +230,8 @@ export function AboutPage({data,stats}:{data:SiteData,stats:{properties:number,u
    <section className="ws-ab-row"><AboutMosaic images={a.identity.images}/><Text b={a.identity}/></section>
    {team.length>0&&<section className="ws-ab-team" id="equipa"><header>{p(a.teamKicker)&&<p className="ws-opp-kicker">{p(a.teamKicker)}</p>}{p(a.teamTitle)&&<h2>{p(a.teamTitle)}</h2>}</header>
     <ul>{team.map((m,i)=><li key={i}>{m.photo?<img src={siteMediaUrl(m.photo)} alt="" loading="lazy"/>:<span className="ws-ab-nophoto"/>}<h3>{m.name}</h3>{p(m.role)&&<p>{p(m.role)}</p>}</li>)}</ul></section>}
+   {/* Por baixo da equipa: convite para as vagas em aberto (página Carreiras). */}
+   <section className="ws-ab-join"><div><h2>{t.joinTitle}</h2><p>{t.joinText}</p></div><a className="ws-footer-btn" href={href(lang,'carreiras')}>{t.joinCta}<GoIcon/></a></section>
   </div>
  </Shell>;
 }

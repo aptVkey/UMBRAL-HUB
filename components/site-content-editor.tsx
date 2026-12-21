@@ -13,6 +13,7 @@ import {ImageField} from '@/components/site-image-field';
 import {TextField} from '@/components/site-editor/text-field';
 import {LogosEditor} from '@/components/site-editor/logos';
 import {TeamEditor} from '@/components/site-editor/team';
+import {JobsEditor} from '@/components/careers-jobs';
 import {PAGES,getAt,setAt,normalize,pathsOf,statTexts,textsOf,type PageId,type Section,type TextSpec} from '@/components/site-editor/config';
 import {href} from '@/components/site/links';
 import {SITE_LANGS,SITE_LANG_LABEL,siteContentSchema,siteMediaUrl,type SiteContent,type SiteLang,type SiteText,type TeamMember} from '@/lib/site';
@@ -119,6 +120,7 @@ export default function SiteContentEditor({onStateChange}:{onStateChange:(s:{dir
      :toTranslate.length?<Button variant="outline" size="sm" onClick={()=>translate(toTranslate,false)}><Languages/> Traduzir {toTranslate.length} {toTranslate.length===1?'texto':'textos'}</Button>
      :<button type="button" className="se-retranslate" onClick={()=>ask({title:'Traduzir esta página de novo?',desc:'As traduções atuais em inglês, espanhol e francês são substituídas, incluindo as que foram corrigidas à mão. Só ficam no site quando guardares.',label:'Traduzir de novo',action:()=>translate(texts,true)})}><CircleCheck/> Tudo traduzido. Traduzir de novo</button>}</div>}
     {page.id==='equipa'&&<TeamEditor team={base.about.team} onSave={saveTeam}/>}
+    {page.id==='carreiras'&&<JobsEditor/>}
     <div hidden={page.id!=='mensagens'}><SiteMessages onUnread={setUnread}/></div>
     {page.sections.map(s=><section className="panel se-section" key={`${page.id}-${s.title}`}>
      <div className="se-section-head"><h3>{s.title}</h3>{s.desc&&<p>{s.desc}</p>}</div>

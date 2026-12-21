@@ -11,11 +11,12 @@ export const LEVEL_LABEL:Record<Level,string>={none:"Sem acesso",view:"Consulta"
 export const ROLES=["Administrador","Editor","Contribuidor","Leitor","Personalizado"] as const;
 export type Role=typeof ROLES[number];
 export type AreaMap=Record<AreaKey,Level>;
+/** RH (candidatos e CV) é sensível: Leitor e Contribuidor não o recebem por defeito. */
 export const allAreas=(level:Level):AreaMap=>({reservations:level,operations:level,properties:level,corporates:level,partnerships:level,campaigns:level,training:level,tools:level,operators:level,reviews:level,orgchart:level,ecommerce:level,hr:level});
 /** Áreas criadas depois de a equipa já existir: o nível que as pessoas sem esse campo guardado recebem. */
 export const AREA_DEFAULTS:Partial<AreaMap>={orgchart:"view",ecommerce:"none",reservations:"none",operations:"none",hr:"none"};
-export const ROLE_INFO:Record<Role,string>={Administrador:"Acesso total, incluindo definições e gestão da equipa.",Editor:"Consulta e edita todas as áreas, sem gerir a equipa.",Contribuidor:"Propõe alterações em todas as áreas. As alterações só ficam visíveis depois de um editor ou administrador as aprovar.",Leitor:"Consulta todas as áreas, sem poder alterar dados.",Personalizado:"Escolhes o nível de acesso de cada área."};
-export function presetAreas(role:Role,current:AreaMap):AreaMap{return role==="Administrador"||role==="Editor"?allAreas("edit"):role==="Contribuidor"?allAreas("propose"):role==="Leitor"?allAreas("view"):current;}
+export const ROLE_INFO:Record<Role,string>={Administrador:"Acesso total, incluindo definições e gestão da equipa.",Editor:"Consulta e edita todas as áreas, sem gerir a equipa.",Contribuidor:"Propõe alterações em todas as áreas, exceto RH. As alterações só ficam visíveis depois de um editor ou administrador as aprovar.",Leitor:"Consulta todas as áreas, exceto RH, sem poder alterar dados.",Personalizado:"Escolhes o nível de acesso de cada área."};
+export function presetAreas(role:Role,current:AreaMap):AreaMap{return role==="Administrador"||role==="Editor"?allAreas("edit"):role==="Contribuidor"?{...allAreas("propose"),hr:"none"}:role==="Leitor"?{...allAreas("view"),hr:"none"}:current;}
 const areaLevel=z.enum(LEVELS);
 export const memberSchema=z.object({
  id:z.string().uuid(),version:z.number().int().min(0),
@@ -36,7 +37,7 @@ export const memberSchema=z.object({
 export type Member=z.infer<typeof memberSchema>;
 export type SavedMember=Member&{updatedAt:string};
 export type Me={email:string;name:string;role:Role|null;isAdmin:boolean;implicit:boolean;noAccess:boolean;areas:AreaMap;propertyIds:string[]|null;toolCategories:string[]};
-export function newMember():Member{return {id:newId(),version:0,name:"",email:"",role:"Leitor",status:"Ativo",areas:allAreas("view"),toolCategories:[],propertyScope:"all",propertyIds:[]};}
+export function newMember():Member{return {id:newId(),version:0,name:"",email:"",role:"Leitor",status:"Ativo",areas:{...allAreas("view"),hr:"none"},toolCategories:[],propertyScope:"all",propertyIds:[]};}
 /** Administradores têm sempre acesso total, independentemente do que estiver guardado. */
 export function normalizeMember(m:Member):Member{return m.role==="Administrador"?{...m,areas:allAreas("edit"),toolCategories:[],propertyScope:"all",propertyIds:[]}:m.propertyScope==="all"?{...m,propertyIds:[]}:m;}
 export const atLeast=(have:Level,need:"view"|"edit")=>need==="view"?have!=="none":have==="edit";

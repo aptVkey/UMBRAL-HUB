@@ -28,7 +28,7 @@ export async function getAccess(request:Request):Promise<Access>{
  return {...base,name:m.name||email,role:row.role,isAdmin:false,implicit:false,noAccess:false,areas:areasFor(row.role,m),propertyIds,toolCategories:m.toolCategories||[]};
 }
 /** Níveis efetivos de cada área para uma função (mesma regra usada no getAccess). */
-export const areasFor=(role:Role,m:Pick<Member,"areas">):AreaMap=>role==="Administrador"||role==="Editor"?allAreas("edit"):role==="Leitor"?allAreas("view"):{...none,...AREA_DEFAULTS,...m.areas};
+export const areasFor=(role:Role,m:Pick<Member,"areas">):AreaMap=>role==="Administrador"||role==="Editor"?allAreas("edit"):role==="Leitor"?{...allAreas("view"),hr:"none"}:{...none,...AREA_DEFAULTS,...m.areas};
 /** Devolve o acesso ou a resposta 403. Com várias áreas, basta uma cumprir o nível pedido. */
 export async function guard(request:Request,area:AreaKey|AreaKey[],level:"view"|"edit"):Promise<{access:Access}|{response:Response}>{
  const access=await getAccess(request),list=Array.isArray(area)?area:[area];

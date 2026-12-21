@@ -1,4 +1,4 @@
-import {House,Info,Users,Phone,Crown,Scale,PanelBottom,Search,Inbox,type LucideIcon} from 'lucide-react';
+import {House,Info,Users,Phone,Crown,Scale,PanelBottom,Search,Inbox,BriefcaseBusiness,type LucideIcon} from 'lucide-react';
 import type {SiteContent} from '@/lib/site';
 
 /**
@@ -11,7 +11,7 @@ export type TextSpec={path:string,label:string,rows:number,max:number,hint?:stri
 export type ImageSpec={path:string,label:string,help?:string,fit?:'contain',ratio?:string};
 export type InputSpec={path:string,label:string,placeholder?:string,type?:'email'|'tel'|'url'};
 export type Section={title:string,desc?:string,texts?:TextSpec[],images?:ImageSpec[],inputs?:InputSpec[],extra?:'stats'|'logos'|'team'|'indexable',note?:string};
-export type PageId='home'|'sobre'|'equipa'|'contactos'|'club'|'litigios'|'rodape'|'google'|'mensagens';
+export type PageId='home'|'sobre'|'equipa'|'carreiras'|'contactos'|'club'|'litigios'|'rodape'|'google'|'mensagens';
 export type Page={id:PageId,group:'Páginas'|'Todo o site'|'Caixa de entrada',label:string,icon:LucideIcon,desc:string,sitePath?:string,sections:Section[]};
 
 const mosaic=(b:'essence'|'identity'):ImageSpec[]=>[{path:`about.${b}.images.0`,label:'Alta, à esquerda',ratio:'3/4'},{path:`about.${b}.images.1`,label:'Em cima, à direita',ratio:'3/4'},{path:`about.${b}.images.2`,label:'Em baixo, à direita',ratio:'3/4'}];
@@ -37,6 +37,11 @@ export const PAGES:Page[]=[
   {title:'Equipa',desc:'O título desta secção. As pessoas gerem-se no separador Equipa.',texts:[{path:'about.teamKicker',label:'Antetítulo',rows:1,max:60},{path:'about.teamTitle',label:'Título',rows:1,max:120}],extra:'team'},
  ]},
  {id:'equipa',group:'Páginas',label:'Equipa',icon:Users,desc:'As pessoas que aparecem no fim da página "Sobre nós", por esta ordem.',sitePath:'sobre-nos#equipa',sections:[]},
+ {id:'carreiras',group:'Páginas',label:'Carreiras',icon:BriefcaseBusiness,desc:'Ofertas de emprego. Cada vaga publicada tem a sua página com formulário; as candidaturas chegam ao RH, em Processo de recrutamento.',sitePath:'carreiras',sections:[
+  {title:'Capa',desc:'Sem imagem, a página abre só com o título. Vazios, usam o texto de origem.',images:[{path:'careersImage',label:'Imagem de fundo (opcional)',ratio:'16/9',help:'Na horizontal, com pelo menos 1920 px de largura.'}],
+   texts:[{path:'careersTitle',label:'Título',rows:1,max:120,hint:'Vem fazer parte da equipa Umbral'},{path:'careersIntro',label:'Texto de abertura',rows:4,max:1200,hint:'Uma linha em branco separa parágrafos.',tools:['bold']}]},
+  {title:'Aviso de novas candidaturas',desc:'Cada candidatura recebida pelo site gera um email para este endereço (sem o CV, que fica só no hub). Vazio: não envia email.',inputs:[{path:'careersEmail',label:'Email de recrutamento',placeholder:'rh@byumbral.com',type:'email'}]},
+ ]},
  {id:'contactos',group:'Páginas',label:'Contactos',icon:Phone,desc:'A página de contactos. As mensagens do formulário chegam ao separador Mensagens.',sitePath:'contactos',sections:[
   {title:'Texto de abertura',texts:[{path:'contactIntro',label:'Texto por baixo de "Estamos aqui para ti!"',rows:2,max:600}]},
   {title:'Contactos',desc:'O que ficar vazio não aparece no site. Email e telefone saem também no rodapé.',inputs:[{path:'email',label:'Email de reservas',placeholder:'reservations@byumbral.com',type:'email'},{path:'phone',label:'Telefone',placeholder:'+351 …',type:'tel'},{path:'whatsapp',label:'WhatsApp',placeholder:'+351 …',type:'tel'}]},

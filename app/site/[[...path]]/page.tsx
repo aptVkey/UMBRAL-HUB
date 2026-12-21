@@ -7,6 +7,9 @@ import {loadSiteContent,loadSiteProperties,loadSiteReviews,loadSiteRatings,loadP
 import {HomePage,ListingPage,RegionPage,PropertyPage,AboutPage,ContactPage,ClubPage,TextPage,displayName,type SiteData} from "@/components/site/views";
 import {DraftListingPage,DraftPropertyPage} from "@/components/site/draft/views";
 import {href,photoSrc} from "@/components/site/links";
+import {CareersPage,JobPage,SPONTANEOUS_SLUG} from "@/components/site/careers";
+import {publicOpening,publicOpenings} from "@/lib/careers-server";
+import type {Opening} from "@/lib/careers";
 export const dynamic="force-dynamic";
 
 type Route={lang:SiteLang,rest:string[]};
@@ -14,7 +17,9 @@ const parse=(path:string[]|undefined):Route=>{const parts=(path||[]).map(decodeU
 /** Os dados são lidos uma vez por pedido (metadados e página partilham). */
 const load=cache(async()=>{const [content,props]=await Promise.all([loadSiteContent(),loadSiteProperties()]);return {content,props}});
 
-type View={kind:"home"|"listing"|"404"|"sobre-nos"|"contactos"|"signup"|"resolucao-de-litigios"}|{kind:"property",x:SiteProperty}|{kind:"draft"}|{kind:"draft-property",x:SiteProperty}|{kind:"region",region:SiteRegionKey};
+type View={kind:"home"|"listing"|"404"|"sobre-nos"|"contactos"|"signup"|"resolucao-de-litigios"|"carreiras"}|{kind:"job",slug:string}|{kind:"property",x:SiteProperty}|{kind:"draft"}|{kind:"draft-property",x:SiteProperty}|{kind:"region",region:SiteRegionKey};
+/** Vaga pedida no endereço: null é a candidatura espontânea; undefined, não existe (ou ainda é rascunho). */
+const loadJob=cache(async(slug:string):Promise<Opening|null|undefined>=>slug===SPONTANEOUS_SLUG?null:(await publicOpening(slug))??undefined);
 function resolve(r:Route,props:SiteProperty[]):View{
  const [a,b,c]=r.rest;
  if(!a)return {kind:"home"};
@@ -22,6 +27,8 @@ function resolve(r:Route,props:SiteProperty[]):View{
  if(a==="propriedades"&&b&&!c){const x=props.find(p=>p.slug===b);return x?{kind:"property",x}:{kind:"404"}}
  /** Esboço da nova lista e da nova página de alojamento (só em português, nunca indexado). */
  if(a==="esboco"&&r.lang==="pt"&&!c){if(!b)return {kind:"draft"};const x=props.find(p=>p.slug===b);return x?{kind:"draft-property",x}:{kind:"404"}}
+ /** Carreiras: lista de vagas, página de cada vaga e candidatura espontânea. */
+ if(a==="carreiras"&&!c)return b?{kind:"job",slug:b}:{kind:"carreiras"};
  if(a==="localizacao"&&b&&!c&&SITE_REGIONS.some(s=>s.key===b))return {kind:"region",region:b as SiteRegionKey};
  if(r.rest.length===1&&["sobre-nos","contactos","signup","resolucao-de-litigios"].includes(a))return {kind:a as "sobre-nos"};
  return {kind:"404"};
@@ -40,6 +47,8 @@ export async function generateMetadata({params}:{params:Promise<{path?:string[]}
  else if(view.kind==="contactos")title=`${t.contacts} – UMBRAL`;
  else if(view.kind==="signup")title=`${t.club} – UMBRAL`;
  else if(view.kind==="resolucao-de-litigios")title=`${t.disputes} – UMBRAL`;
+ else if(view.kind==="carreiras")title=`${t.careers} – UMBRAL`;
+ else if(view.kind==="job"){const o=await loadJob(view.slug);title=o===undefined?`${t.notFound} – UMBRAL`:`${o?pickText(o.title,r.lang):t.spontaneous} | ${t.careers} – UMBRAL`;if(o)description=(pickText(o.summary,r.lang)||pickText(o.description,r.lang)).replace(/[#*]/g,"").replace(/\s+/g," ").slice(0,160)}
  else if(view.kind==="404")title=`${t.notFound} – UMBRAL`;
  const path=pathOf(r);
  return {title,description,robots:content.indexable&&view.kind!=="404"&&!view.kind.startsWith("draft")?{index:true,follow:true}:{index:false,follow:false},
@@ -60,6 +69,8 @@ export default async function SitePage({params}:{params:Promise<{path?:string[]}
   case "sobre-nos":return <AboutPage data={data} stats={await siteStats(props)}/>;
   case "contactos":return <ContactPage data={data}/>;
   case "signup":return <ClubPage data={data}/>;
+  case "carreiras":return <CareersPage data={data} openings={await publicOpenings()}/>;
+  case "job":{const o=await loadJob(view.slug);if(o===undefined)notFound();return <JobPage data={data} opening={o}/>}
   case "resolucao-de-litigios":return <TextPage data={data} path={pathOf(r)} title={t.disputes} text={pickText(content.disputes,r.lang)}/>;
   default:notFound();
  }

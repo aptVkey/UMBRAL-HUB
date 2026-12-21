@@ -123,6 +123,10 @@ export const siteContentSchema=z.object({
  fundingUrl:url,
  /** Página "Sobre nós" (réplica do byumbral.com): capa, 3 blocos de texto com fotos, parceiros, distinção e equipa. */
  about:aboutSchema,
+ /** Página "Carreiras": capa e texto de abertura. As vagas vêm do RH (tabela job_openings). */
+ careersImage:image,careersTitle:siteText(120),careersIntro:siteText(1200),
+ /** Para onde vai o aviso de cada candidatura recebida pelo site. Vazio: só fica no hub. */
+ careersEmail:z.string().trim().max(180).refine(v=>!v||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),"Email inválido.").default(""),
 });
 export type SiteContent=z.infer<typeof siteContentSchema>;
 
