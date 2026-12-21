@@ -9,9 +9,8 @@ import {NativeSelect,NativeSelectOption} from '@/components/ui/native-select';
 import {TASK_STATUS_LABEL} from '@/lib/day';
 import {categoryLabel,toInput,type Housekeeping as Data,type OpsTask,type RoomState} from '@/lib/ops';
 import {addDays,longDay} from '@/lib/reservation';
-import {blank,call,people,saveTask,StatusChip,TaskSheet,useRefresh,type Ctx} from '@/components/ops-ui';
+import {blank,call,people,shortDay,saveTask,StatusChip,TaskSheet,useRefresh,type Ctx} from '@/components/ops-ui';
 
-const shortDay=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.','');
 const plain=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const STATE:Record<RoomState['state'],string>={occupied:'Ocupado',departure:'Saída hoje',turnover:'Sai e entra',arrival:'Entrada hoje',vacant:'Livre'};
 type Filter='open'|'todo'|'doing'|'done'|'arriving'|'all';
@@ -42,7 +41,7 @@ export default function Housekeeping(){
    <div className="ops-switch" role="group" aria-label="Ver"><button type="button" aria-pressed={tab==='tasks'} onClick={()=>setTab('tasks')}>Limpezas{data?` ${n.open}`:''}</button><button type="button" aria-pressed={tab==='rooms'} onClick={()=>setTab('rooms')}>Quartos</button></div>
   </div>
   <div className="ops-filters"><div className="bar-search"><Search size={14}/><Input aria-label="Procurar quarto" value={query} placeholder="Procurar quarto" onChange={e=>setQuery(e.target.value)}/></div>
-   {data&&data.properties.length>1&&<NativeSelect aria-label="Alojamento" value={home} onChange={e=>setHome(e.target.value)}><NativeSelectOption value="">Todos os alojamentos</NativeSelectOption>{data.properties.map(p=><NativeSelectOption key={p.id} value={p.id}>{p.name}</NativeSelectOption>)}</NativeSelect>}
+   {data&&data.properties.length>1&&<NativeSelect aria-label="Alojamento" value={home} onChange={e=>setHome(e.target.value)}><NativeSelectOption value="">Alojamentos</NativeSelectOption>{data.properties.map(p=><NativeSelectOption key={p.id} value={p.id}>{p.name}</NativeSelectOption>)}</NativeSelect>}
    {tab==='tasks'&&<button type="button" className="ops-toggle" aria-pressed={mine} onClick={()=>setMine(m=>!m)}><User size={15}/> As minhas</button>}</div>
   {error&&<div className="error-banner" role="alert">{error}<Button variant="outline" onClick={load}>Tentar novamente</Button></div>}
   {!data?!error&&<div className="loading-list" role="status" aria-label="A carregar"><Skeleton className="h-20"/><Skeleton className="h-64"/></div>

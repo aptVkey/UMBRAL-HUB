@@ -10,7 +10,6 @@ import {NativeSelect,NativeSelectOption} from '@/components/ui/native-select';
 import {TASK_STATUS_LABEL,type TaskStatus} from '@/lib/day';
 import {CLEANING_LABEL,CLEANING_TYPES,DEFAULT_CHECKLIST,FAULT_LABEL,FAULT_TYPES,PHOTO_STAGE_LABEL,PRIORITIES,PRIORITY_LABEL,categoryLabel,toInput,type CheckItem,type LogEntry,type OpsInput,type OpsTask,type TaskDetail,type TaskPhoto} from '@/lib/ops';
 import {newId} from '@/lib/property';
-import {longDay} from '@/lib/reservation';
 
 export type Homes={id:string,name:string,units:{id:string,number:string,category:string}[]}[];
 export type Ctx={properties:Homes,people:string[],you:string,today:string,canEdit:boolean};
@@ -37,6 +36,7 @@ export async function uploadPhoto(taskId:string,stage:TaskPhoto['stage'],file:Fi
 }
 export const photoUrl=(id:string,small=false)=>`/api/operations/photos?id=${encodeURIComponent(id)}${small?'&small=1':''}`;
 const when=(iso:string)=>new Date(iso).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+export const shortDay=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.','');
 export const people=(a:number,c:number)=>[a&&`${a} ${a===1?'adulto':'adultos'}`,c&&`${c} ${c===1?'criança':'crianças'}`].filter(Boolean).join(' · ')||'Sem pessoas indicadas';
 export const where=(t:OpsTask)=>t.unitId?`${t.unitNumber}${t.unitCategory?` · ${t.unitCategory}`:''}`:'Zona comum';
 export const taskTitle=(t:OpsTask)=>t.kind==='cleaning'?`Quarto ${t.unitNumber}`:t.title||'Avaria';
@@ -99,7 +99,7 @@ export function TaskSheet({task,ctx,onClose,onChanged,onReport}:{task:OpsTask,ct
   <header className="ops-sheet-head"><div><DialogTitle>{isNew?(cleaning?'Nova limpeza':'Nova avaria'):taskTitle(t)}</DialogTitle><DialogDescription>{isNew?(cleaning?'Um quarto para limpar, além das saídas do dia.':'Regista o problema, com fotografias, para a equipa de manutenção.'):`${home?.name||t.propertyName} · ${cleaning?categoryLabel('cleaning',t.category):where(t)}`}</DialogDescription></div><button type="button" className="ops-x" aria-label="Fechar" onClick={close}><X size={20}/></button></header>
   <div className="ops-sheet-body"><fieldset disabled={!edit} className="ops-cols">
    <div className="ops-col ops-col-main">
-   {!isNew&&<div className="ops-flags"><StatusChip t={t}/>{!cleaning&&t.priority!=='normal'&&<em className={'ops-chip p-'+t.priority}>{PRIORITY_LABEL[t.priority]}</em>}{t.late&&<em className="ops-chip late"><TriangleAlert size={13}/> Em atraso desde {longDay(t.day)}</em>}{t.waiting&&<em className="ops-chip wait"><User size={13}/> O hóspede ainda não saiu</em>}{t.arriving&&<em className="ops-chip in"><Users size={13}/> Entra hoje · {people(t.arriving.adults,t.arriving.children)}</em>}</div>}
+   {!isNew&&<div className="ops-flags"><StatusChip t={t}/>{!cleaning&&t.priority!=='normal'&&<em className={'ops-chip p-'+t.priority}>{PRIORITY_LABEL[t.priority]}</em>}{t.late&&<em className="ops-chip late"><TriangleAlert size={13}/> Em atraso desde {shortDay(t.day)}</em>}{t.waiting&&<em className="ops-chip wait"><User size={13}/> O hóspede ainda não saiu</em>}{t.arriving&&<em className="ops-chip in"><Users size={13}/> Entra hoje · {people(t.arriving.adults,t.arriving.children)}</em>}</div>}
    {!ctx.canEdit&&<p className="ops-note">Tens acesso só de consulta à Operação.</p>}
    {error&&<p className="ops-error" role="alert">{error}</p>}
    {primary&&<div className="ops-primary">{primary}{!cleaning&&t.status!=='done'&&t.status!=='waiting'&&<Button variant="outline" className="ops-go" onClick={()=>go('waiting')}><Pause/> À espera</Button>}</div>}
