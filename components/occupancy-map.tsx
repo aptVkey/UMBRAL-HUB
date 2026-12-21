@@ -25,7 +25,7 @@ function DayCell({d,list,first,onOpen}:{d:Day,list?:SlimReservation[],first:bool
  const {stay,out}=dayOf(list,d.iso),today=(d.today?' today':'')+(d.first?' first':'');
  if(!stay&&!out)return <td className={'free'+today}/>;
  const button=(r:SlimReservation,label:string,tab:boolean)=><button type="button" tabIndex={tab?undefined:-1} data-r={hoverKey(r)} aria-label={`${label}: ${about(r)}`} onClick={()=>onOpen(r.id)}/>;
- return <td className={(stay&&out?'turn':stay?'stay':'out')+(stay?' s-'+stay.status:'')+today}><span>{out&&button(out,'Check-out',first)}{stay&&button(stay,stay.arrival===d.iso?'Check-in':'Estadia',first||stay.arrival===d.iso)}</span></td>;
+ return <td className={(stay&&out?'turn':stay?'stay':'out')+(stay?' s-'+stay.status:'')+today}><span>{out&&button(out,'Check-out',first)}{stay?button(stay,stay.arrival===d.iso?'Check-in':'Estadia',first||stay.arrival===d.iso):<i className="occ-half" title="Livre a partir de hoje: podes reservar com entrada neste dia"/>}</span></td>;
 }
 /** Um alojamento e os seus quartos. São centenas de quartos × 31 dias, por isso só se desenham os que estão perto da zona visível. */
 const PropertyRows=memo(function PropertyRows({p,eager,days,open,booked,onToggle,onOpen,onFree,root}:{p:OccupancyProperty,/** Os primeiros aparecem logo, sem esperar. */eager:boolean,days:Day[],open:boolean,booked?:Map<string,SlimReservation[]>,onToggle:(id:string)=>void,onOpen:(id:string)=>void,onFree?:(propertyId:string,unitId:string,day:string)=>void,root:RefObject<HTMLDivElement|null>}){
@@ -33,7 +33,7 @@ const PropertyRows=memo(function PropertyRows({p,eager,days,open,booked,onToggle
  useEffect(()=>{if(near||!ref.current)return;const o=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting))setNear(true)},{root:root.current,rootMargin:'600px 0px'});o.observe(ref.current);return()=>o.disconnect()},[near,root]);
  return <tbody ref={ref}><tr className="occ-prop"><th colSpan={days.length+1} scope="rowgroup"><button type="button" aria-expanded={open} onClick={()=>onToggle(p.id)}><ChevronDown size={16}/><strong>{p.name}</strong><span>({p.units.length})</span></button></th></tr>
   {open&&(!p.units.length?<tr className="occ-none"><td colSpan={days.length+1}><span>Sem quartos na ficha. Adiciona-os em Alojamentos › Fichas, no separador Quartos.</span></td></tr>
-   :near?p.units.map(u=><tr key={u.id} className="occ-room" onClick={onFree&&(e=>{const cell=(e.target as HTMLElement).closest('td.free') as HTMLTableCellElement|null;if(cell)onFree(p.id,u.id,days[cell.cellIndex-1].iso)})}><th scope="row" title={u.category?`${u.number} · ${u.category}`:u.number}><strong>{u.number}</strong>{u.category&&<small>{u.category}</small>}</th>{days.map((d,i)=><DayCell key={d.iso} d={d} first={!i} list={booked?.get(u.id)} onOpen={onOpen}/>)}</tr>)
+   :near?p.units.map(u=><tr key={u.id} className="occ-room" onClick={onFree&&(e=>{const t=e.target as HTMLElement,cell=(t.closest('td.free')||(t.closest('.occ-half')&&t.closest('td'))) as HTMLTableCellElement|null;if(cell)onFree(p.id,u.id,days[cell.cellIndex-1].iso)})}><th scope="row" title={u.category?`${u.number} · ${u.category}`:u.number}><strong>{u.number}</strong>{u.category&&<small>{u.category}</small>}</th>{days.map((d,i)=><DayCell key={d.iso} d={d} first={!i} list={booked?.get(u.id)} onOpen={onOpen}/>)}</tr>)
    :<tr aria-hidden="true"><td colSpan={days.length+1} style={{height:p.units.length*ROW}}/></tr>)}</tbody>;
 });
 const NONE:Booked=new Map();
