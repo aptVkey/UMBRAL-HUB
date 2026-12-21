@@ -43,8 +43,8 @@ export async function saveTask(access:Access,t:TaskInput):Promise<{ok:true}|Fail
  const values=[t.kind,t.propertyId,t.unitId,unitNumber,t.title,t.notes,t.assignee,t.day,t.status,access.email],done=t.status==="done"?"COALESCE(done_at,now())":"NULL";
  try{
   const r=t.version===0
-   ?await db.prepare(`INSERT INTO room_tasks(kind,property_id,unit_id,unit_number,title,notes,assignee,day,status,updated_by,created_by,id,done_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,${t.status==="done"?"now()":"NULL"})`).bind(...values,access.email,t.id).run()
-   :await db.prepare(`UPDATE room_tasks SET kind=?,property_id=?,unit_id=?,unit_number=?,title=?,notes=?,assignee=?,day=?,status=?,updated_by=?,done_at=${done},updated_at=now(),version=version+1 WHERE id=? AND version=?`).bind(...values,t.id,t.version).run();
+   ?await db.prepare(`INSERT INTO room_tasks(kind,property_id,unit_id,unit_number,title,notes,assignee,day,status,updated_by,created_by,id,done_at,started_at,category) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,${t.status==="done"?"now()":"NULL"},${t.status==="doing"?"now()":"NULL"},'${t.kind==="cleaning"?"checkout":"other"}')`).bind(...values,access.email,t.id).run()
+   :await db.prepare(`UPDATE room_tasks SET kind=?,property_id=?,unit_id=?,unit_number=?,title=?,notes=?,assignee=?,day=?,status=?,updated_by=?,done_at=${done},started_at=${t.status==="doing"?"COALESCE(started_at,now())":"started_at"},updated_at=now(),version=version+1 WHERE id=? AND version=?`).bind(...values,t.id,t.version).run();
   return r.meta.changes?{ok:true}:fail(409,CHANGED);
  }catch(e){
   if(e instanceof Error&&/room_tasks_one_cleaning/.test(e.message))return fail(409,"Este quarto já tem uma limpeza nesse dia. A lista já mostra a versão atual.");

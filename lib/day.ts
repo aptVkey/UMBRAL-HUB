@@ -3,9 +3,9 @@ import {isDay,type Status} from "./reservation";
 export const KINDS=["cleaning","maintenance"] as const;
 export type Kind=typeof KINDS[number];
 export const KIND_LABEL:Record<Kind,string>={cleaning:"Limpeza",maintenance:"Manutenção"};
-export const TASK_STATUSES=["todo","doing","done"] as const;
+export const TASK_STATUSES=["todo","doing","waiting","done"] as const;
 export type TaskStatus=typeof TASK_STATUSES[number];
-export const TASK_STATUS_LABEL:Record<Kind,Record<TaskStatus,string>>={cleaning:{todo:"Por limpar",doing:"Em limpeza",done:"Limpo"},maintenance:{todo:"Por fazer",doing:"Em curso",done:"Resolvida"}};
+export const TASK_STATUS_LABEL:Record<Kind,Record<TaskStatus,string>>={cleaning:{todo:"Por limpar",doing:"Em limpeza",waiting:"Em pausa",done:"Limpo"},maintenance:{todo:"Por fazer",doing:"Em curso",waiting:"À espera",done:"Resolvida"}};
 export const taskSchema=z.object({
  id:z.string().uuid(),/** 0 cria. */version:z.number().int().min(0),kind:z.enum(KINDS),propertyId:z.string().min(1,"Escolhe o alojamento.").max(80),
  /** Vazio é zona comum, só nas manutenções. */
