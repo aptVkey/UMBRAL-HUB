@@ -1,6 +1,7 @@
 import {z} from "zod";
 import {database} from "@/db/raw";
 import {propertyAllowed,type Access} from "./access-server";
+import {onlineCheckin} from "./online-checkin-server";
 import type {OccupancyProperty} from "./occupancy";
 import {guestName,holdsRoom,isDay,localDay,STATUSES,type FoundGuest,type Guest,type ListedReservation,type ListQuery,type Reservation,type ReservationInput,type SlimReservation,type Status,type Stay} from "./reservation";
 export const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
@@ -55,7 +56,7 @@ export async function getReservation(access:Access,id:string):Promise<Reservatio
  const stays=[...all.values()].filter(s=>propertyAllowed(access,s.propertyId));if(!stays.length)return null;
  // Documento e nascimento só seguem para quem pode editar reservas.
  const masked=access.areas.reservations!=="edit",guest={id:r.guest_id,version:r.guest_version,...guestFields(r)};
- return {id:r.id,version:r.version,number:r.number,stays,hidden:all.size-stays.length,masked,adults:r.adults,children:r.children,channel:r.channel,totalCents:r.total_cents,notes:r.notes,createdBy:r.created_name||r.created_by,createdAt:r.created_at,updatedAt:r.updated_at,guest:masked?{...guest,birthDate:"",birthPlace:"",documentType:"",documentNumber:"",documentCountry:""}:guest};
+ return {id:r.id,version:r.version,number:r.number,stays,hidden:all.size-stays.length,masked,online:await onlineCheckin(r.id,masked),adults:r.adults,children:r.children,channel:r.channel,totalCents:r.total_cents,notes:r.notes,createdBy:r.created_name||r.created_by,createdAt:r.created_at,updatedAt:r.updated_at,guest:masked?{...guest,birthDate:"",birthPlace:"",documentType:"",documentNumber:"",documentCountry:""}:guest};
 }
 
 /** Quem tem acesso limitado só vê os clientes dos seus alojamentos e os que criou. */

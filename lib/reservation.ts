@@ -1,4 +1,5 @@
 import {z} from "zod";
+import type {OnlineCheckin} from "./messaging";
 /** Datas sempre em AAAA-MM-DD, sem horas: o dia de saída não conta como noite. */
 const isoDay=z.string().regex(/^\d{4}-\d{2}-\d{2}$/,"Indica a data.").refine(v=>{const d=new Date(v+"T00:00:00Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v},"Data inválida.");
 export const isDay=(v:unknown):v is string=>isoDay.safeParse(v).success;
@@ -78,7 +79,7 @@ export type ListQuery=z.infer<typeof listSchema>;
 /** Uma linha da tabela de reservas. */
 export type ListedReservation={id:string,number:number,guest:string,channel:string,adults:number,children:number,totalCents:number|null,arrival:string,departure:string,statuses:Status[],places:{property:string,units:string[]}[]};
 export type Stay={propertyId:string,propertyName:string,arrival:string,departure:string,status:Status,units:{id:string,number:string}[]};
-export type Reservation=Pick<ReservationInput,"id"|"version"|"adults"|"children"|"channel"|"totalCents"|"notes"|"guest">&{number:number,stays:Stay[],/** Paragens em alojamentos que esta pessoa não pode ver. */hidden:number,/** Sem os dados de identificação do cliente (acesso de consulta). */masked:boolean,createdBy:string,createdAt:string,updatedAt:string};
+export type Reservation=Pick<ReservationInput,"id"|"version"|"adults"|"children"|"channel"|"totalCents"|"notes"|"guest">&{number:number,stays:Stay[],/** Paragens em alojamentos que esta pessoa não pode ver. */hidden:number,/** Sem os dados de identificação do cliente (acesso de consulta). */masked:boolean,/** Check-in online preenchido pelo hóspede. */online:OnlineCheckin|null,createdBy:string,createdAt:string,updatedAt:string};
 /** A noite em que os quartos levam menos pessoas do que o grupo. Nas noites sem nenhum quarto não há nada a avisar. */
 export function shortNight(stays:{arrival:string,departure:string,seats:number}[],people:number){
  let worst:{day:string,seats:number}|null=null;
