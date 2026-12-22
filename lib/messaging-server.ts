@@ -1,5 +1,6 @@
 import {z} from "zod";
 import {database} from "@/db/raw";
+import {matchingIds} from "./crm-server";
 import type {Access} from "./access-server";
 import {appUrl,emailConfigured,logoUrl,sendEmail} from "./email";
 import {branchSchema,checkinSchema,contentSchema,guestLang,historySchema,isRelay,listFilterSchema,needsBooking,needsCheckinLink,showsCodes,waPhone,type Channel,type Content,type Flow,type FlowInput,type ListFilter,type ListInput,type MsgLang,type Person,type SavedList,type SendStatus,type Sent,type Template,type TemplateInput,type Upcoming} from "./messaging";
@@ -283,9 +284,11 @@ async function people(f:ListFilter,contacts:{name:string,email:string}[]):Promis
  if(f.guests){
   const live="rr.status NOT IN ('cancelled','no_show')",when=f.when==="upcoming"?" AND rr.arrival>?::date":f.when==="inhouse"?" AND rr.arrival<=?::date AND rr.departure>?::date":f.when==="past"?" AND rr.departure<=?::date":"";
   const months=f.months?` AND rr.departure BETWEEN ?::date-interval '${f.months} months' AND ?::date`:"";
-  const {results}=await db.prepare(`SELECT g.first_name,g.last_name,lower(g.email) AS email,g.nationality,g.country,g.phone FROM guests g WHERE g.email<>'' AND (SELECT COUNT(DISTINCT r.id) FROM reservations r JOIN reservation_rooms rr ON rr.reservation_id=r.id WHERE r.guest_id=g.id AND ${live}${when}${months}
-   AND (?='[]' OR rr.property_id IN (SELECT jsonb_array_elements_text(?::jsonb))) AND (?='[]' OR r.channel IN (SELECT jsonb_array_elements_text(?::jsonb))))>=${f.minStays} ORDER BY g.updated_at DESC`)
-   .bind(...(when?f.when==="inhouse"?[today,today]:[today]:[]),...(months?[today,today]:[]),JSON.stringify(f.propertyIds),JSON.stringify(f.propertyIds),JSON.stringify(f.channels),JSON.stringify(f.channels)).all<{first_name:string,last_name:string,email:string,nationality:string,country:string,phone:string}>();
+  // Numa lista que segue um segmento do CRM, quem nunca ficou connosco também conta, desde que não haja outros filtros de estadia.
+  const min=f.crm&&f.minStays===1&&!when&&!months&&!f.propertyIds.length&&!f.channels.length?0:f.minStays,only=f.crm?JSON.stringify(await matchingIds(f.crm)):"";
+  const {results}=await db.prepare(`SELECT g.first_name,g.last_name,lower(g.email) AS email,g.nationality,g.country,g.phone FROM guests g WHERE g.email<>'' AND (?='' OR g.id IN (SELECT jsonb_array_elements_text(NULLIF(?,'')::jsonb))) AND (SELECT COUNT(DISTINCT r.id) FROM reservations r JOIN reservation_rooms rr ON rr.reservation_id=r.id WHERE r.guest_id=g.id AND ${live}${when}${months}
+   AND (?='[]' OR rr.property_id IN (SELECT jsonb_array_elements_text(?::jsonb))) AND (?='[]' OR r.channel IN (SELECT jsonb_array_elements_text(?::jsonb))))>=${min} ORDER BY g.updated_at DESC`)
+   .bind(only,only,...(when?f.when==="inhouse"?[today,today]:[today]:[]),...(months?[today,today]:[]),JSON.stringify(f.propertyIds),JSON.stringify(f.propertyIds),JSON.stringify(f.channels),JSON.stringify(f.channels)).all<{first_name:string,last_name:string,email:string,nationality:string,country:string,phone:string}>();
   for(const r of results){const lang=guestLang(r);if(!out.has(r.email)&&(!f.langs.length||f.langs.includes(lang)))out.set(r.email,{name:`${r.first_name} ${r.last_name}`.trim(),email:r.email,lang})}
  }
  for(const c of contacts)if(!out.has(c.email))out.set(c.email,{...c,lang:/\.(pt|br)$/.test(c.email)?"pt":/\.(es|mx|ar)$/.test(c.email)?"es":/\.fr$/.test(c.email)?"fr":/\.(uk|de|nl|ie|it)$/.test(c.email)?"en":"pt"});

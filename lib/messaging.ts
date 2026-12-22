@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {filterSchema as crmFilterSchema} from "./crm";
 import {isDay,STATUSES,STATUS_LABEL,type Status} from "./reservation";
 import {siteText,type SiteText} from "./site";
 
@@ -122,6 +123,8 @@ export const listFilterSchema=z.object({
  channels:z.array(z.string().max(40)).max(20).default([]),minStays:z.number().int().min(1).max(100).default(1),
  /** Saída nos últimos N meses (0: sem limite). */
  months:z.number().int().min(0).max(120).default(0),
+ /** Segmento do CRM que a lista segue. É avaliado de novo em cada envio. */
+ crm:crmFilterSchema.nullable().default(null),
 });
 export type ListFilter=z.infer<typeof listFilterSchema>;
 export const listSchemaMsg=z.object({id:z.string().uuid(),version:z.number().int().min(0),name:z.string().trim().min(1,"Dá um nome à lista.").max(100),filter:listFilterSchema,contacts:z.array(z.object({name:z.string().trim().max(120),email})).max(5000,"No máximo 5000 contactos.")});

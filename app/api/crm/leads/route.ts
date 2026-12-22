@@ -1,0 +1,10 @@
+import {z} from "zod";
+import {leadSchema,STAGES} from "@/lib/crm";
+import {read,write} from "@/lib/crm-api";
+import {convertLead,deleteLead,ignoreMessage,leadDetail,listLeads,moveLead,saveLead} from "@/lib/crm-server";
+export const dynamic="force-dynamic";
+const id=z.string().min(1).max(80);
+export const GET=read((a,q)=>q.get("id")?leadDetail(a,q.get("id")!):listLeads(a));
+export const POST=write(leadSchema,(a,v)=>saveLead(a,v));
+export const PATCH=write(z.union([z.object({id,stage:z.enum(STAGES)}),z.object({id,convert:z.literal(true)}),z.object({ignore:id})]),(a,v)=>"ignore" in v?ignoreMessage(a,v.ignore):"stage" in v?moveLead(a,v.id,v.stage):convertLead(a,v.id));
+export const DELETE=write(z.object({id}),(a,v)=>deleteLead(a,v.id));

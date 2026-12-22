@@ -10,7 +10,7 @@ type Fail={ok:false,status:number,error:string,duplicate?:FoundGuest};
 const fail=(status:number,error:string):Fail=>({ok:false,status,error});
 const SCOPE="O teu acesso está limitado a alguns alojamentos.",CHANGED="Esta reserva foi alterada noutra janela. Fecha-a e volta a abrir para veres a versão atual.";
 /** Filtro de alojamentos para quem tem acesso limitado. */
-const scope=(a:Access,column:string)=>a.propertyIds===null?{sql:"TRUE",params:[] as string[]}:a.propertyIds.length?{sql:`${column} IN (${a.propertyIds.map(()=>"?").join(",")})`,params:a.propertyIds}:{sql:"FALSE",params:[] as string[]};
+export const scope=(a:Access,column:string)=>a.propertyIds===null?{sql:"TRUE",params:[] as string[]}:a.propertyIds.length?{sql:`${column} IN (${a.propertyIds.map(()=>"?").join(",")})`,params:a.propertyIds}:{sql:"FALSE",params:[] as string[]};
 
 /** Alojamentos e quartos do mapa, lidos das fichas a cada pedido: um alojamento ou quarto novo aparece sem mais nenhum passo. Só segue o necessário (sem códigos de keysafe, tarifas, etc.). */
 export async function listRooms(access:Access):Promise<OccupancyProperty[]>{
@@ -23,8 +23,8 @@ export async function listReservations(access:Access,from:string,to:string){
  const {results}=await database().prepare(`SELECT r.id,r.number,rr.property_id,rr.unit_id,rr.unit_number,rr.arrival,rr.departure,rr.status,g.first_name,g.last_name,r.adults,r.children,r.channel,r.total_cents,(SELECT COUNT(*) FROM reservation_rooms o WHERE o.reservation_id=r.id AND o.status NOT IN ('no_show','cancelled'))::int AS rooms FROM reservation_rooms rr JOIN reservations r ON r.id=rr.reservation_id JOIN guests g ON g.id=r.guest_id WHERE rr.arrival<? AND rr.departure>=? AND ${s.sql} ORDER BY rr.arrival,r.number`).bind(to,from,...s.params).all<{id:string,number:number,property_id:string,unit_id:string,unit_number:string,arrival:string,departure:string,status:Status,first_name:string,last_name:string,adults:number,children:number,channel:string,total_cents:number|null,rooms:number}>();
  return results.map((r):SlimReservation=>({id:r.id,number:r.number,propertyId:r.property_id,unitId:r.unit_id,unitNumber:r.unit_number,arrival:r.arrival,departure:r.departure,status:r.status,guest:guestName({firstName:r.first_name,lastName:r.last_name}),adults:r.adults,children:r.children,channel:r.channel,totalCents:r.total_cents,rooms:r.rooms}));
 }
-const PLAIN=(sql:string)=>`translate(lower(${sql}),'áàâãäéèêëíìîïóòôõöúùûüçñ','aaaaaeeeeiiiiooooouuuucn')`;
-const words=(query:string)=>query.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/\s+/).filter(Boolean).slice(0,6);
+export const PLAIN=(sql:string)=>`translate(lower(${sql}),'áàâãäéèêëíìîïóòôõöúùûüçñ','aaaaaeeeeiiiiooooouuuucn')`;
+export const words=(query:string)=>query.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/\s+/).filter(Boolean).slice(0,6);
 /** Tabela de reservas, uma linha por reserva. Só entram as paragens dos alojamentos a que a pessoa tem acesso. */
 export async function searchReservations(access:Access,q:ListQuery):Promise<{list:ListedReservation[],total:number}>{
  const s=scope(access,"rr.property_id"),hit:string[]=[],hitParams:string[]=[],today=localDay(new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Lisbon"}))),find=words(q.query);
@@ -39,11 +39,11 @@ export async function searchReservations(access:Access,q:ListQuery):Promise<{lis
  return {total:results[0]?.total||0,list:results.map(r=>{const places=new Map<string,Set<string>>();for(const x of r.rooms)places.set(x.p,(places.get(x.p)||new Set()).add(x.u));
   return {id:r.id,number:r.number,guest:guestName({firstName:r.first_name,lastName:r.last_name}),channel:r.channel,adults:r.adults,children:r.children,totalCents:r.total_cents,arrival:r.arrival,departure:r.departure,statuses:STATUSES.filter(x=>r.rooms.some(y=>y.s===x)),places:[...places].map(([property,u])=>({property,units:[...u]}))}})};
 }
-type GuestRow={first_name:string,last_name:string,email:string,phone:string,nationality:string,birth_date:string|null,birth_place:string,document_type:Guest["documentType"],document_number:string,document_country:string,country:string,city:string};
-const GUEST_COLUMNS=["first_name","last_name","email","phone","nationality","birth_date","birth_place","document_type","document_number","document_country","country","city"] as const;
-const guestSelect=GUEST_COLUMNS.map(c=>"g."+c).join(",");
-const guestFields=(r:GuestRow)=>({firstName:r.first_name,lastName:r.last_name,email:r.email,phone:r.phone,nationality:r.nationality,birthDate:r.birth_date||"",birthPlace:r.birth_place,documentType:r.document_type,documentNumber:r.document_number,documentCountry:r.document_country,country:r.country,city:r.city});
-const guestValues=(g:Guest)=>[g.firstName,g.lastName,g.email,g.phone,g.nationality,g.birthDate||null,g.birthPlace,g.documentType,g.documentNumber,g.documentCountry,g.country,g.city];
+export type GuestRow={first_name:string,last_name:string,email:string,phone:string,nationality:string,birth_date:string|null,birth_place:string,document_type:Guest["documentType"],document_number:string,document_country:string,country:string,city:string};
+export const GUEST_COLUMNS=["first_name","last_name","email","phone","nationality","birth_date","birth_place","document_type","document_number","document_country","country","city"] as const;
+export const guestSelect=GUEST_COLUMNS.map(c=>"g."+c).join(",");
+export const guestFields=(r:GuestRow)=>({firstName:r.first_name,lastName:r.last_name,email:r.email,phone:r.phone,nationality:r.nationality,birthDate:r.birth_date||"",birthPlace:r.birth_place,documentType:r.document_type,documentNumber:r.document_number,documentCountry:r.document_country,country:r.country,city:r.city});
+export const guestValues=(g:Guest)=>[g.firstName,g.lastName,g.email,g.phone,g.nationality,g.birthDate||null,g.birthPlace,g.documentType,g.documentNumber,g.documentCountry,g.country,g.city];
 type Row={id:string,number:number,version:number,adults:number,children:number,channel:string,total_cents:number|null,notes:string,created_by:string,created_name:string|null,created_at:string,updated_at:string,guest_id:string,guest_version:number}&GuestRow;
 type RoomRow={property_id:string,property_name:string,unit_id:string,unit_number:string,arrival:string,departure:string,status:Status};
 export async function getReservation(access:Access,id:string):Promise<Reservation|null>{
@@ -60,7 +60,7 @@ export async function getReservation(access:Access,id:string):Promise<Reservatio
 }
 
 /** Quem tem acesso limitado só vê os clientes dos seus alojamentos e os que criou. */
-function guestScope(access:Access){
+export function guestScope(access:Access){
  if(access.propertyIds===null)return {sql:"TRUE",params:[] as string[]};
  const s=scope(access,"xr.property_id");
  return {sql:`(g.created_by=? OR EXISTS(SELECT 1 FROM reservations x JOIN reservation_rooms xr ON xr.reservation_id=x.id WHERE x.guest_id=g.id AND ${s.sql}))`,params:[access.email,...s.params]};
@@ -76,7 +76,7 @@ export async function searchGuests(access:Access,query:string){
  return find.length?findGuests(access,find.map(()=>`strpos(${HAY},?)>0`).join(" AND "),find,8):[];
 }
 const digits=(phone:string)=>phone.replace(/\D/g,"").slice(-9);
-async function sameGuest(access:Access,g:Guest){
+export async function sameGuest(access:Access,g:Guest){
  const by:string[]=[],params:string[]=[];
  if(g.email){by.push("lower(g.email)=?");params.push(g.email)}
  if(digits(g.phone).length===9){by.push("right(regexp_replace(g.phone,'[^0-9]','','g'),9)=?");params.push(digits(g.phone))}

@@ -1,0 +1,10 @@
+import {z} from "zod";
+import {taskSchema} from "@/lib/crm";
+import {read,write} from "@/lib/crm-api";
+import {deleteTask,finishTask,listTasks,saveTask} from "@/lib/crm-server";
+export const dynamic="force-dynamic";
+const id=z.string().min(1).max(80);
+export const GET=read(a=>listTasks(a));
+export const POST=write(taskSchema,(a,v)=>saveTask(a,v));
+export const PATCH=write(z.object({id,done:z.boolean()}),(a,v)=>finishTask(a,v.id,v.done));
+export const DELETE=write(z.object({id}),(a,v)=>deleteTask(a,v.id));
