@@ -4,7 +4,7 @@ import {seal,open} from "./secret-box";
 
 /**
  * Camada comum de IA do hub. Cada funcionalidade escolhe o fornecedor:
- * - Reviews: REVIEWS_AI_PROVIDER (por omissão "gemini")
+ * - Reviews: REVIEWS_AI_PROVIDER (por omissão "claude")
  * - Restantes: AI_PROVIDER (por omissão "claude")
  * Chaves: guardadas cifradas (AES-256-GCM, INTEGRATIONS_KEY) na tabela integrations pelo separador Integrações;
  * em alternativa, GEMINI_API_KEY / ANTHROPIC_API_KEY no servidor. A chave guardada no hub tem prioridade.
@@ -13,11 +13,11 @@ export const AI_PROVIDERS=["gemini","claude"] as const;
 export type AiProvider=typeof AI_PROVIDERS[number];
 export type AiFeature="reviews"|"default";
 
-const DEFAULTS:Record<AiFeature,AiProvider>={reviews:"gemini",default:"claude"};
+const DEFAULTS:Record<AiFeature,AiProvider>={reviews:"claude",default:"claude"};
 const ENV_KEY:Record<AiProvider,string>={gemini:"GEMINI_API_KEY",claude:"ANTHROPIC_API_KEY"};
 const LABEL:Record<AiProvider,string>={gemini:"Gemini",claude:"Claude"};
 const ROW_ID=(p:AiProvider)=>`ai_${p}`;
-const CLAUDE_MODEL="claude-opus-5-5";
+const CLAUDE_MODEL="claude-sonnet-5-6";
 /** Alias da Google que aponta sempre para o Gemini Flash mais recente. Pode ser trocado com GEMINI_MODEL. */
 const GEMINI_MODEL=()=>process.env.GEMINI_MODEL?.trim()||"gemini-flash-latest";
 
