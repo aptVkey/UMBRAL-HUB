@@ -55,7 +55,7 @@ export default function SettingsDialog({open,onOpenChange,me}:{open:boolean,onOp
  function edit(m?:SavedMember){setPassword('');setShowPw(false);setInvite(true);const d=m?toDraft(m):newMember();setDraft(d);setBaseline(JSON.stringify(d));setSaved(m||null);setError('');setIssues([]);setPropFilter('');loadProperties()}
  function patch(p:Partial<Member>){setDraft(d=>d?{...d,...p}:d);if(issues.length){setIssues([]);setError('')}}
  function setRole(role:Role){if(!draft)return;patch({role,areas:presetAreas(role,draft.areas),...(role==='Administrador'?{propertyScope:'all' as const,propertyIds:[]}:{})})}
- function setLevel(key:AreaKey,level:Level){if(!draft)return;const areas={...draft.areas,[key]:level};/** Leitor e Contribuidor não incluem RH: com RH ligado passa a Personalizado. */const same=(v:Level)=>Object.entries(areas).every(([k,l])=>k==='hr'&&v!=='edit'?l==='none':l===v);patch({areas,role:same('edit')?'Editor':same('propose')?'Contribuidor':same('view')?'Leitor':'Personalizado'})}
+ function setLevel(key:AreaKey,level:Level){if(!draft)return;const areas={...draft.areas,[key]:level};/** A função é a que tiver exatamente estas áreas; qualquer diferença (ex.: Auditoria ou RH ligados) passa a Personalizado. */const role=(['Editor','Contribuidor','Leitor'] as const).find(r=>{const p=presetAreas(r,areas);return AREAS.every(a=>p[a.key]===areas[a.key])})||'Personalizado';patch({areas,role})}
  function back(){if(busy)return;if(dirty)setConfirmLeave(true);else setDraft(null)}
  async function save(){if(!draft||busy)return;setError('');setIssues([]);const parsed=memberSchema.safeParse(draft);if(!parsed.success){setIssues(parsed.error.issues);setError('Revê os campos assinalados antes de guardar.');return}
   const inviting=!saved&&invite&&!password;
