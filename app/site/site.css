@@ -514,6 +514,9 @@ legend.ws-lf-h+*{clear:left}
 .ws-cr-lead h2+.ws-cr-intro{margin-top:8px}
 .ws-cr-intro p{font:italic 400 22px/1.32 "Inter Umbral",system-ui,sans-serif;color:#505050}
 .ws-cr-intro p+p{margin-top:12px}
+/* Carreiras: título e descrição centrados, num bloco estreito. */
+.ws-cr .ws-cr-lead{text-align:center}
+.ws-cr .ws-cr-intro{max-width:620px;margin-left:auto;margin-right:auto}
 .ws .ws-cr-h2{display:flex;align-items:center;gap:12px;margin-bottom:20px;font:600 clamp(24px,2.2vw,30px)/1.3 "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0}
 .ws-cr-h2 span{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:99px;background:var(--navy);color:#fff;font:700 14px/1 "Montserrat Umbral",Arial,sans-serif}
 .ws-cr-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
