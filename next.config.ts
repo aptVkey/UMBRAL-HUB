@@ -18,6 +18,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Bibliotecas de email: correm tal como vêm, sem serem empacotadas (abrem ligações diretas ao servidor de email).
+  serverExternalPackages: ["imapflow", "nodemailer"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

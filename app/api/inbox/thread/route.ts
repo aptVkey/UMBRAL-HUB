@@ -1,0 +1,11 @@
+import {z} from "zod";
+import {patchSchema,sendSchema} from "@/lib/inbox";
+import {route} from "@/lib/inbox-api";
+import {patchThread,sendMessage,threadDetail,threadToLead} from "@/lib/inbox-server";
+export const dynamic="force-dynamic";
+export const maxDuration=60;
+const id=z.string().min(1).max(80);
+export const GET=route({level:"view",schema:z.object({id})},(a,v)=>threadDetail(a,v.id));
+export const POST=route({level:"edit",schema:sendSchema,max:100_000},(a,v)=>sendMessage(a,v));
+export const PATCH=route({level:"edit",schema:patchSchema},(a,v)=>patchThread(a,v));
+export const PUT=route({level:"edit",schema:z.object({lead:id})},(a,v)=>threadToLead(a,v.lead));

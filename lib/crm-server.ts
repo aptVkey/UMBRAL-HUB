@@ -1,6 +1,6 @@
 import {database} from "@/db/raw";
 import {areasFor,type Access} from "./access-server";
-import type {Member,Role} from "./access";
+import type {AreaKey,Member,Role} from "./access";
 import {DEFAULT_RULES,DIRECT_CHANNELS,EMPTY_FILTER,FIELDS,filterSchema,isFiltered,OTA_CHANNELS,rulesSchema,SEGMENTS,SIGNALS,VIP_MIN,
  type Audience,type ClientDetail,type ClientQuery,type ClientRow,type Filter,type Lead,type LeadInput,type MessageLine,type Note,type Overview,type ProfileField,type Rules,type SavedSegment,type Segment,type SegmentInput,type Signal,type SiteLead,type Sort,type StayLine,type Task,type TaskInput,type TeamName} from "./crm";
 import {guestName,type FoundGuest,type Guest} from "./reservation";
@@ -226,10 +226,10 @@ export async function listTasks(a:Access):Promise<{tasks:Task[],team:TeamName[],
  const t=scopedTasks(a),{results}=await database().prepare(`${TASKS} WHERE (t.done_at IS NULL OR t.done_at>now()-interval '60 days') AND ${t.sql} ORDER BY t.done_at DESC NULLS FIRST,t.due NULLS LAST,t.created_at LIMIT 1000`).bind(...t.params).all<Task>();
  return {tasks:results,team:await teamNames(),me:a.email,canEdit:a.areas.crm==="edit"};
 }
-/** Pessoas ativas que podem abrir o CRM. */
-export async function teamNames():Promise<TeamName[]>{
+/** Pessoas ativas que podem abrir uma área (por omissão, o CRM). */
+export async function teamNames(area:AreaKey="crm"):Promise<TeamName[]>{
  const {results}=await database().prepare("SELECT email,role,payload FROM team_members WHERE status='Ativo'").all<{email:string,role:Role,payload:string}>();
- return results.flatMap(r=>{const m=JSON.parse(r.payload) as Member;return areasFor(r.role,m).crm==="none"?[]:[{email:r.email,name:m.name||r.email}]}).sort((x,y)=>x.name.localeCompare(y.name,"pt"));
+ return results.flatMap(r=>{const m=JSON.parse(r.payload) as Member;return areasFor(r.role,m)[area]==="none"?[]:[{email:r.email,name:m.name||r.email}]}).sort((x,y)=>x.name.localeCompare(y.name,"pt"));
 }
 export async function saveTask(a:Access,t:TaskInput):Promise<{ok:true}|Fail>{
  if(t.guestId&&!await visible(a,[t.guestId]))return fail(404,GONE);

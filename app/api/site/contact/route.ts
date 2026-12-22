@@ -1,3 +1,4 @@
+import {ingest} from "@/lib/inbox-store";
 import {createHash} from "node:crypto";
 import {z} from "zod";
 import {database} from "@/db/raw";
@@ -44,6 +45,8 @@ export async function POST(request:Request){
   if((mine?.n||0)>=5||(all?.n||0)>=200)return reply({error:"Recebemos muitas mensagens deste endereço. Tenta mais tarde ou escreve-nos por email."},429);
   const id=crypto.randomUUID();
   await db.prepare("INSERT INTO site_messages (id,created_at,lang,name,email,phone,subject,region,message,ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(id,now,f.lang,f.name,f.email,f.phone,f.subject,region,f.message,ipHash).run();
+  // Entra também em Reservas → Comunicação. Se falhar, a mensagem já está guardada e segue por email na mesma.
+  await ingest({channel:"form",contact:id,name:f.name,email:f.email,phone:f.phone,subject:f.subject,lang:f.lang,id:`form:${id}`,dir:"in",body:region?`${f.message}\n\nRegião: ${region}`:f.message,at:new Date(now)}).catch(e=>console.error("Inbox form",e));
   const to=(await loadSiteContent()).email;
   if(to){
    const {heading,para}=emailParts;

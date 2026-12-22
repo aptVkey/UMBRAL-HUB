@@ -10,6 +10,7 @@ import {Opportunities} from './opportunities';
 import {AboutReviews} from './about-reviews';
 import {ContactForm} from './contact-form';
 import {GoIcon} from './go-icon';
+import {SiteChat} from './chat';
 import {ScrollMotion} from './scroll-motion';
 import {UmbralCard,type CardData} from './card';
 import {href,photoSrc} from './links';
@@ -105,6 +106,7 @@ export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,ho
    </div>
    {c.footerImage&&<div className="ws-footer-funding">{c.fundingUrl?<a href={c.fundingUrl} target="_blank" rel="noopener noreferrer"><img src={siteMediaUrl(c.footerImage)} alt="PRR · República Portuguesa · Financiado pela União Europeia" loading="lazy"/></a>:<img src={siteMediaUrl(c.footerImage)} alt="PRR · República Portuguesa · Financiado pela União Europeia" loading="lazy"/>}</div>}
   </footer>
+  <SiteChat lang={lang} privacyUrl={c.privacyUrl}/>
  </div>;
 }
 

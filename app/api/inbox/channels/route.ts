@@ -1,0 +1,11 @@
+import {z} from "zod";
+import {channelSchema} from "@/lib/inbox";
+import {route} from "@/lib/inbox-api";
+import {verifyToken} from "@/lib/inbox-meta";
+import {channelStates,connectChannel,disconnectChannel} from "@/lib/inbox-server";
+export const dynamic="force-dynamic";
+export const maxDuration=60;
+const state=async(request:Request)=>({channels:await channelStates(true),webhook:{url:new URL("/api/inbox/webhook",request.url).toString(),token:verifyToken()}});
+export const GET=route({level:"view",admin:true},(_a,_v,r)=>state(r));
+export const PUT=route({level:"edit",admin:true,schema:channelSchema},async(a,v,r)=>{await connectChannel(a,v);return state(r)});
+export const DELETE=route({level:"edit",admin:true,schema:z.object({id:z.enum(["email","whatsapp","meta","chat"])})},async(a,v,r)=>{await disconnectChannel(a,v.id);return state(r)});
