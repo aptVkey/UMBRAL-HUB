@@ -1,6 +1,6 @@
 "use client";
 import {useState,useEffect,useRef,useMemo} from 'react';
-import {LayoutTemplate,ContactRound,History,IdCard,ScanSearch,Calculator,ReceiptText,Camera,SlidersHorizontal,UserRoundSearch,CalendarDays,CalendarRange,Sparkles,ClipboardCheck,FileChartColumn,LayoutDashboard,BriefcaseBusiness,Users,Globe,ShoppingCart,BookOpen,Workflow,Plug,KeyRound,DoorOpen,Network,Wrench,MessageSquareQuote,Hotel,Building2,Handshake,Megaphone,GraduationCap,Plus,ChevronRight,ArrowLeft,BedDouble,MapPin,Check,Save,Trash2,Wifi,FileText,ShieldCheck,Settings2,Wallet,LoaderCircle,PencilLine,Layers,ArrowUpRight,Search,Bell,Image,ImagePlus,Download,Copy,FolderInput,X,ChevronDown,Minus,BedSingle,Sofa,Bed,ArrowLeftRight,ChartColumnBig} from 'lucide-react';
+import {LayoutTemplate,ContactRound,History,IdCard,ScanSearch,Calculator,ReceiptText,Camera,SlidersHorizontal,UserRoundSearch,CalendarDays,CalendarRange,Sparkles,ClipboardCheck,FileChartColumn,LayoutDashboard,BriefcaseBusiness,Globe,ShoppingCart,BookOpen,Workflow,Plug,KeyRound,DoorOpen,Network,Wrench,MessageSquareQuote,Hotel,Building2,Handshake,Megaphone,GraduationCap,Plus,ChevronRight,ArrowLeft,BedDouble,MapPin,Check,Save,Trash2,Wifi,FileText,ShieldCheck,Settings2,Wallet,LoaderCircle,PencilLine,Layers,ArrowUpRight,Search,Bell,Image,ImagePlus,Download,Copy,FolderInput,X,ChevronDown,Minus,BedSingle,Sofa,Bed,ArrowLeftRight,ChartColumnBig} from 'lucide-react';
 import {SidebarProvider,Sidebar,SidebarHeader,SidebarContent,SidebarFooter,SidebarMenu,SidebarMenuItem,SidebarMenuButton,SidebarTrigger,useSidebar} from '@/components/ui/sidebar';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -63,8 +63,7 @@ const navGroups:NavGroup[]=[
  {name:'Comercial',icon:BriefcaseBusiness,items:[{area:'Operadores'},{area:'Corporates'},{area:'Parcerias / Afiliados'}]},
  {name:'Marketing',icon:Megaphone,items:[{area:'Campanhas'},{area:'Website'},{area:'Reviews'},...['Fluxos','Modelos','Listas','Histórico'].map(area=>({area,sub:'Email marketing'}))]},
  {name:'Finanças',icon:Wallet,items:[{area:'Dados e Reporting'},{area:'Ecommerce'}]},
- {name:'Equipa',icon:Users,items:[{area:'Organograma'},{area:'Formação'},{area:'Ferramentas'}]},
- {name:'RH',icon:IdCard,items:[{area:'Processo de recrutamento'}]},
+ {name:'RH',icon:IdCard,items:[{area:'Processo de recrutamento'},...['Organograma','Formação','Ferramentas'].map(area=>({area,sub:'Equipa'}))]},
  {name:'Auditoria',icon:ScanSearch,items:[{area:'Fecho de Caixa'},{area:'Diários'},{area:'Talões'},{area:'Enviar Talões'},{area:'Configuração'}]},
  {name:'Definições',icon:Settings2,items:[{area:'Integrações'},{area:USERS}]},
 ];
