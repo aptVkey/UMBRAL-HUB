@@ -38,7 +38,7 @@ export const PAGES:Page[]=[
  ]},
  {id:'equipa',group:'Páginas',label:'Equipa',icon:Users,desc:'As pessoas que aparecem no fim da página "Sobre nós", por esta ordem.',sitePath:'sobre-nos#equipa',sections:[]},
  {id:'carreiras',group:'Páginas',label:'Carreiras',icon:BriefcaseBusiness,desc:'Ofertas de emprego. Cada vaga publicada tem a sua página com formulário; as candidaturas chegam ao RH, em Processo de recrutamento.',sitePath:'carreiras',sections:[
-  {title:'Capa',desc:'Sem imagem, a página abre só com o título. Vazios, usam o texto de origem.',images:[{path:'careersImage',label:'Imagem de fundo (opcional)',ratio:'16/9',help:'Na horizontal, com pelo menos 1920 px de largura.'}],
+  {title:'Capa',desc:'Sem imagem, a página abre como as outras (“Trabalha connosco” e “Carreiras”) e o título fica por cima do texto de abertura. Com imagem, o título vai para a capa. Vazios, usam o texto de origem.',images:[{path:'careersImage',label:'Imagem de fundo (opcional)',ratio:'16/9',help:'Na horizontal, com pelo menos 1920 px de largura.'}],
    texts:[{path:'careersTitle',label:'Título',rows:1,max:120,hint:'Vem fazer parte da equipa Umbral'},{path:'careersIntro',label:'Texto de abertura',rows:4,max:1200,hint:'Uma linha em branco separa parágrafos.',tools:['bold']}]},
   {title:'Aviso de novas candidaturas',desc:'Cada candidatura recebida pelo site gera um email para este endereço (sem o CV, que fica só no hub). Vazio: não envia email.',inputs:[{path:'careersEmail',label:'Email de recrutamento',placeholder:'rh@byumbral.com',type:'email'}]},
  ]},
@@ -48,7 +48,7 @@ export const PAGES:Page[]=[
   {title:'Redes sociais',desc:'Aparecem nos contactos e no rodapé de todas as páginas.',inputs:[{path:'instagram',label:'Instagram',placeholder:'https://www.instagram.com/…',type:'url'},{path:'facebook',label:'Facebook',placeholder:'https://www.facebook.com/…',type:'url'},{path:'tiktok',label:'TikTok',placeholder:'https://www.tiktok.com/@…',type:'url'},{path:'linkedin',label:'LinkedIn',placeholder:'https://www.linkedin.com/company/…',type:'url'}]},
  ]},
  {id:'club',group:'Páginas',label:'Club de Membros',icon:Crown,desc:'Vantagens e adesão ao Club.',sitePath:'signup',sections:[
-  {title:'Texto da página',texts:[{path:'clubPage',label:'Texto',rows:14,max:6000,hint:'Uma linha em branco separa parágrafos, títulos e listas.',tools:['bold','title','list']}]},
+  {title:'Texto da página',texts:[{path:'clubPage',label:'Texto',rows:14,max:6000,hint:'O primeiro título e o texto abrem a página. Cada título seguido de uma lista aparece como um cartão de vantagens (ex.: “Nível 1 — Boas-vindas (até 5 reservas diretas)” mostra o nível, o nome e a condição). Uma linha em branco separa parágrafos, títulos e listas.',tools:['bold','title','list']}]},
   {title:'Regulamento',inputs:[{path:'clubRulesUrl',label:'Link do regulamento',type:'url'}]},
  ]},
  {id:'litigios',group:'Páginas',label:'Resolução de litígios',icon:Scale,desc:'Página legal, com ligação no rodapé.',sitePath:'resolucao-de-litigios',sections:[

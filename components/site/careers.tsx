@@ -15,13 +15,15 @@ const meta=(o:Opening,lang:SiteLang)=>[departmentLabel(o.department,lang),employ
 
 /** Página "Carreiras": as vagas publicadas e a candidatura espontânea. */
 export function CareersPage({data,openings}:{data:SiteData,openings:Opening[]}){
- const {lang,content:c}=data,t=SITE_UI[lang],hero=siteMediaUrl(c.careersImage);
+ const {lang,content:c}=data,t=SITE_UI[lang],hero=siteMediaUrl(c.careersImage),title=pickText(c.careersTitle,lang)||t.careersTitle;
+ // Sem imagem, o cabeçalho segue o das outras páginas (como Contactos): pequeno título por cima e o nome da página.
+ // O título editável passa a abrir o conteúdo, como "Precisas de ajuda?" nos Contactos. Com imagem, a capa é como a do "Sobre nós".
  return <Shell data={data} path="carreiras">
-  <div className="ws-cr">
-   {hero?<section className="ws-ab-hero ws-cr-hero" style={{backgroundImage:`url("${hero}")`}}><p className="ws-ab-kicker">{t.careersKicker}</p><h1>{pickText(c.careersTitle,lang)||t.careersTitle}</h1></section>
-    :<header className="ws-ct-head ws-cr-head"><p className="ws-opp-kicker">{t.careersKicker}</p><h1>{pickText(c.careersTitle,lang)||t.careersTitle}</h1></header>}
+  <div className={hero?'ws-cr':'ws-ct ws-cr'}>
+   {hero?<section className="ws-ab-hero ws-cr-hero" style={{backgroundImage:`url("${hero}")`}}><p className="ws-ab-kicker">{t.careersKicker}</p><h1>{title}</h1></section>
+    :<header className="ws-ct-head"><p className="ws-opp-kicker">{t.careersKicker}</p><h1>{t.careers}</h1></header>}
    <div className="ws-cr-body">
-    <Rich className="ws-cr-intro" text={pickText(c.careersIntro,lang)||t.careersIntro}/>
+    <div className="ws-cr-lead">{!hero&&<h2>{title}</h2>}<Rich className="ws-cr-intro" text={pickText(c.careersIntro,lang)||t.careersIntro}/></div>
     <section aria-labelledby="vagas"><h2 id="vagas" className="ws-cr-h2">{t.openPositions}{openings.length>0&&<span>{openings.length}</span>}</h2>
      {openings.length?<ul className="ws-cr-list">{openings.map(o=>{const m=meta(o,lang);return <li key={o.id}><a href={href(lang,`carreiras/${o.slug}`)}>
        <div className="ws-cr-job"><h3>{pickText(o.title,lang)}</h3>{m.length>0&&<p className="ws-cr-meta">{m.map((x,i)=><span key={i}>{x}</span>)}</p>}{pickText(o.summary,lang)&&<p className="ws-cr-sum">{pickText(o.summary,lang)}</p>}</div>

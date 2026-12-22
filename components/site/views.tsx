@@ -3,7 +3,7 @@ import {Check,MapPin,ArrowRight} from 'lucide-react';
 import {SITE_LANGS,SITE_REGIONS,HIGHLIGHTS,PRICE_LEVELS,SITE_CATEGORIES,pickText,siteMediaUrl,type SiteLang,type SiteContent,type SiteRegionKey} from '@/lib/site';
 import {SITE_UI,amenityLabel,type SiteDict} from '@/lib/site-i18n';
 import {highlightsOf,type SiteProperty,type SiteReview} from '@/lib/site-server';
-import {MiraiRoot,MiraiFinder,MiraiSession,MiraiSignup} from './mirai';
+import {MiraiRoot,MiraiFinder,MiraiSession} from './mirai';
 import {MobileMenu,ShareButton,MapBox,Gallery} from './bits';
 import {Listing,type ListingLabels} from './listing';
 import {Opportunities} from './opportunities';
@@ -255,10 +255,6 @@ export function ContactPage({data}:{data:SiteData}){
    </div>
   </div>
  </Shell>;
-}
-export function ClubPage({data}:{data:SiteData}){
- const {lang,content:c}=data,t=SITE_UI[lang];
- return <TextPage data={data} path="signup" kicker="Club" title={t.club} text={pickText(c.clubPage,lang)}><div className="ws-club-box"><h2>{t.clubJoin}</h2><MiraiSignup/></div>{c.clubRulesUrl&&<a className="ws-link" href={c.clubRulesUrl} target="_blank" rel="noopener noreferrer">{t.terms}<ArrowRight/></a>}</TextPage>;
 }
 export function NotFoundPage({data}:{data:SiteData}){
  const t=SITE_UI[data.lang];

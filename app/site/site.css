@@ -506,10 +506,14 @@ legend.ws-lf-h+*{clear:left}
 .ws a.ws-footer-btn{color:#fff}
 .ws-cr{padding-bottom:110px}
 .ws .ws-cr-hero{min-height:min(62vh,560px);padding-bottom:72px}
-.ws-cr-head{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:48px var(--g) 0;margin-bottom:0}
-.ws-cr-body{max-width:calc(960px + 2 * var(--g));margin:0 auto;padding:40px var(--g) 0}
-.ws-cr-intro{max-width:720px;margin:0 auto 64px;text-align:center}
-.ws-cr-intro p{font:italic 400 20px/1.5 "Inter Umbral",system-ui,sans-serif;color:#505050}
+.ws-cr-body{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:40px var(--g) 0}
+.ws-ct .ws-cr-body{max-width:none;padding:0}
+.ws-cr-lead{margin-bottom:64px}
+.ws .ws-cr-lead h2{font:600 clamp(28px,2.6vw,36px)/1.32 "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0}
+.ws-cr-intro{max-width:760px}
+.ws-cr-lead h2+.ws-cr-intro{margin-top:8px}
+.ws-cr-intro p{font:italic 400 22px/1.32 "Inter Umbral",system-ui,sans-serif;color:#505050}
+.ws-cr-intro p+p{margin-top:12px}
 .ws .ws-cr-h2{display:flex;align-items:center;gap:12px;margin-bottom:20px;font:600 clamp(24px,2.2vw,30px)/1.3 "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0}
 .ws-cr-h2 span{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:99px;background:var(--navy);color:#fff;font:700 14px/1 "Montserrat Umbral",Arial,sans-serif}
 .ws-cr-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
@@ -589,8 +593,9 @@ legend.ws-lf-h+*{clear:left}
 }
 @media (max-width:700px){
  .ws-cr-body{padding-top:28px}
- .ws-cr-intro{margin-bottom:44px}
- .ws-cr-intro p,.ws-job-lead{font-size:17px}
+ .ws-cr-lead{margin-bottom:44px}
+ .ws-cr-intro p{font-size:18px}
+ .ws-job-lead{font-size:17px}
  .ws-cr-list a{flex-direction:column;align-items:flex-start;gap:16px;padding:22px 20px}
  .ws .ws-cr-job h3{font-size:19px}
  .ws-cr-spont{flex-direction:column;align-items:flex-start;padding:28px 24px}
@@ -599,3 +604,26 @@ legend.ws-lf-h+*{clear:left}
  .ws-job-apply{padding:24px 18px;margin:0 calc(var(--g) * -.5)}
  .ws-job-facts{gap:12px 24px}
 }
+/* Club de Membros: cabeçalho como Contactos/Carreiras, cartões das vantagens e caixa para aderir sempre visível. */
+.ws-club-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);gap:64px;align-items:start}
+.ws-club-main>.ws-cr-lead:last-child{margin-bottom:0}
+.ws-club-text{margin-top:8px}
+.ws-club-text .ws-cr-h2{margin-bottom:8px}
+.ws-club-text .ws-rich p{font:400 16px/1.6 "Inter Umbral",system-ui,sans-serif;color:#505050}
+.ws-club-cards{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.ws-club-card{display:flex;flex-direction:column;padding:28px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.ws-club-card.base{grid-column:1/-1;background:var(--soft);border-color:var(--soft)}
+.ws-club-card.base .ws-club-list ul{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 28px}
+.ws-club-tier{font:400 14px/1.3 "Montserrat Umbral",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#505050;margin-bottom:6px!important}
+.ws .ws-club-card h3{font:600 21px/1.3 "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0}
+.ws-club-card .ws-cr-meta{margin-top:10px!important}
+.ws-club-card-text{margin-top:12px}.ws-club-card-text p{font:400 15px/1.55 "Inter Umbral",system-ui,sans-serif;color:#505050}
+.ws-club-list{margin-top:18px}
+.ws-club-list ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.ws-club-list li{position:relative;padding-left:30px;font:400 15.5px/1.5 "Inter Umbral",system-ui,sans-serif;color:#303030}
+.ws-club-list li+li{margin-top:0}
+.ws-club-list li:before{content:"";position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:var(--turq) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27white%27 stroke-width=%273.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M20 6 9 17l-5-5%27/%3E%3C/svg%3E") center/12px no-repeat}
+.ws-club-join .ws-signup{margin-top:20px}
+.ws .ws-club-rules{margin-top:20px}
+@media (max-width:980px){.ws-club-grid{grid-template-columns:1fr;gap:48px}.ws-club-join{position:static;box-shadow:none}}
+@media (max-width:700px){.ws-club-card{padding:22px 20px}.ws .ws-club-card h3{font-size:19px}.ws-club-join{padding:24px 18px;margin:0 calc(var(--g) * -.5)}}
