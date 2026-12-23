@@ -65,6 +65,34 @@ export async function ingest(m:Incoming):Promise<{threadId:string,fresh:boolean}
  const row=out[out.length-1].results[0] as {id:string,fresh:boolean}|undefined;
  return {threadId:row?.id||"",fresh:!!row?.fresh};
 }
+/** Mensagem que já existia no telemóvel antes de o número ser ligado. */
+export type Old={contact:string,phone:string,id:string,dir:"in"|"out",body:string,attachments:Attachment[],at:Date,status:string};
+/**
+ * Histórico do telemóvel: chega em blocos grandes, por isso entra de uma vez. As conversas ficam como resolvidas e lidas, para não encherem o que está por responder.
+ * Não conta para o prazo de resposta: a Meta só o abre com uma mensagem recebida depois da ligação.
+ */
+export async function importHistory(c:ChannelRow,all:Old[]){
+ const msgs=new Map<string,Old>(),people=new Map<string,Old>();
+ for(const m of all){if(!Number.isFinite(m.at.getTime()))continue;const had=msgs.get(m.id);if(!had||m.attachments.length)msgs.set(m.id,m);const last=people.get(m.contact);if(!last||last.at<m.at)people.set(m.contact,m)}
+ if(!msgs.size)return;const db=database(),now=Date.now(),iso=(d:Date)=>new Date(Math.min(d.getTime(),now)).toISOString();
+ const threads=[...people.values()].map(m=>({id:crypto.randomUUID(),contact:m.contact,phone:m.phone,tail:m.phone.replace(/\D/g,"").slice(-9),at:iso(m.at),dir:m.dir,preview:oneLine(clean(m.body)||m.attachments[0]?.name||"Mensagem sem texto",160)}));
+ const rows=[...msgs.values()].map(m=>({id:crypto.randomUUID(),contact:m.contact,ext:m.id,dir:m.dir,body:clean(m.body),files:m.attachments,author:m.dir==="out"?"No telemóvel":"",status:m.status,at:iso(m.at)}));
+ await db.batch([
+  db.prepare(`INSERT INTO inbox_threads(id,channel,external_id,phone,status,last_at,last_dir,preview,channel_id,property_id,guest_id)
+   SELECT x.id,'whatsapp',x.contact,x.phone,'done',x.at,x.dir,x.preview,?,(SELECT id FROM properties WHERE id=?),(SELECT g.id FROM guests g WHERE length(x.tail)=9 AND right(regexp_replace(g.phone,'[^0-9]','','g'),9)=x.tail ORDER BY g.created_at LIMIT 1)
+   FROM jsonb_to_recordset(?::jsonb) AS x(id text,contact text,phone text,tail text,at timestamptz,dir text,preview text)
+   ON CONFLICT (channel,external_id) DO UPDATE SET last_at=EXCLUDED.last_at,last_dir=EXCLUDED.last_dir,preview=EXCLUDED.preview WHERE inbox_threads.last_at<EXCLUDED.last_at`).bind(c.id,c.propertyId,JSON.stringify(threads)),
+  db.prepare(`INSERT INTO inbox_messages(id,thread_id,external_id,dir,body,attachments,author,status,at)
+   SELECT x.id,h.id,x.ext,x.dir,x.body,x.files,x.author,x.status,x.at FROM jsonb_to_recordset(?::jsonb) AS x(id text,contact text,ext text,dir text,body text,files jsonb,author text,status text,at timestamptz)
+   JOIN inbox_threads h ON h.channel='whatsapp' AND h.external_id=x.contact
+   ON CONFLICT (external_id) DO UPDATE SET attachments=EXCLUDED.attachments,body=EXCLUDED.body WHERE inbox_messages.attachments='[]'::jsonb AND EXCLUDED.attachments<>'[]'::jsonb`).bind(JSON.stringify(rows)),
+ ]);
+}
+/** Nomes da agenda do telemóvel: só servem para dar nome a conversas que já existem. O resto da agenda não é guardado. */
+export async function noteNames(list:{contact:string,name:string}[]){
+ const named=[...new Map(list.filter(x=>x.name).map(x=>[x.contact,x])).values()];if(!named.length)return;
+ await database().prepare("UPDATE inbox_threads SET name=x.name FROM jsonb_to_recordset(?::jsonb) AS x(contact text,name text) WHERE channel='whatsapp' AND external_id=x.contact AND inbox_threads.name=''").bind(JSON.stringify(named)).run();
+}
 /** Conversa a que pertence uma resposta por email, pelas mensagens a que ela se refere: desta caixa, ou do formulário e do chat do site. */
 export async function threadByRefs(account:string,ids:string[]){
  if(!ids.length)return "";const last=ids.slice(-40);

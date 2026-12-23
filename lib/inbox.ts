@@ -39,10 +39,13 @@ const teamIds=z.array(id).max(100).default([]),place={id,name:z.string().trim().
 export const placeSchema=z.object(place);
 export const channelSchema=z.discriminatedUnion("kind",[
  z.object({...place,kind:z.literal("email"),address:z.string().trim().toLowerCase().max(180).email("Introduz um email válido."),fromName:z.string().trim().max(80).default(""),user:z.string().trim().max(180).default(""),password:z.string().max(300).default(""),imapHost:host,smtpHost:host,smtpPort:z.enum(["465","587"]).default("465"),signature:z.string().trim().max(1500).default("")}),
- z.object({...place,kind:z.literal("whatsapp"),/** Aproveita o token e o segredo de outro número da mesma app. */from:z.string().max(80).default(""),phoneId:digits("O identificador do número só tem algarismos."),wabaId:digits("O identificador da conta WhatsApp só tem algarismos."),token:z.string().trim().max(1000).default(""),appSecret:z.string().trim().max(200).default("")}),
+ z.object({...place,kind:z.literal("whatsapp"),/** "360dialog": parceiro da Meta que deixa o mesmo número trabalhar no Hub e na app do telemóvel. "meta": ligação direta, só no Hub. */via:z.enum(["meta","360dialog"]).default("meta"),/** Aproveita o token e o segredo de outro número da mesma app. */from:z.string().max(80).default(""),phoneId:z.string().trim().max(30).default(""),wabaId:z.string().trim().max(30).default(""),token:z.string().trim().max(1000).default(""),appSecret:z.string().trim().max(200).default("")}),
  z.object({...place,kind:z.literal("meta"),from:z.string().max(80).default(""),pageId:digits("O identificador da página só tem algarismos."),token:z.string().trim().max(1000).default(""),appSecret:z.string().trim().max(200).default("")}),
  z.object({...place,kind:z.literal("chat"),enabled:z.boolean(),from:z.string().regex(/^\d\d:\d\d$/).default("09:00"),to:z.string().regex(/^\d\d:\d\d$/).default("20:00")}),
-]);
+]).superRefine((v,ctx)=>{
+ if(v.kind!=="whatsapp"||v.via!=="meta")return;
+ for(const [k,m] of [["phoneId","O identificador do número só tem algarismos."],["wabaId","O identificador da conta WhatsApp só tem algarismos."]] as const)if(!/^\d{5,25}$/.test(v[k]))ctx.addIssue({code:"custom",path:[k],message:m});
+});
 export type ChannelInput=z.infer<typeof channelSchema>;
 export const deskSchema=z.discriminatedUnion("type",[
  z.object({type:z.literal("team"),id,poleId:z.string().max(80).default(""),name:z.string().trim().min(1,"Dá um nome à equipa.").max(80),all:z.boolean(),propertyIds:z.array(id).max(500).default([]),memberIds:z.array(id).max(300).default([]),channelIds:z.array(id).max(100).default([]),grant:z.boolean().default(false)}),

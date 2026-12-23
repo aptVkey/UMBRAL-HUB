@@ -2,10 +2,10 @@ import {database} from "@/db/raw";
 import type {Access} from "./access-server";
 import {emailConfigured,emailParts,emailShell,sendEmail} from "./email";
 import {CHANNEL_NAME,channelLabel,MAX_TEXT,replyWindow,VIEWS,type Boot,type ChannelInput,type ChannelState,type GuestInfo,type InChannel,type Message,type Reply,type Thread,type ThreadList,type View} from "./inbox";
-import {dropChannel,GUEST_MATCH,InboxError,isUp,loadChannel,loadChannels,mark,needChannel,oneLine,placeChannel,storeChannel,unmark,type ChannelRow,type Place} from "./inbox-store";
+import {dropChannel,GUEST_MATCH,InboxError,isUp,loadChannel,loadChannels,mark,needChannel,noteChannel,oneLine,placeChannel,storeChannel,unmark,type ChannelRow,type Place} from "./inbox-store";
 import {mailFile,sendMail,testEmail} from "./inbox-email";
 import {loadDesk,responsible,seesAll,teamFilter,teamsOf,visible,type Desk} from "./inbox-desk";
-import {connectMeta,metaFile,sendMeta} from "./inbox-meta";
+import {connect360,connectMeta,hook360,metaFile,sendMeta} from "./inbox-meta";
 import {newId} from "./property";
 import {guestScope,PLAIN,scope,words} from "./reservation-server";
 import {saveLead,teamNames} from "./crm-server";
@@ -145,7 +145,7 @@ export async function deleteReply(id:string):Promise<{replies:Reply[]}>{await da
 
 /* ---------- Canais ---------- */
 /** O endereço ou o número identificam o canal para a equipa; o resto da ligação só segue para administradores. */
-const shown=(c:ChannelRow,full:boolean):Record<string,string>=>full||c.kind==="chat"?c.config:Object.fromEntries(Object.entries(c.config).filter(([k])=>["address","number","name"].includes(k)));
+const shown=(c:ChannelRow,full:boolean):Record<string,string>=>full||c.kind==="chat"?c.config:Object.fromEntries(Object.entries(c.config).filter(([k])=>["address","number","name","via"].includes(k)));
 export async function channelStates(full:boolean,desk?:Desk):Promise<ChannelState[]>{
  const [rows,d,used]=await Promise.all([loadChannels(),desk||loadDesk(),database().prepare("SELECT DISTINCT channel_id AS id FROM inbox_threads WHERE channel_id IS NOT NULL").all<{id:string}>()]);
  const out=rows.map((c):ChannelState=>({id:c.id,kind:c.kind,name:c.name,enabled:c.enabled,ready:c.enabled&&(c.kind==="chat"||isUp(c)),config:shown(c,full),teamIds:d.channels.get(c.id)||[],propertyId:c.propertyId,okAt:c.okAt,error:c.enabled?c.error:"",used:used.results.some(u=>u.id===c.id)}));
@@ -161,10 +161,19 @@ export async function boot(a:Access):Promise<Boot>{
 }
 const KEY:Record<ChannelInput["kind"],string>={email:"address",whatsapp:"phoneId",meta:"pageId",chat:""};
 /** Testa a ligação antes de guardar. Um segredo em branco mantém o que já está guardado, mas nunca é enviado para outro servidor. */
-export async function connectChannel(a:Access,v:ChannelInput):Promise<void>{
+export async function connectChannel(a:Access,v:ChannelInput,origin=""):Promise<void>{
  const all=await loadChannels(),old=all.find(c=>c.id===v.id),place:Place={name:v.name,propertyId:v.propertyId,teamIds:v.teamIds};
  if(old&&old.kind!==v.kind)throw new InboxError("Este canal é de outro tipo.",400);
  if(v.kind==="chat")return storeChannel("chat","chat",{...place,name:"",propertyId:""},{from:v.from,to:v.to},null,a.email,v.enabled);
+ const sameNumber=(n:string)=>{const d=n.replace(/\D/g,""),t=d&&all.find(c=>c.id!==v.id&&c.kind==="whatsapp"&&c.enabled&&(c.config.number||"").replace(/\D/g,"")===d);if(t)throw new InboxError(`Este número já está ligado em “${channelLabel(t)}”. Podes pôr várias equipas no mesmo canal.`,409)};
+ if(v.kind==="whatsapp"&&v.via==="360dialog"){
+  const token=v.token||(old?.config.via==="360dialog"?old.secret.token:"")||"";if(!token)throw new InboxError("Falta a chave da API da 360dialog.",400);
+  const config=await connect360(token);sameNumber(config.number);
+  // Primeiro guarda-se: o histórico do telemóvel começa a chegar assim que a 360dialog souber o endereço, e só é enviado uma vez.
+  await storeChannel(v.id,"whatsapp",place,config,{token},a.email);
+  try{await hook360(v.id,token,origin)}catch(e){if(old)await noteChannel(v.id,"A 360dialog não aceitou o endereço do Hub. Volta a testar a ligação.");else await dropChannel(v.id,a.email);throw e}
+  return;
+ }
  const twin=all.find(c=>c.id!==v.id&&c.kind===v.kind&&c.enabled&&c.config[KEY[v.kind]]===(v as unknown as Record<string,string>)[KEY[v.kind]]);
  if(twin)throw new InboxError(`${v.kind==="email"?"Esta caixa":v.kind==="whatsapp"?"Este número":"Esta página"} já está ligada em “${channelLabel(twin)}”. Podes pôr várias equipas no mesmo canal.`.replace("Este número já está ligada","Este número já está ligado"),409);
  if(v.kind==="email"){
@@ -175,9 +184,10 @@ export async function connectChannel(a:Access,v:ChannelInput):Promise<void>{
  }
  // O token de uma página só serve para ela; o do WhatsApp e o segredo da app podem ser os mesmos de outro canal.
  const src=v.from?all.find(c=>c.id===v.from&&(c.kind==="whatsapp"||c.kind==="meta")):undefined;
- const token=v.token||old?.secret.token||(v.kind==="whatsapp"&&src?.kind==="whatsapp"?src.secret.token:"")||"",appSecret=v.appSecret||old?.secret.appSecret||src?.secret.appSecret||"";
+ const kept=old?.config.via==="360dialog"?undefined:old;
+ const token=v.token||kept?.secret.token||(v.kind==="whatsapp"&&src?.kind==="whatsapp"&&src.config.via!=="360dialog"?src.secret.token:"")||"",appSecret=v.appSecret||kept?.secret.appSecret||src?.secret.appSecret||"";
  if(!token||!appSecret)throw new InboxError(token?"Falta o segredo da app da Meta.":"Falta o token de acesso da Meta.",400);
- const config=await connectMeta(v,token);await storeChannel(v.id,v.kind,place,config,{token,appSecret},a.email);
+ const config=await connectMeta(v,token);if(v.kind==="whatsapp")sameNumber(config.number);await storeChannel(v.id,v.kind,place,config,{token,appSecret},a.email);
 }
 /** Muda o nome, as equipas ou o alojamento sem mexer na ligação. */
 export async function setPlace(a:Access,v:{id:string}&Place){if(!await loadChannel(v.id))throw new InboxError("Este canal já não existe.",404);await placeChannel(v.id,v,a.email)}
