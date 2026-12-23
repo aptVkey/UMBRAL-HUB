@@ -1,7 +1,7 @@
 "use client";
 import {useState} from 'react';
 import {FileText,Globe,Mail,MessagesSquare} from 'lucide-react';
-import {CHANNEL_NAME,type InChannel} from '@/lib/inbox';
+import {CHANNEL_NAME,type InChannel,type Kind} from '@/lib/inbox';
 
 /** Símbolos das redes que não vêm na biblioteca de ícones. */
 export function Brand({kind}:{kind:'whatsapp'|'instagram'|'facebook'|'tiktok'}){
@@ -13,6 +13,7 @@ export function Brand({kind}:{kind:'whatsapp'|'instagram'|'facebook'|'tiktok'}){
  </svg>;
 }
 export const ChannelIcon=({c}:{c:InChannel})=>c==='email'?<Mail aria-hidden="true"/>:c==='chat'?<MessagesSquare aria-hidden="true"/>:c==='form'?<Globe aria-hidden="true"/>:<Brand kind={c}/>;
+export const KindIcon=({k}:{k:Kind})=><ChannelIcon c={k==='meta'?'instagram':k}/>;
 export const ChannelBadge=({c}:{c:InChannel})=><span className={'ibx-ch c-'+c} title={CHANNEL_NAME[c]}><ChannelIcon c={c}/></span>;
 export const fileSize=(n:number)=>!n?'':n<1e6?`${Math.max(1,Math.round(n/1e3))} KB`:`${(n/1e6).toLocaleString('pt-PT',{maximumFractionDigits:1})} MB`;
 const LISBON={timeZone:'Europe/Lisbon'} as const,dayOf=(d:Date)=>d.toLocaleDateString('sv-SE',LISBON);

@@ -1,7 +1,7 @@
 import {createHmac,timingSafeEqual} from "node:crypto";
 import {database} from "@/db/raw";
 import type {Attachment,ChannelInput} from "./inbox";
-import {ingest,InboxError,loadChannels,needChannel,oneLine,type ChannelRow} from "./inbox-store";
+import {ingest,InboxError,mark,needChannel,oneLine,type ChannelRow} from "./inbox-store";
 
 /** WhatsApp, Instagram e Facebook pela API oficial da Meta: um só endereço recebe as mensagens dos três. */
 const GRAPH="https://graph.facebook.com/v26.0";
@@ -16,8 +16,8 @@ async function graph<T>(path:string,token:string,body?:unknown):Promise<T>{
  throw new InboxError(`A Meta recusou o pedido: ${oneLine(d.error?.error_data?.details||d.error?.message||`erro ${r.status}`,240)}`);
 }
 /** Confirma os dados junto da Meta e pede-lhe para enviar as mensagens novas ao Hub. */
-export async function connectMeta(v:Extract<ChannelInput,{id:"whatsapp"|"meta"}>,token:string):Promise<Record<string,string>>{
- if(v.id==="whatsapp"){
+export async function connectMeta(v:Extract<ChannelInput,{kind:"whatsapp"|"meta"}>,token:string):Promise<Record<string,string>>{
+ if(v.kind==="whatsapp"){
   const n=await graph<{display_phone_number?:string,verified_name?:string}>(`${v.phoneId}?fields=display_phone_number,verified_name`,token);
   await graph(`${v.wabaId}/subscribed_apps`,token,{});
   return {phoneId:v.phoneId,wabaId:v.wabaId,number:n.display_phone_number||"",name:n.verified_name||""};
@@ -26,12 +26,12 @@ export async function connectMeta(v:Extract<ChannelInput,{id:"whatsapp"|"meta"}>
  await graph(`${v.pageId}/subscribed_apps`,token,{subscribed_fields:["messages","message_echoes"]});
  return {pageId:v.pageId,name:p.name||"",igId:p.instagram_business_account?.id||"",instagram:p.instagram_business_account?.username||""};
 }
-export async function sendMeta(channel:"whatsapp"|"instagram"|"facebook",to:string,text:string,lastIn:number):Promise<string>{
+export async function sendMeta(account:string,channel:"whatsapp"|"instagram"|"facebook",to:string,text:string,lastIn:number):Promise<string>{
  if(channel==="whatsapp"){
-  const c=await needChannel("whatsapp","WhatsApp"),r=await graph<{messages?:{id:string}[]}>(`${c.config.phoneId}/messages`,c.secret.token,{messaging_product:"whatsapp",recipient_type:"individual",to,type:"text",text:{body:text,preview_url:true}});
+  const c=await needChannel(account,"WhatsApp"),r=await graph<{messages?:{id:string}[]}>(`${c.config.phoneId}/messages`,c.secret.token,{messaging_product:"whatsapp",recipient_type:"individual",to,type:"text",text:{body:text,preview_url:true}});
   return r.messages?.[0]?.id||"";
  }
- const c=await needChannel("meta","Instagram e Facebook"),late=Date.now()-lastIn>=24*36e5;
+ const c=await needChannel(account,"Instagram e Facebook"),late=Date.now()-lastIn>=24*36e5;
  // Depois de 24 horas, a Meta só aceita respostas escritas por uma pessoa, até 7 dias.
  const r=await graph<{message_id?:string}>(`${c.config.pageId}/messages`,c.secret.token,{recipient:{id:to},...(late?{messaging_type:"MESSAGE_TAG",tag:"HUMAN_AGENT"}:{messaging_type:"RESPONSE"}),message:{text}});
  return r.message_id||"";
@@ -54,22 +54,22 @@ type Messaging={sender?:{id:string},recipient?:{id:string},timestamp?:number,mes
 type Hook={object?:string,entry?:{id:string,changes?:{field:string,value:{metadata?:{phone_number_id?:string},contacts?:{wa_id?:string,profile?:{name?:string}}[],messages?:WaMessage[],message_echoes?:WaMessage[],statuses?:{id:string,status:string,errors?:{title?:string,error_data?:{details?:string}}[]}[]}}[],messaging?:Messaging[]}[]};
 const when=(s:string)=>new Date(Number(s)*1000);
 export async function handleHook(b:Hook,channels:ChannelRow[]){
- const wa=channels.find(c=>c.id==="whatsapp"&&c.enabled),page=channels.find(c=>c.id==="meta"&&c.enabled);
  for(const e of b.entry||[]){
-  if(b.object==="whatsapp_business_account"&&wa)for(const {field,value:v} of e.changes||[]){
-   if(v.metadata?.phone_number_id&&v.metadata.phone_number_id!==wa.config.phoneId)continue;
+  if(b.object==="whatsapp_business_account")for(const {field,value:v} of e.changes||[]){
+   // O mesmo endereço recebe as mensagens de todos os números: cada uma entra no seu.
+   const wa=channels.find(c=>c.kind==="whatsapp"&&c.enabled&&c.config.phoneId===v.metadata?.phone_number_id);if(!wa)continue;const from={channel:"whatsapp" as const,account:wa.id,propertyId:wa.propertyId};
    if(field==="messages"){
-    for(const m of v.messages||[]){if(m.type==="reaction")continue;const name=v.contacts?.find(c=>c.wa_id===m.from)?.profile?.name||"";await ingest({channel:"whatsapp",contact:m.from,name,phone:"+"+m.from,id:m.id,dir:"in",...readWa(m),at:when(m.timestamp)})}
+    for(const m of v.messages||[]){if(m.type==="reaction")continue;const name=v.contacts?.find(c=>c.wa_id===m.from)?.profile?.name||"";await ingest({...from,contact:mark(wa.id,m.from),name,phone:"+"+m.from,id:m.id,dir:"in",...readWa(m),at:when(m.timestamp)})}
     for(const s of v.statuses||[])await setStatus(s.id,s.status,oneLine(s.errors?.[0]?.error_data?.details||s.errors?.[0]?.title||"",240));
    }
    // Respostas dadas no telemóvel, quando o número também está na aplicação WhatsApp Business.
-   if(field==="smb_message_echoes")for(const m of v.message_echoes||[])if(m.to&&m.type!=="reaction")await ingest({channel:"whatsapp",contact:m.to,phone:"+"+m.to,id:m.id,dir:"out",...readWa(m),at:when(m.timestamp),author:"No telemóvel"});
+   if(field==="smb_message_echoes")for(const m of v.message_echoes||[])if(m.to&&m.type!=="reaction")await ingest({...from,contact:mark(wa.id,m.to),phone:"+"+m.to,id:m.id,dir:"out",...readWa(m),at:when(m.timestamp),author:"No telemóvel"});
   }
-  const ig=b.object==="instagram";
-  if((b.object==="page"||ig)&&page&&e.id===(ig?page.config.igId:page.config.pageId))for(const x of e.messaging||[]){
+  const ig=b.object==="instagram",page=ig||b.object==="page"?channels.find(c=>c.kind==="meta"&&c.enabled&&!!e.id&&(ig?c.config.igId:c.config.pageId)===e.id):undefined;
+  if(page)for(const x of e.messaging||[]){
    const m=x.message,out=!!m?.is_echo,who=(out?x.recipient:x.sender)?.id,mid=m?.mid||x.postback?.mid;if(!who||!mid||m?.is_deleted)continue;
    const files:Attachment[]=(m?.attachments||[]).map((a,index)=>({name:KIND[a.type]||"Anexo",type:a.type==="image"?"image/jpeg":a.type==="video"?"video/mp4":a.type==="audio"?"audio/mpeg":"application/octet-stream",size:0,ref:a.payload?.url||"",index}));
-   const channel=ig?"instagram" as const:"facebook" as const,r=await ingest({channel,contact:who,id:mid,dir:out?"out":"in",body:m?.text||x.postback?.title||"",attachments:files,at:new Date(x.timestamp||Date.now()),author:out?ig?"No Instagram":"No Facebook":""});
+   const channel=ig?"instagram" as const:"facebook" as const,r=await ingest({channel,account:page.id,propertyId:page.propertyId,contact:mark(page.id,who),id:mid,dir:out?"out":"in",body:m?.text||x.postback?.title||"",attachments:files,at:new Date(x.timestamp||Date.now()),author:out?ig?"No Instagram":"No Facebook":""});
    if(r.fresh)await learnName(r.threadId,channel,who,page);
   }
  }
@@ -83,9 +83,9 @@ async function learnName(thread:string,channel:"instagram"|"facebook",who:string
 /** Os avisos podem chegar fora de ordem: "lida" nunca volta a "entregue". */
 const setStatus=(id:string,status:string,error:string)=>["sent","delivered","read","failed"].includes(status)?database().prepare("UPDATE inbox_messages SET status=?,error=? WHERE external_id=? AND dir='out' AND array_position(ARRAY['sending','sent','failed','delivered','read'],status)<array_position(ARRAY['sending','sent','failed','delivered','read'],?)").bind(status,status==="failed"?error||"Não foi entregue.":"",id,status).run():null;
 const CDN=/(^|\.)(fbcdn\.net|fbsbx\.com|cdninstagram\.com|whatsapp\.net)$/;
-export async function metaFile(channel:string,ref:string){
+export async function metaFile(account:string,channel:string,ref:string){
  let url=ref,headers:Record<string,string>={};
- if(channel==="whatsapp"){const c=await needChannel("whatsapp","WhatsApp");url=(await graph<{url:string}>(encodeURIComponent(ref),c.secret.token)).url;headers={Authorization:`Bearer ${c.secret.token}`}}
+ if(channel==="whatsapp"){const c=await needChannel(account,"WhatsApp");url=(await graph<{url:string}>(encodeURIComponent(ref),c.secret.token)).url;headers={Authorization:`Bearer ${c.secret.token}`}}
  let u:URL;try{u=new URL(url)}catch{throw new InboxError("Este ficheiro já não está disponível.",404)}
  if(u.protocol!=="https:"||!CDN.test(u.hostname))throw new InboxError("Este ficheiro só pode ser visto na aplicação de origem.",404);
  const r=await fetch(u,{headers,redirect:"error",signal:AbortSignal.timeout(25000)}).catch(()=>null);if(!r?.ok)throw new InboxError("A Meta já não tem este ficheiro.",404);

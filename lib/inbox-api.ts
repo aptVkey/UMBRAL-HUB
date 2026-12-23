@@ -7,7 +7,7 @@ import {reply,sameOrigin} from "./reservation-server";
 export const route=<S extends z.ZodTypeAny>(o:{level:"view"|"edit",admin?:boolean,schema?:S,max?:number},run:(a:Access,v:z.output<S>,request:Request)=>Promise<object|null|void>)=>async(request:Request)=>{
  const write=request.method!=="GET";if(write&&!sameOrigin(request))return reply({error:"Pedido não autorizado."},403);
  const g=await guard(request,"inbox",o.level);if("response" in g)return g.response;
- if(o.admin&&!g.access.isAdmin)return reply({error:"Só os administradores podem ligar canais."},403);
+ if(o.admin&&!g.access.isAdmin)return reply({error:"Só os administradores podem gerir canais e equipas."},403);
  let v:unknown;
  if(o.schema){
   let body:unknown=null;

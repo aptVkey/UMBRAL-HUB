@@ -63,7 +63,7 @@ function SocialIcon({kind,bg='#fff',fg='#ea525c'}:{kind:'instagram'|'facebook'|'
 /** Seta cheia dos menus do cabeçalho (igual à do site atual). */
 const Caret=()=><svg className="ws-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>;
 /** Cabeçalho, rodapé e motor de reservas, iguais em todas as páginas. */
-export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,hotelId?:string,children:React.ReactNode}){
+export function Shell({data,path,hotelId,propertyId,children}:{data:SiteData,path:string,hotelId?:string,propertyId?:string,children:React.ReactNode}){
  const {lang,content:c}=data,t=SITE_UI[lang],slogan=pickText(c.slogan,lang);
  const nav=<>
   <a href={href(lang,'propriedades')}>{t.properties}</a>
@@ -106,7 +106,7 @@ export function Shell({data,path,hotelId,children}:{data:SiteData,path:string,ho
    </div>
    {c.footerImage&&<div className="ws-footer-funding">{c.fundingUrl?<a href={c.fundingUrl} target="_blank" rel="noopener noreferrer"><img src={siteMediaUrl(c.footerImage)} alt="PRR · República Portuguesa · Financiado pela União Europeia" loading="lazy"/></a>:<img src={siteMediaUrl(c.footerImage)} alt="PRR · República Portuguesa · Financiado pela União Europeia" loading="lazy"/>}</div>}
   </footer>
-  <SiteChat lang={lang} privacyUrl={c.privacyUrl}/>
+  <SiteChat lang={lang} privacyUrl={c.privacyUrl} propertyId={propertyId} region={path.startsWith('localizacao/')?path.slice(12):''} regions={SITE_REGIONS.map(r=>({key:r.key,label:r.label[lang]}))}/>
  </div>;
 }
 
@@ -180,7 +180,7 @@ export function PropertyPage({data,x}:{data:SiteData,x:SiteProperty}){
  if(tx('rules'))info.push([t.rules,<Rich text={tx('rules')}/>]);
  if(tx('children'))info.push([t.children,<Rich text={tx('children')}/>]);
  if(p.license.trim())info.push([t.license,<p className="ws-license">{p.license}</p>]);
- return <Shell data={data} path={`propriedades/${x.slug}`} hotelId={s.miraiId||undefined}>
+ return <Shell data={data} path={`propriedades/${x.slug}`} hotelId={s.miraiId||undefined} propertyId={x.p.id}>
   <div className="ws-prop">
    <Gallery photos={x.photos} name={name} labels={{gallery:t.gallery,close:t.close,prev:t.prev,next:t.next,count:t.photos(x.photos.length),photoOf:x.photos.map((_,i)=>t.photoOf(i+1,x.photos.length))}}/>
    <div className="ws-prop-layout">

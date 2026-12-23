@@ -46,7 +46,7 @@ export async function POST(request:Request){
   const id=crypto.randomUUID();
   await db.prepare("INSERT INTO site_messages (id,created_at,lang,name,email,phone,subject,region,message,ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(id,now,f.lang,f.name,f.email,f.phone,f.subject,region,f.message,ipHash).run();
   // Entra também em Reservas → Comunicação. Se falhar, a mensagem já está guardada e segue por email na mesma.
-  await ingest({channel:"form",contact:id,name:f.name,email:f.email,phone:f.phone,subject:f.subject,lang:f.lang,id:`form:${id}`,dir:"in",body:region?`${f.message}\n\nRegião: ${region}`:f.message,at:new Date(now)}).catch(e=>console.error("Inbox form",e));
+  await ingest({channel:"form",contact:id,poleId:region?f.region:"",name:f.name,email:f.email,phone:f.phone,subject:f.subject,lang:f.lang,id:`form:${id}`,dir:"in",body:region?`${f.message}\n\nRegião: ${region}`:f.message,at:new Date(now)}).catch(e=>console.error("Inbox form",e));
   const to=(await loadSiteContent()).email;
   if(to){
    const {heading,para}=emailParts;
