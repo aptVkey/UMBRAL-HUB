@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {RefreshCw,Star,Sparkles,Save,Check,Copy,LoaderCircle,Plus,Trash2,RotateCcw,Send,Search,MessageSquareQuote,TriangleAlert,ShieldCheck,ChevronLeft,ChevronRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {pageList} from '@/lib/page-list';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -15,7 +16,6 @@ type Can={draft:boolean,approve:boolean,sync?:boolean};
 type Prop={id:string,name:string};
 const PAGE_SIZE=20;
 /** Números de página a mostrar: primeira, última e as vizinhas da atual, com reticências pelo meio. */
-const pageList=(current:number,pages:number)=>{const set=new Set([1,pages,current-1,current,current+1].filter(p=>p>=1&&p<=pages));const out:(number|'…')[]=[];let last=0;for(const p of [...set].sort((a,b)=>a-b)){if(p-last>1)out.push('…');out.push(p);last=p}return out};
 const fmtDate=(d:string)=>{const t=Date.parse(d);return isNaN(t)?d:new Date(t).toLocaleDateString('pt-PT',{day:'numeric',month:'short',year:'numeric'})};
 const emptyManual=():ManualReview=>({propertyId:'',platform:'Booking.com',author:'',rating:null,body:'',reviewDate:new Date().toISOString().slice(0,10)});
 async function call(url:string,init:RequestInit):Promise<any>{const r=await fetch(url,{...init,headers:{'Content-Type':'application/json'}});const data:any=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||'Não foi possível concluir o pedido.');return data}

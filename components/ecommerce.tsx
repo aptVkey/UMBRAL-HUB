@@ -3,6 +3,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Bar,BarChart,CartesianGrid,Line,LineChart,XAxis,YAxis} from 'recharts';
 import {TrendingUp,Plus,Upload,Download,LoaderCircle,Save,Trash2,Euro,ShoppingCart,Target,Repeat,Percent,MousePointerClick,Receipt,Wallet,ArrowUp,ArrowDown,Info,ChartColumnBig,FileSpreadsheet,RefreshCw,Filter,TriangleAlert,ChevronLeft,ChevronRight,CalendarDays,ArrowLeftRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {pageList} from '@/lib/page-list';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -240,7 +241,6 @@ function StackTooltip({active,payload,label,config}:{active?:boolean,payload?:{d
  </div>;
 }
 
-const pageList=(current:number,pages:number)=>{const set=new Set([1,pages,current-1,current,current+1].filter(p=>p>=1&&p<=pages));const out:(number|'…')[]=[];let last=0;for(const p of [...set].sort((a,b)=>a-b)){if(p-last>1)out.push('…');out.push(p);last=p}return out};
 const when=(iso:string)=>new Date(iso).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 /** Funil de reserva do website: sessões em cada passo (GA4) e, no fim, as vendas reais registadas no hub. */
 function GaSection({days,state,canSync,syncing,onSync,webSales}:{days:GaDay[],state:GaState|null,canSync:boolean,syncing:boolean,onSync:()=>void,webSales:number}){
