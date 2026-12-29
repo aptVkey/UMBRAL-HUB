@@ -82,6 +82,8 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
  // O cartão de ajuda entra na grelha de atalhos e preenche o lugar vazio da última linha: no telemóvel (2 colunas) fica ao lado
  // do último atalho, com um só botão; no computador (3 colunas) ocupa 2 colunas. Se a linha estiver cheia, ocupa a linha toda.
  const tileCount=(p.wifiNetwork?1:0)+guide.length+(recGroups.length?1:0);
+ // Telemóvel, sempre 2 a 2 com a ajuda ao lado do último cartão: se sobrar um lugar, o silêncio passa a cartão; sem ele, o primeiro ocupa a linha.
+ const gap=tileCount>0&&tileCount%2===0,quietTile=gap&&facts.length===3,wideFirst=gap&&!quietTile;
 
  return <div className="bro">
   {data.preview&&<div className="bro-preview"><Eye/> {t.preview}</div>}
@@ -102,13 +104,14 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
 
   <main className="bro-main">
    {tab==='inicio'&&<div className="bro-view">
-    {facts.length>0&&<div className="bro-facts">{facts.map(f=><div key={f.label}>{f.icon}<span>{f.label}</span><div className="bro-fact-row"><strong>{f.value}</strong>{f.extra.map(x=><small key={x}>{x}</small>)}</div>{f.fee&&<i className="bro-fee-gap" aria-hidden="true"/>}{f.fee&&<p className="bro-fee"><b>+{f.fee.price}</b> {f.fee.label}<em>{cond}</em></p>}</div>)}</div>}
+    {facts.length>0&&<div className={'bro-facts'+(quietTile?' m-pair':'')}>{facts.map(f=><div key={f.label}>{f.icon}<span>{f.label}</span><div className="bro-fact-row"><strong>{f.value}</strong>{f.extra.map(x=><small key={x}>{x}</small>)}</div>{f.fee&&<i className="bro-fee-gap" aria-hidden="true"/>}{f.fee&&<p className="bro-fee"><b>+{f.fee.price}</b> {f.fee.label}<em>{cond}</em></p>}</div>)}</div>}
     {welcome&&<div className="bro-card bro-welcome"><Sparkles/><div><p className={longWelcome&&!moreWelcome?'clamp':''}>{rich(welcome.body)}</p>{longWelcome&&<button type="button" className="bro-link" onClick={()=>setMoreWelcome(v=>!v)}>{moreWelcome?t.readLess:t.readMore}</button>}</div></div>}
-    <div className="bro-tiles">
+    <div className={'bro-tiles'+(wideFirst?' m-wide':'')}>
+     {quietTile&&<div className="bro-tile bro-quiet"><span className="bro-tile-icon"><Moon/></span><strong>{t.quiet}</strong><small>{p.quietFrom} – {p.quietTo}</small></div>}
      {p.wifiNetwork&&<button type="button" className="bro-tile" onClick={()=>setSheet({kind:'wifi'})}><span className="bro-tile-icon"><Wifi/></span><strong>{t.wifi}</strong></button>}
      {guide.map(x=>{const Icon=TEXT_ICON[x.key];return <button type="button" key={x.key} className="bro-tile" onClick={()=>setSheet({kind:'text',key:x.key})}><span className="bro-tile-icon"><Icon/></span><strong>{TEXT_TITLE[x.key][lang]}</strong></button>})}
      {recGroups.length>0&&<button type="button" className="bro-tile" onClick={()=>go('perto')}><span className="bro-tile-icon"><MapPinned/></span><strong>{t.recommendations}</strong></button>}
-    <div className={'bro-help'+(tileCount%2===1?' m-half':'')+(tileCount%3===2?' d-one':tileCount%3===1?' d-two':'')}><div><strong>{t.help}</strong><span>{t.helpText}</span></div>
+    <div className={'bro-help'+(tileCount?' m-half':'')+(tileCount%3===2?' d-one':tileCount%3===1?' d-two':'')}><div><strong>{t.help}</strong><span>{t.helpText}</span></div>
      <div className="bro-help-actions"><button type="button" onClick={()=>go('contactos')}><Phone/> {t.contacts}</button></div></div>
     </div>
    </div>}
