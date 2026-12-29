@@ -21,6 +21,8 @@ export type StayRow={reservationId:string,propertyId:string,propertyName:string,
 type Moves={reservations:number,rooms:number,/** Reservas que ainda não entraram ou saíram. */pending:number};
 export type Counts={open:number,doing:number,done:number,late:number};
 export type Arrival={id:string,number:number,guest:string,arrival:string,status:Status,places:{property:string,units:string[]}[]};
+/** Máximo de próximas chegadas que o dashboard lê. */
+export const NEXT_MAX=301;
 export type DayOverview={day:string,occupied:number,total:number,arrivals:Moves,departures:Moves,cleaning:Counts,maintenance:Counts,next:Arrival[],tasks:Task[],/** Nomes já usados, para sugerir. */people:string[]};
 export type StoredTask=TaskInput&{propertyName:string,unitNumber:string};
 
