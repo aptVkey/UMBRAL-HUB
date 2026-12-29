@@ -1347,6 +1347,9 @@ h2,h3{color:var(--brand-navy)}
 .occ-room td .occ-bar.s-pending{background:repeating-linear-gradient(135deg,#bfe9eb 0 5px,#e3f6f7 5px 10px);color:var(--brand-navy);box-shadow:inset 0 0 0 1px #7fd3d8}.occ-room td .occ-bar.s-checked_out{color:#fff}
 .occ-turn{position:absolute;top:50%;left:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;transform:rotate(45deg);border:2px solid #fff;border-radius:2px;background:var(--brand-coral);pointer-events:none}
 .occ-legend .turn{width:11px;height:11px;border-radius:2px;transform:rotate(45deg);background:var(--brand-coral)}
+/* Mapa em ecrã inteiro: por cima do Hub, por baixo do resumo da reserva (40) e das janelas (50). */
+.occ-tools>.occ-full{margin-left:0}.occ-panel.full{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;overflow:auto;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:var(--background)}.occ-panel.full>*{flex-shrink:0}.occ-panel.full>.occ-scroll{flex:1 0 0;min-height:260px;max-height:none}.occ-panel.full .occ-off>div{max-height:20vh;overflow:auto}body:has(.occ-panel.full){overflow:hidden}
+@media(max-width:1500px){.occ-panel:not(.full) .occ-full span{display:none}}@media(max-width:767px){.occ-panel.full{padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.occ-tools>.occ-full{order:4}.occ-full span{display:none}}
 /* Operação: Housekeeping e Manutenção, pensado primeiro para o telemóvel */
 .t-waiting{border-color:#d9d4f5;background:#f2f0ff;color:#4b3f99}
 .ops{--ops-r:14px}.ops-heading{margin-bottom:20px}.ops-heading p{max-width:640px}
