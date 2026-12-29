@@ -1,3 +1,4 @@
+import {refreshSite} from "./site-refresh";
 import {database} from "@/db/raw";
 export type CatalogAmenity = {id:string,label:string,group:string};
 type Row = {id:string,label:string,group_name:string};
@@ -51,7 +52,7 @@ async function propagate(id:string,transform:(a:Amenity)=>Amenity|null):Promise<
   const version=p.version+1;
   stmts.push(db.prepare("UPDATE properties SET payload=?,version=?,updated_at=? WHERE id=? AND version=?").bind(JSON.stringify({...parsed,amenities:next,version}),version,new Date().toISOString(),p.id,p.version));
  }
- if(stmts.length)await db.batch(stmts);
+ if(stmts.length){await db.batch(stmts);refreshSite()}
 }
 
 /** Renomeia/muda a categoria de uma comodidade personalizada no catálogo e em todos os alojamentos que a têm. */

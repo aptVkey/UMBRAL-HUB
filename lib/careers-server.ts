@@ -1,3 +1,4 @@
+import {refreshSite} from "./site-refresh";
 import {database} from "@/db/raw";
 import type {Access} from "./access-server";
 import {bucket,fileType} from "./corporate-server";
@@ -48,6 +49,7 @@ export async function saveOpening(access:Access,o:OpeningInput):Promise<{ok:true
   ?await db.prepare(`INSERT INTO job_openings(id,slug,status,title,summary,description,department,employment,region,city,property_id,updated_by,published_at,position) VALUES(?,?,?,?::jsonb,?::jsonb,?::jsonb,?,?,?,?,?,?,${o.status==="published"?"now()":"NULL"},(SELECT COALESCE(MIN(position),0)-1 FROM job_openings)) ON CONFLICT (id) DO NOTHING`).bind(o.id,...v).run()
   :await db.prepare(`UPDATE job_openings SET slug=?,status=?,title=?::jsonb,summary=?::jsonb,description=?::jsonb,department=?,employment=?,region=?,city=?,property_id=?,updated_by=?,published_at=${published},version=version+1,updated_at=now() WHERE id=? AND version=?`).bind(...v,o.id,o.version).run();
  if(!r.meta.changes)return fail(409,"Esta vaga foi alterada por outra pessoa. Fecha e volta a abrir para veres a versão atual.");
+ refreshSite();
  const saved=await db.prepare(`SELECT o.*,${COUNTS} FROM job_openings o WHERE o.id=?`).bind(o.id).first<OpeningRow>();
  return {ok:true,opening:opening(saved!)};
 }
@@ -55,13 +57,13 @@ export async function saveOpening(access:Access,o:OpeningInput):Promise<{ok:true
 export async function deleteOpening(id:string):Promise<{ok:true}|Fail>{
  const db=database(),n=await db.prepare("SELECT COUNT(*)::int AS n FROM job_applications WHERE opening_id=?").bind(id).first<{n:number}>();
  if(n?.n)return fail(409,"Esta vaga já tem candidaturas. Fecha-a em vez de a apagar, para não perderes o histórico.");
- await db.prepare("DELETE FROM job_openings WHERE id=?").bind(id).run();
+ await db.prepare("DELETE FROM job_openings WHERE id=?").bind(id).run();refreshSite();
  return {ok:true};
 }
 /** Muda a ordem das vagas no site. */
 export async function reorderOpenings(ids:string[]){
  const db=database();
- await db.batch(ids.map((id,i)=>db.prepare("UPDATE job_openings SET position=? WHERE id=?").bind(i,id)));
+ await db.batch(ids.map((id,i)=>db.prepare("UPDATE job_openings SET position=? WHERE id=?").bind(i,id)));refreshSite();
 }
 
 /* ---------- Candidaturas ---------- */

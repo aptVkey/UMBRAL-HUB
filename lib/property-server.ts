@@ -1,4 +1,5 @@
 import {database} from "@/db/raw";
+import {refreshSite} from "./site-refresh";
 import {unlinkConflict,conflictMessage} from "./operator-server";
 import {publishNewCustomAmenities} from "./amenity-catalog";
 import {pruneOrphanPhotos,removePhotoFiles} from "./property-photo-server";
@@ -36,6 +37,7 @@ export async function applyPropertySave(p:Property):Promise<ApplyResult>{
  const [update]=await db.batch([query,...sync]);if(!update.meta.changes)return {ok:false,status:409,error:"Esta ficha foi alterada noutra janela. As tuas alterações continuam aqui; copia-as antes de reabrir a ficha atualizada."};
  try{await publishNewCustomAmenities(p.amenities)}catch(e){console.error("Publish custom amenities",e)} // best-effort: a falha aqui não deve impedir a gravação do alojamento
  try{await pruneOrphanPhotos(p.id,p.rooms.map(r=>r.id))}catch(e){console.error("Prune orphan room photos",e)} // idem: tipologias removidas deixam as respetivas fotos órfãs
+ refreshSite();
  return {ok:true,property:{...p,version,updatedAt:now}};
 }
 export async function applyPropertyDelete(id:string,version:number):Promise<{ok:true}|{ok:false,status:number,error:string}>{
@@ -47,7 +49,7 @@ export async function applyPropertyDelete(id:string,version:number):Promise<{ok:
  const booked=await db.prepare("SELECT id FROM reservation_rooms WHERE property_id=? LIMIT 1").bind(id).first();
  if(booked)return {ok:false,status:409,error:"Este alojamento tem reservas registadas, por isso não pode ser eliminado. Muda o estado da ficha para Inativo."};
  const {results:photos}=await db.prepare("SELECT key FROM property_room_photos WHERE property_id=?").bind(id).all<{key:string}>();
- const r=await db.prepare("DELETE FROM properties WHERE id=? AND version=?").bind(id,version).run();
+ const r=await db.prepare("DELETE FROM properties WHERE id=? AND version=?").bind(id,version).run();if(r.meta.changes)refreshSite();
  if(!r.meta.changes)return {ok:false,status:409,error:"A ficha foi alterada. Reabre-a antes de eliminar."};
  for(const p of photos)await removePhotoFiles(p.key);
  return {ok:true};

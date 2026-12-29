@@ -18,6 +18,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Só as imagens carregadas para o site são redimensionadas; guardam-se um ano, porque cada imagem nova tem outro endereço.
+  images: { deviceSizes: [640, 1080, 1920], imageSizes: [384], localPatterns: [{ pathname: "/api/site/media" }], minimumCacheTTL: 31536000 },
   // Bibliotecas de email: correm tal como vêm, sem serem empacotadas (abrem ligações diretas ao servidor de email).
   serverExternalPackages: ["imapflow", "nodemailer"],
   async headers() {

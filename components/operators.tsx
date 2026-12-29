@@ -1,4 +1,5 @@
 "use client";
+import {fetchProperties} from '@/lib/property-fetch';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Network,Plus,ArrowLeft,ChevronRight,Save,Check,PencilLine,LoaderCircle,Hotel,MapPin,RefreshCw,Trash2,Percent,CalendarDays,User,FileText,MessageSquare,ShieldAlert,Search} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -28,7 +29,7 @@ export default function Operators({onStateChange}:{onStateChange:(state:{dirty:b
  const errorRef=useRef<HTMLDivElement>(null);
  const dirty=!!draft&&JSON.stringify(draft)!==baseline;
  async function load(){setLoading(true);setLoadError('');try{const r=await fetch('/api/operators',{cache:'no-store'});const data:{operators?:SavedOperator[],error?:string}=await r.json();if(!r.ok||!data.operators)throw Error(data.error);setItems(data.operators)}catch(e){setLoadError(e instanceof Error?e.message:'Não foi possível carregar os operadores.')}finally{setLoading(false)}}
- async function loadProperties(){setPropLoading(true);setPropError('');try{const r=await fetch('/api/properties',{cache:'no-store'});const data:{properties?:SavedProperty[],error?:string}=await r.json();if(!r.ok||!data.properties)throw Error(data.error);setProperties(data.properties)}catch(e){setPropError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setPropLoading(false)}}
+ async function loadProperties(){setPropLoading(true);setPropError('');try{const r=await fetchProperties();const data:{properties?:SavedProperty[],error?:string}=await r.json();if(!r.ok||!data.properties)throw Error(data.error);setProperties(data.properties)}catch(e){setPropError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setPropLoading(false)}}
  useEffect(()=>{load()},[]);
  useEffect(()=>{onStateChange({dirty,busy})},[dirty,busy,onStateChange]);
  useEffect(()=>()=>onStateChange({dirty:false,busy:false}),[onStateChange]);

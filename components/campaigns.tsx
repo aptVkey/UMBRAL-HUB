@@ -1,4 +1,5 @@
 "use client";
+import {fetchProperties} from '@/lib/property-fetch';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Megaphone,Plus,ArrowLeft,ChevronRight,Save,Check,PencilLine,LoaderCircle,Hotel,Handshake,Wallet,Percent,CalendarDays,MapPin,RefreshCw,Trash2,Tag,Search} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -28,7 +29,7 @@ export default function Campaigns({onStateChange}:{onStateChange:(state:{dirty:b
  const errorRef=useRef<HTMLDivElement>(null);
  const dirty=!!draft&&JSON.stringify(draft)!==baseline;
  async function load(){setLoading(true);setLoadError('');try{const r=await fetch('/api/campaigns',{cache:'no-store'});const data:{campaigns?:SavedCampaign[],error?:string}=await r.json();if(!r.ok||!data.campaigns)throw Error(data.error);setItems(data.campaigns)}catch(e){setLoadError(e instanceof Error?e.message:'Não foi possível carregar as campanhas.')}finally{setLoading(false)}}
- async function loadProperties(){setPropertyLoading(true);setPropertyError('');try{const [r,ro]=await Promise.all([fetch('/api/properties',{cache:'no-store'}),fetch('/api/operators',{cache:'no-store'})]);const data:{properties?:SavedProperty[],error?:string}=await r.json(),ops:{operators?:SlimOperator[],error?:string}=await ro.json();if(!r.ok||!data.properties)throw Error(data.error);if(!ro.ok||!ops.operators)throw Error(ops.error);setProperties(data.properties);setOperatorList(ops.operators)}catch(e){setPropertyError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setPropertyLoading(false)}}
+ async function loadProperties(){setPropertyLoading(true);setPropertyError('');try{const [r,ro]=await Promise.all([fetchProperties(),fetch('/api/operators',{cache:'no-store'})]);const data:{properties?:SavedProperty[],error?:string}=await r.json(),ops:{operators?:SlimOperator[],error?:string}=await ro.json();if(!r.ok||!data.properties)throw Error(data.error);if(!ro.ok||!ops.operators)throw Error(ops.error);setProperties(data.properties);setOperatorList(ops.operators)}catch(e){setPropertyError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setPropertyLoading(false)}}
  useEffect(()=>{load()},[]);
  useEffect(()=>{onStateChange({dirty,busy})},[dirty,busy,onStateChange]);
  useEffect(()=>()=>onStateChange({dirty:false,busy:false}),[onStateChange]);

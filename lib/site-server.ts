@@ -1,3 +1,4 @@
+import {refreshSite} from "./site-refresh";
 import {database} from "@/db/raw";
 import {propertySchema,propertySlug,type Property} from "./property";
 import {siteContentSchema,regionOf,HIGHLIGHTS,type SiteContent,type SiteRegionKey} from "./site";
@@ -19,6 +20,7 @@ export async function saveSiteContent(input:unknown,who:string):Promise<SaveResu
   ?await db.prepare("INSERT INTO site_content (id,payload,version,updated_at,updated_by) VALUES ('main',?,1,?,?) ON CONFLICT (id) DO NOTHING").bind(JSON.stringify(payload),now,who).run()
   :await db.prepare("UPDATE site_content SET payload=?,version=version+1,updated_at=?,updated_by=? WHERE id='main' AND version=?").bind(JSON.stringify(payload),now,who,version).run();
  if(!res.meta.changes)return {ok:false,status:409,error:"O conteúdo do site foi alterado noutra janela. Copia as tuas alterações e recarrega a página."};
+ refreshSite();
  return {ok:true,content:{...c,version:version+1}};
 }
 

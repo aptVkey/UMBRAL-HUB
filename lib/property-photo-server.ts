@@ -1,3 +1,4 @@
+import {refreshSite} from "./site-refresh";
 import {database,copyObject} from "@/db/raw";
 import {bucket,boundedForm,fileType} from "./corporate-server";
 import {checkPhoto,relocatePhotos,PHOTO_WIDTHS,photoVariantKey} from "./property";
@@ -35,6 +36,7 @@ async function insertPhoto(p:{id:string,propertyId:string,roomId:string,key:stri
  const [,read]=await db.batch([
   db.prepare("INSERT INTO property_room_photos (id,property_id,room_id,key,name,size,type,uploaded_by,uploaded_at,position) SELECT ?,?,?,?,?,?,?,?,?,COALESCE(MAX(position),-1)+1 FROM property_room_photos WHERE property_id=? AND room_id=?").bind(p.id,p.propertyId,p.roomId,p.key,p.name,p.size,p.type,p.uploadedBy,p.uploadedAt,p.propertyId,p.roomId),
   db.prepare("SELECT position FROM property_room_photos WHERE id=?").bind(p.id)]);
+ refreshSite();
  return {position:Number((read.results[0] as {position:number}|undefined)?.position??0)};
 }
 /** Grava a nova ordem das fotos de uma tipologia (arrastar para reorganizar). */
@@ -43,13 +45,13 @@ export async function reorderPhotos(propertyId:string,roomId:string,orderedIds:s
  const {results}=await db.prepare("SELECT id FROM property_room_photos WHERE property_id=? AND room_id=?").bind(propertyId,roomId).all<{id:string}>();
  const current=new Set(results.map(r=>r.id));
  if(orderedIds.length!==current.size||orderedIds.some(id=>!current.has(id)))return {ok:false,status:409,error:"A lista de fotos mudou. Recarrega a ficha e tenta novamente."};
- await db.batch(orderedIds.map((id,i)=>db.prepare("UPDATE property_room_photos SET position=? WHERE id=?").bind(i,id)));
+ await db.batch(orderedIds.map((id,i)=>db.prepare("UPDATE property_room_photos SET position=? WHERE id=?").bind(i,id)));refreshSite();
  return {ok:true};
 }
 export async function deletePhoto(id:string,propertyId:string):Promise<{ok:true}|{ok:false,status:number,error:string}>{
  const row=await database().prepare("SELECT key FROM property_room_photos WHERE id=? AND property_id=?").bind(id,propertyId).first<{key:string}>();
  if(!row)return {ok:false,status:404,error:"A foto já não existe."};
- await database().prepare("DELETE FROM property_room_photos WHERE id=?").bind(id).run();
+ await database().prepare("DELETE FROM property_room_photos WHERE id=?").bind(id).run();refreshSite();
  await removePhotoFiles(row.key);
  return {ok:true};
 }
@@ -68,7 +70,7 @@ export async function deletePhotos(propertyId:string,ids:string[]):Promise<Photo
  const db=database();
  const {results}=await db.prepare("SELECT id,key FROM property_room_photos WHERE property_id=? AND id IN (SELECT jsonb_array_elements_text(?::jsonb))").bind(propertyId,JSON.stringify(ids)).all<{id:string,key:string}>();
  if(!results.length)return {ok:false,status:404,error:"As fotos já não existem."};
- await db.prepare("DELETE FROM property_room_photos WHERE property_id=? AND id IN (SELECT jsonb_array_elements_text(?::jsonb))").bind(propertyId,JSON.stringify(results.map(r=>r.id))).run();
+ await db.prepare("DELETE FROM property_room_photos WHERE property_id=? AND id IN (SELECT jsonb_array_elements_text(?::jsonb))").bind(propertyId,JSON.stringify(results.map(r=>r.id))).run();refreshSite();
  for(let i=0;i<results.length;i+=10)await Promise.all(results.slice(i,i+10).map(r=>removePhotoFiles(r.key)));
  return {ok:true,photos:await listPhotos(propertyId)};
 }
@@ -81,7 +83,7 @@ export async function movePhotos(propertyId:string,ids:string[],roomId:string,be
  if(beforeId&&(!known.has(beforeId)||moving.includes(beforeId)))return {ok:false,status:409,error:"A lista de fotos mudou. Recarrega a ficha e tenta novamente."};
  const next=relocatePhotos(current,moving,roomId,beforeId),old=new Map(current.map(p=>[p.id,p]));
  const changed=next.filter(p=>{const o=old.get(p.id);return !o||o.roomId!==p.roomId||o.position!==p.position});
- if(changed.length){const db=database();await db.batch(changed.map(p=>db.prepare("UPDATE property_room_photos SET room_id=?,position=? WHERE id=? AND property_id=?").bind(p.roomId,p.position,p.id,propertyId)));}
+ if(changed.length){const db=database();await db.batch(changed.map(p=>db.prepare("UPDATE property_room_photos SET room_id=?,position=? WHERE id=? AND property_id=?").bind(p.roomId,p.position,p.id,propertyId)));refreshSite();}
  return {ok:true,photos:next};
 }
 /** Copia uma foto para a tipologia `roomId` (no fim). Cria um novo ficheiro no Storage, para que eliminar uma das cópias não afete a outra. */

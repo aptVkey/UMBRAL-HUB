@@ -1,4 +1,5 @@
 "use client";
+import {fetchProperties} from '@/lib/property-fetch';
 import {useEffect,useState} from 'react';
 import {LogOut,KeyRound,Users,Plus,ChevronRight,ArrowLeft,Save,LoaderCircle,Trash2,ShieldCheck,ShieldAlert,MapPin,RefreshCw,UserRound,Check,Search,Mail,Bell} from 'lucide-react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -52,7 +53,7 @@ export default function SettingsDialog({open,onOpenChange,me}:{open:boolean,onOp
  const [password,setPassword]=useState(''),[showPw,setShowPw]=useState(false),[invite,setInvite]=useState(true),[sending,setSending]=useState(false);
  const dirty=!!draft&&(JSON.stringify(draft)!==baseline||!!password);
  async function load(){setLoading(true);setLoadError('');try{const r=await fetch('/api/team',{cache:'no-store'});const data:{members?:SavedMember[],implicit?:boolean,error?:string}=await r.json();if(!r.ok||!data.members)throw Error(data.error);setMembers(data.members);setImplicit(!!data.implicit)}catch(e){setLoadError(e instanceof Error?e.message:'Não foi possível carregar a equipa.')}finally{setLoading(false)}}
- async function loadProperties(){setPropLoading(true);setPropError('');try{const r=await fetch('/api/properties',{cache:'no-store'});const data:{properties?:SavedProperty[],error?:string}=await r.json();if(!r.ok||!data.properties)throw Error(data.error);setProperties(data.properties)}catch(e){setPropError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setPropLoading(false)}}
+ async function loadProperties(){setPropLoading(true);setPropError('');try{const r=await fetchProperties();const data:{properties?:SavedProperty[],error?:string}=await r.json();if(!r.ok||!data.properties)throw Error(data.error);setProperties(data.properties)}catch(e){setPropError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setPropLoading(false)}}
  useEffect(()=>{if(open&&me.isAdmin)load();if(!open){setDraft(null);setSaved(null);setError('');setIssues([])}},[open,me.isAdmin]);
  /** Polos e equipas de atendimento: servem para escolher alojamentos por polo e ver em que equipas está a pessoa. Se falhar, o resto funciona na mesma. */
  async function loadDesk(init?:RequestInit){const r=await fetch('/api/inbox/desk',{cache:'no-store',...init}),d=await r.json().catch(()=>({})) as DeskState&{error?:string};if(r.ok)setDesk(d);else if(init)throw Error(d.error)}

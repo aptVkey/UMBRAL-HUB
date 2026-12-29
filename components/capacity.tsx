@@ -1,4 +1,5 @@
 "use client";
+import {fetchProperties} from '@/lib/property-fetch';
 import {useEffect,useMemo,useState,Fragment} from 'react';
 import {Users,Hotel,BedDouble,Layers,ChevronRight,ChevronDown,RefreshCw,Search,TriangleAlert} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -14,7 +15,7 @@ export default function Capacity(){
  const [properties,setProperties]=useState<SavedProperty[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [by,setBy]=useState<Dimension>('region'),[status,setStatus]=useState('Ativo'),[region,setRegion]=useState(''),[city,setCity]=useState(''),[type,setType]=useState(''),[query,setQuery]=useState('');
  const [open,setOpen]=useState<Set<string>>(new Set());
- async function load(){setLoading(true);setError('');try{const r=await fetch('/api/properties',{cache:'no-store'});const data:{properties?:SavedProperty[],error?:string}=await r.json();if(!r.ok||!data.properties)throw Error(data.error);setProperties(data.properties)}catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setLoading(false)}}
+ async function load(){setLoading(true);setError('');try{const r=await fetchProperties();const data:{properties?:SavedProperty[],error?:string}=await r.json();if(!r.ok||!data.properties)throw Error(data.error);setProperties(data.properties)}catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setLoading(false)}}
  useEffect(()=>{load()},[]);
  const options=useMemo(()=>{const uniq=(f:(p:SavedProperty)=>string,empty:string)=>[...new Set(properties.map(p=>f(p).trim()||empty))].sort((a,b)=>a.localeCompare(b,'pt'));return {regions:uniq(p=>p.region,NO_VALUE.region),cities:uniq(p=>p.city,NO_VALUE.city),types:uniq(p=>p.type,NO_VALUE.type),statuses:[...new Set(properties.map(p=>p.status))]}},[properties]);
  const filtered=useMemo(()=>properties.filter(p=>(!status||p.status===status)&&(!region||(p.region.trim()||NO_VALUE.region)===region)&&(!city||(p.city.trim()||NO_VALUE.city)===city)&&(!type||(p.type.trim()||NO_VALUE.type)===type)&&(!query||propertyMatches(p,query))),[properties,status,region,city,type,query]);

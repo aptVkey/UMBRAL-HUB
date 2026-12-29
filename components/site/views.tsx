@@ -14,6 +14,8 @@ import {SiteChat} from './chat';
 import {ScrollMotion} from './scroll-motion';
 import {UmbralCard,type CardData} from './card';
 import {href,photoSrc} from './links';
+import {siteImage} from '@/lib/site-image';
+import {Cover} from './cover';
 
 export type SiteData={lang:SiteLang,content:SiteContent,props:SiteProperty[]};
 export const displayName=(name:string)=>name.replace(/\s*[-–]?\s*by umbral\s*$/i,'').trim()||name;
@@ -122,7 +124,7 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
  const {lang,content:c,props}=data,t=SITE_UI[lang];
  const hero=siteMediaUrl(c.heroImage)||(props[0]?.cover?photoSrc(props[0].cover,1600):'');
  return <Shell data={data} path="">
-  <section className="ws-hero" style={hero?{backgroundImage:`url("${hero}")`}:undefined}>
+  <Cover className="ws-hero" image={hero}>
    <div className="ws-hero-inner">
     {pickText(c.heroKicker,lang)&&<p className="ws-kicker">{pickText(c.heroKicker,lang)}</p>}
     {(()=>{const [first,...rest]=(pickText(c.heroTitle,lang)||'Umbral').split('\n').map(x=>x.trim()).filter(Boolean);return <h1><span className="ws-hero-l1">{first}</span>{rest.length>0&&<span className="ws-hero-l2">{rest.join(' ')}</span>}</h1>})()}
@@ -130,7 +132,7 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
     <div className="ws-hero-finder"><MiraiFinder/></div>
    </div>
    <a className="ws-hero-scroll" href="#oportunidades" aria-label={t.opportunities}><span/></a>
-  </section>
+  </Cover>
   <section className="ws-opp-band" id="oportunidades">
    <Opportunities cards={props.slice(0,40).map(x=>toCard(x,lang,t))} regions={SITE_REGIONS.map(r=>({key:r.key,label:r.label[lang]}))} labels={{kicker:t.opportunities,title:t.opportunitiesSub,prev:t.prev,next:t.next,info:t.info,guests:Array.from({length:21},(_,i)=>t.upTo(i))}}/>
   </section>
@@ -142,7 +144,7 @@ export function HomePage({data,stats,reviews}:{data:SiteData,stats:{properties:n
     <a className="ws-footer-btn ws-about-btn" href={href(lang,'sobre-nos')}>{t.learnMore}<GoIcon/></a>
    </div>
    <div className="ws-about-media">
-    {c.aboutImage&&<img className="ws-about-img" src={siteMediaUrl(c.aboutImage)} alt="" loading="lazy" width="977" height="1024"/>}
+    {c.aboutImage&&<img className="ws-about-img" {...siteImage(c.aboutImage,'(max-width:1023px) 100vw, 640px')} alt="" loading="lazy" width="977" height="1024"/>}
     <AboutReviews label={t.reviewsTitle} reviews={reviews.map(r=>({author:r.author,property:displayName(r.property),href:href(lang,`propriedades/${r.slug}`),body:r.body}))}/>
    </div>
   </div></section>
@@ -204,9 +206,9 @@ export function TextPage({data,path,kicker,title,text,children}:{data:SiteData,p
 }
 /** Bloco da página "Sobre nós": mosaico de 3 fotos com o selo a rodar, e o texto ao lado. */
 function AboutMosaic({images}:{images:string[]}){
- const [a,b,c]=images.map(siteMediaUrl);
+ const [a,b,c]=images.map(v=>v?siteImage(v,'(max-width:767px) 50vw, 344px'):null);
  return <div className="ws-ab-mosaic">
-  {a&&<img className="ws-ab-tall" src={a} alt="" loading="lazy"/>}{b&&<img src={b} alt="" loading="lazy"/>}{c&&<img src={c} alt="" loading="lazy"/>}
+  {a&&<img className="ws-ab-tall" {...a} alt="" loading="lazy"/>}{b&&<img {...b} alt="" loading="lazy"/>}{c&&<img {...c} alt="" loading="lazy"/>}
   <ScrollMotion kind="spin" className="ws-ab-seal"><img src="/umbral-stay-local.png" alt="" width="231" height="231" loading="lazy"/></ScrollMotion>
  </div>;
 }
@@ -218,20 +220,20 @@ export function AboutPage({data,stats}:{data:SiteData,stats:{properties:number,u
  const Text=({b,id}:{b:typeof a.essence,id?:string})=><div className="ws-ab-text" id={id}>{p(b.kicker)&&<p className="ws-opp-kicker">{p(b.kicker)}</p>}{p(b.title)&&<h2>{p(b.title)}</h2>}{p(b.text)&&<Rich text={p(b.text)}/>}</div>;
  return <Shell data={data} path="sobre-nos">
   <div className="ws-ab">
-   <section className="ws-ab-hero" style={hero?{backgroundImage:`url("${hero}")`}:undefined}>
+   <Cover className="ws-ab-hero" image={hero}>
     <p className="ws-ab-kicker">{t.about}</p><h1>{p(a.heroTitle)||t.about}</h1>{p(a.heroSub)&&<p className="ws-ab-sub">{p(a.heroSub)}</p>}
     <a className="ws-ab-scroll" href="#quem-somos" aria-label={t.skip}><span/></a>
-   </section>
+   </Cover>
    <section className="ws-ab-row" id="quem-somos"><AboutMosaic images={a.essence.images}/><Text b={a.essence}/></section>
    <section className="ws-ab-row">
     <div><Text b={a.partners}/>{a.logos.length>0&&<ul className="ws-ab-logos">{a.logos.filter(l=>l.image).map((l,i)=><li key={i} className={l.wide?'wide':undefined}><img src={siteMediaUrl(l.image)} alt={l.name} loading="lazy"/></li>)}</ul>}</div>
-    {(a.awardImage||p(a.awardText))&&<div className="ws-ab-award">{a.awardImage&&<img className="ws-ab-award-img" src={siteMediaUrl(a.awardImage)} alt="" loading="lazy"/>}
+    {(a.awardImage||p(a.awardText))&&<div className="ws-ab-award">{a.awardImage&&<img className="ws-ab-award-img" {...siteImage(a.awardImage,'(max-width:767px) 100vw, 688px')} alt="" loading="lazy"/>}
      {a.awardBadge&&<ScrollMotion kind="float" className="ws-ab-badge"><img src={siteMediaUrl(a.awardBadge)} alt="Growth Mindset by Booking.com" loading="lazy"/></ScrollMotion>}
      {p(a.awardText)&&<div className="ws-ab-award-card"><Rich text={p(a.awardText)}/></div>}</div>}
    </section>
    <section className="ws-ab-row"><AboutMosaic images={a.identity.images}/><Text b={a.identity}/></section>
    {team.length>0&&<section className="ws-ab-team" id="equipa"><header>{p(a.teamKicker)&&<p className="ws-opp-kicker">{p(a.teamKicker)}</p>}{p(a.teamTitle)&&<h2>{p(a.teamTitle)}</h2>}</header>
-    <ul>{team.map((m,i)=><li key={i}>{m.photo?<img src={siteMediaUrl(m.photo)} alt="" loading="lazy"/>:<span className="ws-ab-nophoto"/>}<h3>{m.name}</h3>{p(m.role)&&<p>{p(m.role)}</p>}</li>)}</ul></section>}
+    <ul>{team.map((m,i)=><li key={i}>{m.photo?<img {...siteImage(m.photo,'(max-width:767px) 50vw, 340px')} alt="" loading="lazy"/>:<span className="ws-ab-nophoto"/>}<h3>{m.name}</h3>{p(m.role)&&<p>{p(m.role)}</p>}</li>)}</ul></section>}
    {/* Por baixo da equipa: convite para as vagas em aberto (página Carreiras). */}
    <section className="ws-ab-join"><div><h2>{t.joinTitle}</h2><p>{t.joinText}</p></div><a className="ws-footer-btn" href={href(lang,'carreiras')}>{t.joinCta}<GoIcon/></a></section>
   </div>

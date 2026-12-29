@@ -1,4 +1,5 @@
 "use client";
+import {fetchProperties} from '@/lib/property-fetch';
 import {useEffect,useRef,useState} from 'react';
 import {Building2,Plus,ArrowLeft,ChevronRight,Save,Check,PencilLine,LoaderCircle,Hotel,FileText,Percent,Tag,Upload,Download,X,RefreshCw,CalendarDays,MapPin,ShieldCheck,Trash2,FolderOpen,Search} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -36,7 +37,7 @@ export default function Corporates({onStateChange}:{onStateChange:(state:{dirty:
  const dirty=!!draft&&(JSON.stringify(draft)!==baseline||!!file||removeContract);
  const live=useRef({companies,draft});live.current={companies,draft};
  async function loadCompanies(){setLoading(true);setLoadError('');try{const r=await fetch('/api/corporates',{cache:'no-store'});const data:any=await r.json();if(!r.ok)throw Error(data.error);setCompanies(data.corporates)}catch(e){setLoadError(e instanceof Error?e.message:'Não foi possível carregar as empresas.')}finally{setLoading(false)}}
- async function loadProperties(){setPropertyLoading(true);setPropertyError('');try{const r=await fetch('/api/properties',{cache:'no-store'});const data:any=await r.json();if(!r.ok)throw Error(data.error);setProperties(data.properties)}catch(e){setPropertyError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setPropertyLoading(false)}}
+ async function loadProperties(){setPropertyLoading(true);setPropertyError('');try{const r=await fetchProperties();const data:any=await r.json();if(!r.ok)throw Error(data.error);setProperties(data.properties)}catch(e){setPropertyError(e instanceof Error?e.message:'Não foi possível carregar os alojamentos.')}finally{setPropertyLoading(false)}}
  useEffect(()=>{loadCompanies()},[]);
  useEffect(()=>{onStateChange({dirty,busy})},[dirty,busy,onStateChange]);
  useEffect(()=>()=>onStateChange({dirty:false,busy:false}),[onStateChange]);

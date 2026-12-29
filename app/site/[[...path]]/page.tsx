@@ -11,7 +11,10 @@ import {CareersPage,JobPage,SPONTANEOUS_SLUG} from "@/components/site/careers";
 import {ClubPage} from "@/components/site/club";
 import {publicOpening,publicOpenings} from "@/lib/careers-server";
 import type {Opening} from "@/lib/careers";
-export const dynamic="force-dynamic";
+/** Cada página é montada uma vez e servida pronta a todos os visitantes. Renova-se ao gravar no Hub (ver refreshSite) e, no máximo, de 10 em 10 minutos. */
+export const revalidate=600;
+/** Nada é montado durante a publicação: cada página nasce na primeira visita. */
+export const generateStaticParams=()=>[];
 
 type Route={lang:SiteLang,rest:string[]};
 const parse=(path:string[]|undefined):Route=>{const parts=(path||[]).map(decodeURIComponent).filter(Boolean);return isSiteLang(parts[0])&&parts[0]!=="pt"?{lang:parts[0],rest:parts.slice(1)}:{lang:"pt",rest:parts}};

@@ -1,3 +1,4 @@
+import {Cover} from './cover';
 import {ArrowLeft} from 'lucide-react';
 import {pickText,siteMediaUrl,type SiteLang} from '@/lib/site';
 import {SITE_UI,type SiteDict} from '@/lib/site-i18n';
@@ -20,7 +21,7 @@ export function CareersPage({data,openings}:{data:SiteData,openings:Opening[]}){
  // O título editável passa a abrir o conteúdo, como "Precisas de ajuda?" nos Contactos. Com imagem, a capa é como a do "Sobre nós".
  return <Shell data={data} path="carreiras">
   <div className={hero?'ws-cr':'ws-ct ws-cr'}>
-   {hero?<section className="ws-ab-hero ws-cr-hero" style={{backgroundImage:`url("${hero}")`}}><p className="ws-ab-kicker">{t.careersKicker}</p><h1>{title}</h1></section>
+   {hero?<Cover className="ws-ab-hero ws-cr-hero" image={hero}><p className="ws-ab-kicker">{t.careersKicker}</p><h1>{title}</h1></Cover>
     :<header className="ws-ct-head"><p className="ws-opp-kicker">{t.careersKicker}</p><h1>{t.careers}</h1></header>}
    <div className="ws-cr-body">
     <div className="ws-cr-lead">{!hero&&<h2>{title}</h2>}<Rich className="ws-cr-intro" text={pickText(c.careersIntro,lang)||t.careersIntro}/></div>
