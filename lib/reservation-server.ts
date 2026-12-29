@@ -33,22 +33,22 @@ export async function searchReservations(access:Access,q:ListQuery):Promise<{lis
  if(q.to){hit.push("rr.arrival<=?::date");hitParams.push(q.to)}
  const order=q.sort==="new"?"r.number DESC":"(x.departure>=?::date) DESC,CASE WHEN x.departure>=?::date THEN x.arrival END,x.arrival DESC,r.number DESC";
  const {results}=await database().prepare(`WITH x AS (SELECT rr.reservation_id,MIN(rr.arrival) AS arrival,MAX(rr.departure) AS departure,bool_or(${hit.join(" AND ")||"TRUE"}) AS hit,string_agg(rr.unit_number||' '||p.name,' ') AS hay,jsonb_agg(jsonb_build_object('p',p.name,'u',rr.unit_number,'s',rr.status) ORDER BY rr.arrival,lower(p.name),rr.unit_number) AS rooms FROM reservation_rooms rr JOIN properties p ON p.id=rr.property_id WHERE ${s.sql} GROUP BY rr.reservation_id)
-  SELECT r.id,r.number,g.first_name,g.last_name,r.channel,r.adults,r.children,r.total_cents,x.arrival,x.departure,x.rooms,(COUNT(*) OVER())::int AS total FROM x JOIN reservations r ON r.id=x.reservation_id JOIN guests g ON g.id=r.guest_id
-  WHERE x.hit${find.map(()=>` AND strpos(${PLAIN("'#'||r.number||' '||g.first_name||' '||g.last_name||' '||g.email||' '||regexp_replace(g.phone,'[^0-9+]','','g')||' '||x.hay")},?)>0`).join("")} ORDER BY ${order} LIMIT ${q.limit} OFFSET ${q.offset}`)
-  .bind(...hitParams,...s.params,...find,...(q.sort==="new"?[]:[today,today])).all<{id:string,number:number,first_name:string,last_name:string,channel:string,adults:number,children:number,total_cents:number|null,arrival:string,departure:string,rooms:{p:string,u:string,s:Status}[],total:number}>();
+  SELECT r.id,r.number,g.first_name,g.last_name,r.channel,r.voucher,r.invoice,r.adults,r.children,r.total_cents,x.arrival,x.departure,x.rooms,(COUNT(*) OVER())::int AS total FROM x JOIN reservations r ON r.id=x.reservation_id JOIN guests g ON g.id=r.guest_id
+  WHERE x.hit${find.map(()=>` AND strpos(${PLAIN("'#'||r.number||' '||g.first_name||' '||g.last_name||' '||g.email||' '||regexp_replace(g.phone,'[^0-9+]','','g')||' '||r.voucher||' '||r.invoice||' '||x.hay")},?)>0`).join("")} ORDER BY ${order} LIMIT ${q.limit} OFFSET ${q.offset}`)
+  .bind(...hitParams,...s.params,...find,...(q.sort==="new"?[]:[today,today])).all<{id:string,number:number,first_name:string,last_name:string,channel:string,voucher:string,invoice:string,adults:number,children:number,total_cents:number|null,arrival:string,departure:string,rooms:{p:string,u:string,s:Status}[],total:number}>();
  return {total:results[0]?.total||0,list:results.map(r=>{const places=new Map<string,Set<string>>();for(const x of r.rooms)places.set(x.p,(places.get(x.p)||new Set()).add(x.u));
-  return {id:r.id,number:r.number,guest:guestName({firstName:r.first_name,lastName:r.last_name}),channel:r.channel,adults:r.adults,children:r.children,totalCents:r.total_cents,arrival:r.arrival,departure:r.departure,statuses:STATUSES.filter(x=>r.rooms.some(y=>y.s===x)),places:[...places].map(([property,u])=>({property,units:[...u]}))}})};
+  return {id:r.id,number:r.number,guest:guestName({firstName:r.first_name,lastName:r.last_name}),channel:r.channel,voucher:r.voucher,invoice:r.invoice,adults:r.adults,children:r.children,totalCents:r.total_cents,arrival:r.arrival,departure:r.departure,statuses:STATUSES.filter(x=>r.rooms.some(y=>y.s===x)),places:[...places].map(([property,u])=>({property,units:[...u]}))}})};
 }
 export type GuestRow={first_name:string,last_name:string,email:string,phone:string,nationality:string,birth_date:string|null,birth_place:string,document_type:Guest["documentType"],document_number:string,document_country:string,country:string,city:string};
 export const GUEST_COLUMNS=["first_name","last_name","email","phone","nationality","birth_date","birth_place","document_type","document_number","document_country","country","city"] as const;
 export const guestSelect=GUEST_COLUMNS.map(c=>"g."+c).join(",");
 export const guestFields=(r:GuestRow)=>({firstName:r.first_name,lastName:r.last_name,email:r.email,phone:r.phone,nationality:r.nationality,birthDate:r.birth_date||"",birthPlace:r.birth_place,documentType:r.document_type,documentNumber:r.document_number,documentCountry:r.document_country,country:r.country,city:r.city});
 export const guestValues=(g:Guest)=>[g.firstName,g.lastName,g.email,g.phone,g.nationality,g.birthDate||null,g.birthPlace,g.documentType,g.documentNumber,g.documentCountry,g.country,g.city];
-type Row={id:string,number:number,version:number,adults:number,children:number,channel:string,total_cents:number|null,notes:string,created_by:string,created_name:string|null,created_at:string,updated_at:string,guest_id:string,guest_version:number}&GuestRow;
+type Row={id:string,number:number,version:number,adults:number,children:number,channel:string,total_cents:number|null,voucher:string,invoice:string,notes:string,created_by:string,created_name:string|null,created_at:string,updated_at:string,guest_id:string,guest_version:number}&GuestRow;
 type RoomRow={property_id:string,property_name:string,unit_id:string,unit_number:string,arrival:string,departure:string,status:Status};
 export async function getReservation(access:Access,id:string):Promise<Reservation|null>{
  const db=database(),[head,rooms]=await db.batch([
-  db.prepare(`SELECT r.id,r.number,r.version,r.adults,r.children,r.channel,r.total_cents,r.notes,r.created_by,m.payload::jsonb->>'name' AS created_name,r.created_at,r.updated_at,g.id AS guest_id,g.version AS guest_version,${guestSelect} FROM reservations r JOIN guests g ON g.id=r.guest_id LEFT JOIN team_members m ON m.email=r.created_by WHERE r.id=?`).bind(id),
+  db.prepare(`SELECT r.id,r.number,r.version,r.adults,r.children,r.channel,r.total_cents,r.voucher,r.invoice,r.notes,r.created_by,m.payload::jsonb->>'name' AS created_name,r.created_at,r.updated_at,g.id AS guest_id,g.version AS guest_version,${guestSelect} FROM reservations r JOIN guests g ON g.id=r.guest_id LEFT JOIN team_members m ON m.email=r.created_by WHERE r.id=?`).bind(id),
   db.prepare("SELECT rr.property_id,p.name AS property_name,rr.unit_id,rr.unit_number,rr.arrival,rr.departure,rr.status FROM reservation_rooms rr JOIN properties p ON p.id=rr.property_id WHERE rr.reservation_id=? ORDER BY rr.arrival,lower(p.name),rr.departure,rr.unit_number").bind(id)]);
  const r=head.results[0] as Row|undefined;if(!r)return null;
  const all=new Map<string,Stay>();
@@ -56,7 +56,7 @@ export async function getReservation(access:Access,id:string):Promise<Reservatio
  const stays=[...all.values()].filter(s=>propertyAllowed(access,s.propertyId));if(!stays.length)return null;
  // Documento e nascimento só seguem para quem pode editar reservas.
  const masked=access.areas.reservations!=="edit",guest={id:r.guest_id,version:r.guest_version,...guestFields(r)};
- return {id:r.id,version:r.version,number:r.number,stays,hidden:all.size-stays.length,masked,online:await onlineCheckin(r.id,masked),adults:r.adults,children:r.children,channel:r.channel,totalCents:r.total_cents,notes:r.notes,createdBy:r.created_name||r.created_by,createdAt:r.created_at,updatedAt:r.updated_at,guest:masked?{...guest,birthDate:"",birthPlace:"",documentType:"",documentNumber:"",documentCountry:""}:guest};
+ return {id:r.id,version:r.version,number:r.number,stays,hidden:all.size-stays.length,masked,online:await onlineCheckin(r.id,masked),adults:r.adults,children:r.children,channel:r.channel,totalCents:r.total_cents,voucher:r.voucher,invoice:r.invoice,notes:r.notes,createdBy:r.created_name||r.created_by,createdAt:r.created_at,updatedAt:r.updated_at,guest:masked?{...guest,birthDate:"",birthPlace:"",documentType:"",documentNumber:"",documentCountry:""}:guest};
 }
 
 /** Quem tem acesso limitado só vê os clientes dos seus alojamentos e os que criou. */
@@ -139,12 +139,12 @@ export async function saveReservation(access:Access,input:ReservationInput):Prom
    statements.push(db.prepare(`UPDATE guests SET ${GUEST_COLUMNS.map(c=>c+"=?").join(",")},version=version+1,updated_at=now() WHERE id=? AND version=?`).bind(...guestValues(g),g.id,g.version));
   }
  }
- const values=[g.id,input.adults,input.children,input.channel,input.totalCents,input.notes,email],stamp=new Date().toISOString();
+ const values=[g.id,input.adults,input.children,input.channel,input.totalCents,input.voucher,input.invoice,input.notes,email],stamp=new Date().toISOString();
  // Só mexe nos quartos se a linha da reserva tiver mesmo sido escrita por este pedido.
  const mine="EXISTS(SELECT 1 FROM reservations WHERE id=? AND version=? AND updated_at=?)",guardParams=[input.id,input.version+1,stamp];
- if(isNew)statements.push(db.prepare("INSERT INTO reservations(guest_id,adults,children,channel,total_cents,notes,updated_by,created_by,updated_at,id) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(...values,email,stamp,input.id));
+ if(isNew)statements.push(db.prepare("INSERT INTO reservations(guest_id,adults,children,channel,total_cents,voucher,invoice,notes,updated_by,created_by,updated_at,id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(...values,email,stamp,input.id));
  else statements.push(
-  db.prepare("UPDATE reservations SET guest_id=?,adults=?,children=?,channel=?,total_cents=?,notes=?,updated_by=?,updated_at=?,version=version+1 WHERE id=? AND version=?").bind(...values,stamp,input.id,input.version),
+  db.prepare("UPDATE reservations SET guest_id=?,adults=?,children=?,channel=?,total_cents=?,voucher=?,invoice=?,notes=?,updated_by=?,updated_at=?,version=version+1 WHERE id=? AND version=?").bind(...values,stamp,input.id,input.version),
   db.prepare(`DELETE FROM reservation_rooms WHERE reservation_id=? AND ${mine}`).bind(input.id,...guardParams));
  statements.push(db.prepare(`INSERT INTO reservation_rooms(id,reservation_id,property_id,unit_id,unit_number,arrival,departure,status) SELECT gen_random_uuid()::text,?,w.property_id,w.unit_id,w.unit_number,w.arrival,w.departure,w.status FROM jsonb_to_recordset(?::jsonb) AS w(property_id text,unit_id text,unit_number text,arrival date,departure date,status text) WHERE ${mine}`).bind(input.id,JSON.stringify(rooms),...guardParams));
  try{const done=await db.batch(statements);if(!done[done.length-1].meta.changes)return fail(409,CHANGED)}

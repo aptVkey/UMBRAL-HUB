@@ -59,6 +59,8 @@ export const reservationSchema=z.object({
  adults:z.number().int().min(1,"Indica pelo menos 1 adulto.").max(2000),children:z.number().int().min(0).max(2000),
  channel:z.string().max(40).refine(v=>v===""||(CHANNELS as readonly string[]).includes(v),"Origem inválida."),
  totalCents:z.number().int("Indica o valor em euros.").min(0).max(100_000_000).nullable(),
+ /** Número da reserva no canal (ex.: Booking) e número da fatura ou faturas. */
+ voucher:z.string().trim().max(80),invoice:z.string().trim().max(200),
  notes:z.string().trim().max(5000),
  guest:guestSchema,
  /** O cliente já existia e os dados dele foram alterados neste formulário. */
@@ -77,9 +79,9 @@ export const peopleLabel=(adults:number,children:number)=>`${adults} ${adults===
 export const listSchema=z.object({query:z.string().max(120),status:z.enum(["",...STATUSES]),from:z.union([z.literal(""),isoDay]),to:z.union([z.literal(""),isoDay]),sort:z.enum(["next","new"]),offset:z.number().int().min(0).max(1_000_000),limit:z.number().int().min(1).max(200)});
 export type ListQuery=z.infer<typeof listSchema>;
 /** Uma linha da tabela de reservas. */
-export type ListedReservation={id:string,number:number,guest:string,channel:string,adults:number,children:number,totalCents:number|null,arrival:string,departure:string,statuses:Status[],places:{property:string,units:string[]}[]};
+export type ListedReservation={id:string,number:number,guest:string,channel:string,voucher:string,invoice:string,adults:number,children:number,totalCents:number|null,arrival:string,departure:string,statuses:Status[],places:{property:string,units:string[]}[]};
 export type Stay={propertyId:string,propertyName:string,arrival:string,departure:string,status:Status,units:{id:string,number:string}[]};
-export type Reservation=Pick<ReservationInput,"id"|"version"|"adults"|"children"|"channel"|"totalCents"|"notes"|"guest">&{number:number,stays:Stay[],/** Paragens em alojamentos que esta pessoa não pode ver. */hidden:number,/** Sem os dados de identificação do cliente (acesso de consulta). */masked:boolean,/** Check-in online preenchido pelo hóspede. */online:OnlineCheckin|null,createdBy:string,createdAt:string,updatedAt:string};
+export type Reservation=Pick<ReservationInput,"id"|"version"|"adults"|"children"|"channel"|"totalCents"|"voucher"|"invoice"|"notes"|"guest">&{number:number,stays:Stay[],/** Paragens em alojamentos que esta pessoa não pode ver. */hidden:number,/** Sem os dados de identificação do cliente (acesso de consulta). */masked:boolean,/** Check-in online preenchido pelo hóspede. */online:OnlineCheckin|null,createdBy:string,createdAt:string,updatedAt:string};
 /** A noite em que os quartos levam menos pessoas do que o grupo. Nas noites sem nenhum quarto não há nada a avisar. */
 export function shortNight(stays:{arrival:string,departure:string,seats:number}[],people:number){
  let worst:{day:string,seats:number}|null=null;
