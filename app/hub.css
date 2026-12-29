@@ -641,6 +641,14 @@
 .bro-fee{font-size:11px;line-height:1.35;color:var(--brand-gray)}
 .bro-fee b{color:var(--brand-coral);font-weight:700;white-space:nowrap}
 .bro-fee em{display:block;font-style:normal;font-size:10px;color:#9a9db4;margin-top:1px}
+/* Telemóvel: horários 2 a 2; o terceiro (silêncio) fica numa linha só, a toda a largura. */
+@media (max-width:559.98px){
+ .bro-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bro-facts>div:last-child:nth-child(odd){grid-column:1/-1}
+ .bro-facts>div:nth-child(3){flex-direction:row;align-items:center;gap:10px}
+ .bro-facts>div:nth-child(3) svg{margin-bottom:0;flex:none}
+ .bro-facts>div:nth-child(3) .bro-fact-row{margin-left:auto}
+}
 .bro-welcome{display:flex;gap:12px;align-items:flex-start}.bro-welcome>svg{width:20px;height:20px;color:var(--brand-coral);flex:none;margin-top:2px}
 .bro-welcome p{font-size:14.5px;line-height:1.65;white-space:pre-line}
 .bro-welcome p.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
