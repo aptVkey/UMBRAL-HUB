@@ -5,7 +5,7 @@ import {Toaster} from '@/components/ui/sonner';
 import {toast} from 'sonner';
 import {LANGS,LANG_LABEL,UI,TEXT_TITLE,GUEST_TEXTS,REC_CATEGORIES,REC_LABEL,COMPLAINTS_URL,pick,recMapUrl,isLang,type Lang,type GuestTextKey,type Translations,type Recommendation,type RecCategory} from '@/lib/guestbook';
 
-type Book={name:string,type:string,city:string,region:string,address:string,postal:string,license:string,email:string,phone:string,whatsapp:boolean,checkin:string,checkinEnd:string,checkout:string,quietFrom:string,quietTo:string,wifiNetwork:string,wifiPassword:string,damageUrl:string,earlyFee?:string,lateFee?:string,texts:Record<GuestTextKey,Translations>,updatedAt:string};
+type Book={name:string,type:string,city:string,region:string,address:string,postal:string,license:string,email:string,phone:string,whatsapp:boolean,checkin:string,checkinEnd:string,checkout:string,quietFrom:string,quietTo:string,wifiNetwork:string,wifiPassword:string,damageUrl:string,earlyFee?:string,lateFee?:string,texts:Partial<Record<GuestTextKey,Translations>>,updatedAt:string};
 type Rec=Recommendation&{distanceM?:number|null};
 type Data={preview:boolean,property:Book,recommendations:Rec[]};
 const TEXT_ICON:Record<GuestTextKey,React.ComponentType>={welcome:Sparkles,arrival:DoorOpen,departure:DoorClosed,houseRules:ScrollText,services:ConciergeBell,appliances:WashingMachine,waste:Recycle,parking:ParkingCircle,safety:FireExtinguisher};
@@ -116,7 +116,7 @@ function BookView({data,lang,onLang}:{data:Data,lang:Lang,onLang:(l:Lang)=>void}
    {tab==='guia'&&<div className="bro-view">
     <div className="bro-view-head"><h2>{t.info}</h2><p>{t.infoIntro}</p></div>
     {p.wifiNetwork&&<section className="bro-wifi" aria-label={t.wifi}><div className="bro-wifi-icon"><Wifi/></div>{wifiRows}</section>}
-    {guide.filter(x=>x.key!=='arrival'&&x.key!=='departure').map(x=>{const Icon=TEXT_ICON[x.key];return <section key={x.key} id={x.key} className="bro-card bro-guide">
+    {guide.map(x=>{const Icon=TEXT_ICON[x.key];return <section key={x.key} id={x.key} className="bro-card bro-guide">
      <h3><span className="bro-tile-icon sm"><Icon/></span>{TEXT_TITLE[x.key][lang]}</h3><div className="bro-text">{rich(x.body)}</div>{x.key==='houseRules'&&rulesExtra}
     </section>})}
    </div>}

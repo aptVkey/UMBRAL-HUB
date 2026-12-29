@@ -24,6 +24,9 @@ export const GUEST_TEXTS=[
  {key:"safety",label:"Segurança",hint:"Onde estão o extintor e a manta corta-fogo, saídas de emergência."},
 ] as const;
 export type GuestTextKey=typeof GUEST_TEXTS[number]["key"];
+/** Textos internos: ficam na ficha, mas não aparecem no livro nem saem do servidor (podem ter códigos de portas). */
+export const HIDDEN_TEXTS:readonly GuestTextKey[]=["arrival","departure"];
+export const publicTexts=<T,>(texts:Record<GuestTextKey,T>)=>Object.fromEntries(Object.entries(texts).filter(([k])=>!HIDDEN_TEXTS.includes(k as GuestTextKey))) as Partial<Record<GuestTextKey,T>>;
 const longText=z.string().max(6000,"Cada texto pode ter no máximo 6.000 caracteres.");
 const shortText=(n:number)=>z.string().trim().max(n,`Máximo de ${n} caracteres.`);
 const time=z.string().refine(v=>!v||/^([01]\d|2[0-3]):[0-5]\d$/.test(v),"Hora inválida.");

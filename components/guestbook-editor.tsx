@@ -9,7 +9,7 @@ import {Switch} from '@/components/ui/switch';
 import {Checkbox} from '@/components/ui/checkbox';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {toast} from 'sonner';
-import {LANGS,LANG_LABEL,GUEST_TEXTS,REC_CATEGORIES,REC_LABEL,normalizeGuestbook,cityRecsSchema,type Lang,type Guestbook,type GuestTextKey,type Recommendation,type CityRecs,type Translations} from '@/lib/guestbook';
+import {LANGS,LANG_LABEL,GUEST_TEXTS,HIDDEN_TEXTS,REC_CATEGORIES,REC_LABEL,normalizeGuestbook,cityRecsSchema,type Lang,type Guestbook,type GuestTextKey,type Recommendation,type CityRecs,type Translations} from '@/lib/guestbook';
 type Api={error?:string,translations?:Record<string,Partial<Translations>>,failed?:Lang[],recs?:CityRecs};
 import {brochurePath,type Property} from '@/lib/property';
 
@@ -85,7 +85,7 @@ export default function GuestbookEditor({draft,patch,savedName,canEdit,cityCount
    <p className="field-help">Escreve em português e traduz automaticamente para as outras línguas; depois revê as traduções. Se uma tradução faltar, o hóspede vê o texto em português.</p>
    <div className="gb-langs" role="tablist">{LANGS.map(l=><button key={l} type="button" role="tab" aria-selected={lang===l} className={lang===l?'on':''} onClick={()=>setLang(l)}><span>{l.toUpperCase()}</span>{LANG_LABEL[l]}<em className={filled(l)>=ptCount&&ptCount>0?'ok':''}>{filled(l)}/{l==='pt'?GUEST_TEXTS.length:ptCount}</em></button>)}</div>
    <div className="gb-texts">{GUEST_TEXTS.map(t=><div className="field wide" key={t.key}>
-    <label htmlFor={`gb-${t.key}-${lang}`}>{t.label}{lang!=='pt'&&!g.texts[t.key][lang].trim()&&g.texts[t.key].pt.trim()&&<span className="gb-missing">por traduzir</span>}</label>
+    <label htmlFor={`gb-${t.key}-${lang}`}>{t.label}{HIDDEN_TEXTS.includes(t.key)&&<span className="gb-missing">não aparece no livro</span>}{lang!=='pt'&&!g.texts[t.key][lang].trim()&&g.texts[t.key].pt.trim()&&<span className="gb-missing">por traduzir</span>}</label>
     <Textarea id={`gb-${t.key}-${lang}`} value={g.texts[t.key][lang]} maxLength={6000} rows={t.key==='welcome'?3:4} placeholder={lang==='pt'?t.hint:(g.texts[t.key].pt||t.hint)} onChange={e=>setText(t.key,lang,e.target.value)}/>
    </div>)}</div>
   </div>
