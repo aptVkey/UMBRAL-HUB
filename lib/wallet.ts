@@ -4,6 +4,8 @@
  * Partilhado entre o servidor, o hub e o link público do afiliado.
  */
 import {z} from "zod";
+/** Máximo por prémio e por ajuste: 1 000 000 de pontos, em centésimas. */
+const MAX_POINTS_CENTS=100_000_000;
 
 export const REWARD_CATEGORIES=[
  {id:"ferias",label:"Semanas de férias"},
@@ -54,13 +56,13 @@ export const rewardSchema=z.object({
  id:z.string().uuid(),
  name:z.string().trim().min(2,"Indica o nome do prémio.").max(120,"Máximo de 120 caracteres."),
  category:z.enum(REWARD_CATEGORIES.map(c=>c.id) as [RewardCategory,...RewardCategory[]]),
- costCents:z.number().int().min(100,"O custo mínimo é 1 ponto.").max(10_000_000,"O custo máximo é 100 000 pontos."),
+ costCents:z.number().int().min(100,"O custo mínimo é 1 ponto.").max(MAX_POINTS_CENTS,"O custo máximo é 1 000 000 de pontos."),
  description:z.string().trim().max(600,"Máximo de 600 caracteres."),
  active:z.boolean(),
 });
 export const redeemSchema=z.object({token:z.string().regex(/^[A-Za-z0-9_-]{20,64}$/),rewardId:z.string().uuid(),note:z.string().trim().max(500,"Máximo de 500 caracteres.")});
 export const decideSchema=z.object({action:z.literal("decide"),id:z.string().uuid(),to:z.enum(["aprovado","recusado","entregue","cancelado"]),teamNote:z.string().trim().max(500,"Máximo de 500 caracteres.")});
-export const adjustSchema=z.object({action:z.literal("adjust"),ownerId:z.string().uuid(),amountCents:z.number().int().refine(v=>v!==0,"Indica um valor diferente de zero.").refine(v=>Math.abs(v)<=10_000_000,"O máximo é 100 000 pontos."),reason:z.string().trim().min(3,"Indica o motivo do ajuste.").max(300,"Máximo de 300 caracteres.")});
+export const adjustSchema=z.object({action:z.literal("adjust"),ownerId:z.string().uuid(),amountCents:z.number().int().refine(v=>v!==0,"Indica um valor diferente de zero.").refine(v=>Math.abs(v)<=MAX_POINTS_CENTS,"O máximo é 1 000 000 de pontos."),reason:z.string().trim().min(3,"Indica o motivo do ajuste.").max(300,"Máximo de 300 caracteres.")});
 
 /**
  * O afiliado ganha pontos, não dinheiro: 1 € de desconto dado = 1 ponto. Internamente os valores guardam-se em
@@ -69,7 +71,7 @@ export const adjustSchema=z.object({action:z.literal("adjust"),ownerId:z.string(
 export const pointsNumber=(cents:number)=>(cents/100).toLocaleString("pt-PT",{maximumFractionDigits:2,useGrouping:"always"} as Intl.NumberFormatOptions);
 /** "1 ponto", "29 924,85 pontos". */
 export const points=(cents:number)=>`${pointsNumber(cents)} ${Math.abs(cents)===100?"ponto":"pontos"}`;
-/** Aceita "500", "12,5" ou "12.50" pontos; devolve centésimas de ponto (NaN se inválido). */
-export function parsePoints(v:string){const t=v.trim().replace(/\s/g,"").replace(",",".");if(t==="")return 0;if(!/^\d+(\.\d{1,2})?$/.test(t))return NaN;return Math.round(Number(t)*100);}
+/** Aceita "500", "12,5", "12.50" ou "1.000.000" pontos; devolve centésimas de ponto (NaN se inválido). */
+export function parsePoints(v:string){let t=v.trim().replace(/\s/g,"");if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t))t=t.replace(/\./g,"");t=t.replace(",",".");if(t==="")return 0;if(!/^\d+(\.\d{1,2})?$/.test(t))return NaN;return Math.round(Number(t)*100);}
 /** Data de hoje em Lisboa (AAAA-MM-DD), para decidir se o check-in já chegou. */
 export const lisbonToday=(d=new Date())=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Lisbon"}).format(d);

@@ -908,7 +908,7 @@
 .wallet-reward.is-off{background:#fafafa;opacity:.75}
 .wallet-reward-top{display:flex;align-items:center;gap:9px}.wallet-reward-cat{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--brand-gray);font-weight:600;flex:1}
 .wallet-reward>strong{font-size:15px;font-weight:600;color:var(--brand-navy);overflow-wrap:anywhere;line-height:1.35}.wallet-reward>p{font-size:12.5px;color:var(--brand-gray);line-height:1.55;overflow-wrap:anywhere}
-.wallet-reward-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}.wallet-reward-bottom b{font-family:"Montserrat Umbral",sans-serif;font-size:17px;color:var(--brand-navy)}.wallet-reward-bottom>span{display:flex}
+.wallet-reward-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-top:auto;padding-top:6px}.wallet-reward-bottom b{white-space:nowrap;font-family:"Montserrat Umbral",sans-serif;font-size:15px;color:var(--brand-navy)}.wallet-reward-bottom>span{display:flex;margin-left:auto}
 .wallet-missing{font-size:12px;color:var(--brand-gray)}
 .wallet-progress{height:5px;border-radius:5px;background:#eef0f6;overflow:hidden}.wallet-progress span{display:block;height:100%;background:var(--brand-turquoise);border-radius:5px}
 .wallet-form{grid-template-columns:1fr 1fr;margin-top:4px}.wallet-form .check-line input{width:17px;height:17px}
@@ -994,13 +994,13 @@
 .aff-reward-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
 .aff-reward-body h3{font-family:"Montserrat Umbral",sans-serif;font-size:16px;font-weight:700;color:var(--brand-navy);line-height:1.3;overflow-wrap:anywhere}
 .aff-reward-body>p{font-size:13px;color:var(--brand-gray);line-height:1.55;overflow-wrap:anywhere}
-.aff-reward-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:8px}
-.aff-price b{display:block;font-family:"Montserrat Umbral",sans-serif;font-size:22px;font-weight:800;color:var(--brand-navy);line-height:1}.aff-price span{font-size:11.5px;color:var(--brand-gray)}
+.aff-reward-foot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:8px}
+.aff-price b{display:block;white-space:nowrap;font-family:"Montserrat Umbral",sans-serif;font-size:22px;font-weight:800;color:var(--brand-navy);line-height:1}.aff-price span{font-size:11.5px;color:var(--brand-gray)}
 .aff-pill{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 5px 0 18px;border-radius:50px;background:var(--brand-navy);color:#fff;font-family:"Montserrat Umbral",sans-serif;font-weight:600;font-size:14px;transition:background .15s}
 .aff-pill>span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;color:var(--brand-navy)}
 .aff-pill:hover:not(:disabled){background:#1f2560}.aff-pill:disabled{opacity:.45;cursor:not-allowed}
-.aff-missing{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:110px}.aff-missing span{font-size:12px;color:var(--brand-gray);white-space:nowrap}
-.aff-progress{width:110px;height:6px;border-radius:6px;background:#eef0f6;overflow:hidden}.aff-progress i{display:block;height:100%;background:var(--brand-turquoise);border-radius:6px}
+.aff-missing{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:110px}.aff-missing span{font-size:12px;color:var(--brand-gray);white-space:nowrap}
+.aff-progress{width:100%;height:6px;border-radius:6px;background:#eef0f6;overflow:hidden}.aff-progress i{display:block;height:100%;background:var(--brand-turquoise);border-radius:6px}
 .aff-empty{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:44px 24px;color:var(--brand-navy)}.aff-empty h3{font-family:"Montserrat Umbral",sans-serif;font-size:18px;font-weight:700}.aff-empty p{font-size:14px;color:var(--brand-gray);max-width:460px;line-height:1.6}
 .aff-note{font-size:13px;color:var(--brand-gray);margin-top:14px}
 .aff-section .wallet-moves{margin-top:0}
