@@ -14,6 +14,8 @@ const image=z.string().trim().max(500).refine(v=>!v||/^https?:\/\/[^\s]+$/.test(
 const percent=z.number().int("Usa um número inteiro.").min(0,"O desconto não pode ser negativo.").max(90,"O desconto máximo é 90%.");
 const step=()=>({title:emptyText(),text:emptyText()});
 export const STEP_COUNT=3;
+/** Cores da "skin" (o desenho que veste o topo e os lados da página). */
+export const LANDING_SKINS=[{id:"coral",label:"Coral"},{id:"azul",label:"Azul"},{id:"turquesa",label:"Turquesa"}] as const;
 export const landingSchema=z.object({
  id:z.string().uuid(),
  version:z.number().int().min(0).default(0),
@@ -31,6 +33,7 @@ export const landingSchema=z.object({
  stayFrom:day,stayTo:day,
  /** Alojamentos em destaque, por ordem. discount null: usa o desconto da campanha. */
  items:z.array(z.object({propertyId:z.string().min(1).max(80),discount:percent.nullable().default(null)})).max(60).default([]),
+ skin:z.enum(["coral","azul","turquesa"]).default("coral"),
  heroImage:image,kicker:siteText(80),title:siteText(120),subtitle:siteText(240),
  offersTitle:siteText(120),offersText:siteText(600),
  storyImage:image,storyKicker:siteText(60),storyTitle:siteText(120),storyText:siteText(3000),
@@ -71,7 +74,7 @@ export const LANDING_PRESETS:Preset[]=[
    storyKicker:tx("A próxima escapadinha","Your next getaway","Tu próxima escapada","Votre prochaine escapade"),storyTitle:tx("Todas as semanas, uma boa razão para sair","Every week, a good reason to get away","Cada semana, una buena razón para salir","Chaque semaine, une bonne raison de partir"),storyText:tx("Escolhemos alguns dos nossos alojamentos e baixámos o preço durante uns dias. Do Algarve a Fátima, só tens de escolher onde queres acordar.","We've picked a few of our places and lowered the price for a few days. From the Algarve to Fátima, all you have to do is choose where to wake up.","Hemos elegido algunos de nuestros alojamientos y bajado el precio durante unos días. Del Algarve a Fátima, solo tienes que elegir dónde quieres despertar.","Nous avons choisi quelques-uns de nos hébergements et baissé leur prix pendant quelques jours. De l'Algarve à Fátima, il ne vous reste qu'à choisir où vous réveiller.")}},
  {id:"month",label:"Deals of the Month",desc:"Ofertas do mês. Termina no último dia do mês.",slug:"deals-of-the-month",
   days:t=>({startDay:t,endDay:new Date(Date.UTC(Number(t.slice(0,4)),Number(t.slice(5,7)),0)).toISOString().slice(0,10)}),
-  texts:{kicker:tx("Só este mês","This month only","Solo este mes","Ce mois-ci seulement"),title:tx("Deals of\nthe Month","Deals of\nthe Month","Deals of\nthe Month","Deals of\nthe Month"),subtitle:tx("Os alojamentos do mês com um preço especial para quem reserva direto.","This month's featured stays, with a special price when you book direct.","Los alojamientos del mes con un precio especial al reservar directo.","Les hébergements du mois à un prix spécial pour toute réservation directe."),
+  texts:{skin:"azul",kicker:tx("Só este mês","This month only","Solo este mes","Ce mois-ci seulement"),title:tx("Deals of\nthe Month","Deals of\nthe Month","Deals of\nthe Month","Deals of\nthe Month"),subtitle:tx("Os alojamentos do mês com um preço especial para quem reserva direto.","This month's featured stays, with a special price when you book direct.","Los alojamientos del mes con un precio especial al reservar directo.","Les hébergements du mois à un prix spécial pour toute réservation directe."),
    offersTitle:tx("As ofertas deste mês","This month's deals","Las ofertas de este mes","Les offres du mois"),
    storyKicker:tx("Planeia com tempo","Plan ahead","Planifica con tiempo","Prévoyez à l'avance"),storyTitle:tx("Um mês inteiro para escolheres o teu destino","A whole month to choose your destination","Un mes entero para elegir tu destino","Un mois entier pour choisir votre destination"),storyText:tx("Praia, cidade ou sossego: juntámos alojamentos de várias regiões para teres por onde escolher. Reserva durante a campanha e deixa a próxima viagem marcada.","Beach, city or peace and quiet: we've brought together places from different regions so you have plenty to choose from. Book during the campaign and get your next trip in the diary.","Playa, ciudad o tranquilidad: hemos reunido alojamientos de varias regiones para que tengas donde elegir. Reserva durante la campaña y deja lista tu próxima escapada.","Plage, ville ou tranquillité : nous avons réuni des hébergements de plusieurs régions pour vous laisser le choix. Réservez pendant la campagne et planifiez déjà votre prochain voyage.")}},
  {id:"valentine",label:"Dia dos Namorados",desc:"Escapadinhas a dois. Termina a 14 de fevereiro.",slug:"dia-dos-namorados",
@@ -84,7 +87,7 @@ export const LANDING_PRESETS:Preset[]=[
 /** Página nova a partir de um ponto de partida. `taken` são os endereços já usados. */
 export function newLanding(id:string,preset:PresetId,today:string,taken:string[]):Landing{
  const p=LANDING_PRESETS.find(x=>x.id===preset)!,blank=preset==="blank";
- return {id,version:0,name:blank?"":p.label,slug:freeSlug(p.slug,taken),published:false,...p.days(today),showTimer:true,discount:0,upTo:false,promoCode:"",stayFrom:"",stayTo:"",items:[],heroImage:"",storyImage:"",
+ return {id,version:0,name:blank?"":p.label,slug:freeSlug(p.slug,taken),published:false,...p.days(today),showTimer:true,discount:0,upTo:false,promoCode:"",stayFrom:"",stayTo:"",items:[],skin:"coral",heroImage:"",storyImage:"",
   kicker:emptyText(),title:emptyText(),subtitle:emptyText(),offersTitle:emptyText(),offersText:emptyText(),storyKicker:emptyText(),storyTitle:emptyText(),storyText:emptyText(),
   stepsTitle:blank?emptyText():STEPS_TITLE,steps:blank?Array.from({length:STEP_COUNT},step):STEPS,conditions:blank?emptyText():CONDITIONS,seoTitle:emptyText(),seoDescription:emptyText(),...p.texts};
 }

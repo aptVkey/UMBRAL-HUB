@@ -15,7 +15,7 @@ import {href,photoSrc} from '@/components/site/links';
 import {slugify} from '@/lib/careers';
 import {lisbonToday} from '@/lib/wallet';
 import {SITE_LANGS,SITE_LANG_LABEL,SITE_REGIONS,siteMediaUrl,type SiteLang,type SiteText} from '@/lib/site';
-import {LANDING_PRESETS,LANDING_STATUS_LABEL,duplicateLanding,landingSchema,landingStatus,newLanding,type Landing,type LandingProperty} from '@/lib/landing';
+import {LANDING_PRESETS,LANDING_SKINS,LANDING_STATUS_LABEL,duplicateLanding,landingSchema,landingStatus,newLanding,type Landing,type LandingProperty} from '@/lib/landing';
 
 type Api={landings?:Landing[],properties?:LandingProperty[],landing?:Landing,error?:string,path?:string};
 const OTHER=['en','es','fr'] as const;
@@ -26,8 +26,8 @@ const period=(l:Landing)=>l.startDay&&l.endDay?`${day(l.startDay)} a ${day(l.end
 type Block={title:string,desc?:string,image?:{path:'heroImage'|'storyImage',label:string,help:string},texts:TextSpec[]};
 /** Secções com texto, pela ordem em que aparecem na página. */
 const BLOCKS:Block[]=[
- {title:'Capa',desc:'A primeira coisa que se vê. O desconto, a contagem e o código aparecem sozinhos por baixo do subtítulo.',image:{path:'heroImage',label:'Imagem de fundo',help:'Na horizontal, com pelo menos 1920 px. Vazia: usa a foto do primeiro alojamento.'},
-  texts:[{path:'kicker',label:'Antetítulo',rows:1,max:80},{path:'title',label:'Título',rows:2,max:120,hint:'A primeira linha aparece maior; a segunda, mais pequena.'},{path:'subtitle',label:'Subtítulo',rows:2,max:240}]},
+ {title:'Skin',desc:'O desenho que veste o topo e os lados da página. O selo do desconto, a contagem e o código aparecem sozinhos.',image:{path:'heroImage',label:'Imagem própria (opcional)',help:'Substitui os azulejos. Na horizontal, com pelo menos 1920 px; o centro fica tapado pelos alojamentos.'},
+  texts:[{path:'kicker',label:'Antetítulo',rows:1,max:80},{path:'title',label:'Título',rows:2,max:120,hint:'Fica melhor em duas linhas curtas.'},{path:'subtitle',label:'Subtítulo',rows:2,max:240}]},
  {title:'Título dos alojamentos',desc:'Aparece por cima dos cartões dos alojamentos em destaque.',texts:[{path:'offersTitle',label:'Título',rows:1,max:120},{path:'offersText',label:'Texto (opcional)',rows:2,max:600}]},
  {title:'Texto da campanha',desc:'Bloco com texto e imagem. Sem título nem texto, não aparece.',image:{path:'storyImage',label:'Imagem ao lado do texto',help:'Opcional. Sem imagem, o texto fica centrado.'},
   texts:[{path:'storyKicker',label:'Antetítulo',rows:1,max:60},{path:'storyTitle',label:'Título',rows:1,max:120},{path:'storyText',label:'Texto',rows:6,max:3000,hint:'Uma linha em branco separa parágrafos.',tools:['bold','list']}]},
@@ -121,6 +121,7 @@ function LandingForm({value,props,onStateChange,onClose,onSaved}:{value:Landing,
   <div className="se-langbar"><div className="se-langs" role="group" aria-label="Língua dos textos">{SITE_LANGS.map(x=>{const n=todo(x);return <button key={x} type="button" aria-pressed={lang===x} title={n?`${n} por traduzir`:undefined} onClick={()=>setLang(x)}>{SITE_LANG_LABEL[x]}{n>0&&<em>{n}</em>}</button>})}</div>
    {translating?<Button variant="outline" size="sm" disabled><LoaderCircle className="spin"/> A traduzir…</Button>:pending.length>0&&<Button variant="outline" size="sm" onClick={translate}><Languages/> Traduzir {pending.length} {pending.length===1?'texto':'textos'}</Button>}</div>
   {BLOCKS.map(b=><section className="panel se-section" key={b.title}><div className="se-section-head"><h3>{b.title}</h3>{b.desc&&<p>{b.desc}</p>}</div>
+   {b.title==='Skin'&&<div className="lp-skins" role="group" aria-label="Cor da skin">{LANDING_SKINS.map(k=><button key={k.id} type="button" aria-pressed={l.skin===k.id} onClick={()=>set('skin',k.id)}><i className={k.id}/>{k.label}</button>)}</div>}
    <div className={`se-body${b.image?' has-media':''}`}>{b.image&&<div className="se-media n1"><ImageField label={b.image.label} help={b.image.help} value={l[b.image.path]} error={errors[b.image.path]} onChange={v=>set(b.image!.path,v)}/></div>}
     <div className={`se-fields${b.title==='Passos'?' lp-steps':''}`}>{b.texts.map(t=><TextField key={t.path} spec={t} value={textAt(l,t.path)} lang={lang} state={stateOf(t.path,lang)} error={errors[t.path]} onChange={v=>set(`${t.path}.${lang}`,v)}/>)}</div></div></section>)}
   {dirty&&<div className="site-savebar se-savebar" role="status"><span>{isNew?'Esta página ainda não foi guardada':'Alterações por guardar'}</span><div><button type="button" disabled={busy} onClick={()=>isNew?setLeaving(true):(setL(base),setErrors({}))}>Descartar</button><Button onClick={()=>save()} disabled={busy||translating}>{busy?<LoaderCircle className="spin"/>:<Save/>} {l.published?'Guardar':'Guardar rascunho'}</Button></div></div>}
