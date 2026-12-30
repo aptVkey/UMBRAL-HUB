@@ -4,7 +4,7 @@
  * Visual alinhado com o byumbral.com: cabeçalho coral, títulos Montserrat em maiúsculas, pílulas e cartões brancos.
  */
 import {useCallback,useEffect,useState} from 'react';
-import {LoaderCircle,LinkIcon,Gift,Check,Copy,ArrowUpRight,Share2,BadgePercent,CalendarCheck2,Sparkles,Hourglass,Clock,PackageCheck,History,BarChart3} from 'lucide-react';
+import {LoaderCircle,LinkIcon,Gift,Check,Copy,ArrowUpRight,Share2,BadgePercent,CalendarCheck2,Sparkles,Hourglass,Clock,PackageCheck,History,BarChart3,Target} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Skeleton} from '@/components/ui/skeleton';
 import {Textarea} from '@/components/ui/textarea';
@@ -20,6 +20,16 @@ type View='premios'|'historico'|'resultados';
 const VIEWS:{id:View,label:string,icon:typeof Gift}[]=[{id:'premios',label:'Prémios',icon:Gift},{id:'historico',label:'Histórico',icon:History},{id:'resultados',label:'Resultados',icon:BarChart3}];
 const firstName=(n:string)=>n.trim().split(/\s+/)[0]||n;
 
+/** Quanto falta para um prémio: o que já tem conta como progresso; os pontos à espera do check-in aparecem a seguir, mais claros. */
+function RewardGoal({cost,available,pending}:{cost:number,available:number,pending:number}){
+ const have=Math.max(0,available),missing=cost-available,after=missing-pending,share=have/cost*100,coming=Math.min(100-share,Math.max(0,pending)/cost*100);
+ const pct=share>0&&share<1?'<1%':`${Math.floor(share)}%`;
+ return <div className="aff-goal"><div className="aff-goal-top"><div className="aff-price"><b>{pointsNumber(cost)}</b><span>pontos</span></div><strong>{pct}</strong></div>
+  <div className="aff-progress" aria-hidden>{have>0&&<i style={{width:`${share}%`}}/>}{coming>0&&<i className="coming" style={{width:`${coming}%`}}/>}</div>
+  <div className="aff-goal-line"><span>Já tens {pointsNumber(have)}</span><b>{missing===100?'Falta':'Faltam'} {points(missing)}</b></div>
+  {pending>0&&<p className="aff-goal-next"><Hourglass size={14}/><span>{after<=0?<>Com os <b>{points(pending)}</b> a caminho, já vais poder trocar!</>:<>Tens <b>{points(pending)}</b> a caminho. Depois faltam <b>{pointsNumber(after)}</b>.</>}</span></p>}
+ </div>;
+}
 export default function AffiliateReport({token}:{token:string}){
  const [report,setReport]=useState<Report|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true);
  const [pick,setPick]=useState<Reward|null>(null),[note,setNote]=useState(''),[sending,setSending]=useState(false),[cat,setCat]=useState<string>('all'),[view,setView]=useState<View>('premios');
@@ -31,6 +41,7 @@ export default function AffiliateReport({token}:{token:string}){
  const w=report?.wallet,b=w?.balance,available=b?.availableCents??0,pendingCount=w?.redemptions.filter(r=>r.status==='pendente').length??0;
  const cats=REWARD_CATEGORIES.filter(c=>report?.rewards.some(r=>r.category===c.id)),shown=(report?.rewards||[]).filter(r=>cat==='all'||r.category===cat);
  const requests=(w?.redemptions||[]).filter(r=>r.status==='pendente'||r.status==='aprovado');
+ const nearest=(report?.rewards||[]).filter(r=>r.costCents>available).sort((x,y)=>x.costCents-y.costCents)[0]?.id;
  const pct=report?.affiliate.discount||'',example=pct?Number(pct)*100:0;
 
  return <div className="aff">
@@ -79,13 +90,13 @@ export default function AffiliateReport({token}:{token:string}){
     {view==='premios'&&<section className="aff-section">
      <div className="aff-section-head"><div><span className="aff-kicker dark">Loja de pontos</span><h2 className="aff-h1">Troca os teus pontos</h2></div>
       {cats.length>1&&<div className="aff-filters" role="group" aria-label="Tipo de prémio"><button type="button" className={cat==='all'?'is-active':''} aria-pressed={cat==='all'} onClick={()=>setCat('all')}>Todos</button>{cats.map(c=><button type="button" key={c.id} className={cat===c.id?'is-active':''} aria-pressed={cat===c.id} onClick={()=>setCat(c.id)}>{c.label}</button>)}</div>}</div>
-     {shown.length?<div className="aff-rewards">{shown.map(r=>{const missing=r.costCents-available,ready=missing<=0,full=pendingCount>=MAX_PENDING;return <article key={r.id} className={`aff-reward${ready?' is-ready':''}`}>
-      <div className={`aff-reward-art ${r.category}`}><CategoryIcon id={r.category} size={34}/><span>{categoryLabel(r.category)}</span>{ready&&<em><Sparkles size={13}/> Já podes trocar</em>}</div>
+     {shown.length?<div className="aff-rewards">{shown.map(r=>{const ready=available>=r.costCents,full=pendingCount>=MAX_PENDING;return <article key={r.id} className={`aff-reward${ready?' is-ready':''}`}>
+      <div className={`aff-reward-art ${r.category}`}><CategoryIcon id={r.category} size={34}/><span>{categoryLabel(r.category)}</span>{ready?<em><Sparkles size={13}/> Já podes trocar</em>:r.id===nearest&&<em className="next"><Target size={13}/> O teu próximo prémio</em>}</div>
       <div className="aff-reward-body"><h3>{r.name}</h3>{r.description&&<p>{r.description}</p>}
-       <div className="aff-reward-foot"><div className="aff-price"><b>{pointsNumber(r.costCents)}</b><span>pontos</span></div>
-        {ready?<button type="button" className="aff-pill" disabled={full} onClick={()=>{setNote('');setPick(r)}}>Trocar <span><ArrowUpRight size={16}/></span></button>
-        :<div className="aff-missing"><span>Faltam {points(missing)}</span><div className="aff-progress" aria-hidden><i style={{width:`${Math.max(3,Math.min(100,available/r.costCents*100))}%`}}/></div></div>}
-       </div></div>
+       {ready?<div className="aff-reward-foot"><div className="aff-price"><b>{pointsNumber(r.costCents)}</b><span>pontos</span></div>
+        <button type="button" className="aff-pill" disabled={full} onClick={()=>{setNote('');setPick(r)}}>Trocar <span><ArrowUpRight size={16}/></span></button></div>
+       :<RewardGoal cost={r.costCents} available={available} pending={b.pendingCents}/>}
+      </div>
      </article>})}</div>
      :<div className="aff-card aff-empty"><Gift size={28}/><h3>A loja está a ser preparada</h3><p>Em breve vais poder trocar os teus pontos por semanas de férias, vouchers e produtos. Entretanto, continua a partilhar o teu código.</p></div>}
      {pendingCount>=MAX_PENDING&&<p className="aff-note">Tens {MAX_PENDING} pedidos à espera de resposta. Aguarda a decisão da equipa antes de pedir outro prémio.</p>}
