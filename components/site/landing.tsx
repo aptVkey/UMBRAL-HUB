@@ -39,7 +39,7 @@ export function LandingPage({data,l}:{data:SiteData,l:Landing}){
        <h1><span>{first}</span>{rest.length>0&&<span>{rest.join(' ')}</span>}</h1>
        {tx(l.subtitle)&&<p className="ws-skin-sub">{tx(l.subtitle)}</p>}
        <CampaignClock start={w.start} end={w.end} renderedAt={now} showTimer={l.showTimer} code={l.promoCode}
-        labels={{ends:t.lpEnds,starts:t.lpStarts,day:t.lpDay,days:t.lpDays,code:t.promoCode,copy:t.lpCopyCode,copied:t.copied,until:l.endDay?t.lpUntil(dayText(l.endDay,lang)):'',from:l.startDay?t.lpFrom(dayText(l.startDay,lang)):''}}/></div>
+        labels={{ends:t.lpEnds,starts:t.lpStarts,day:t.lpDay,days:t.lpDays,units:t.lpUnits,code:t.promoCode,copy:t.lpCopyCode,copied:t.copied,until:l.endDay?t.lpUntil(dayText(l.endDay,lang)):'',from:l.startDay?t.lpFrom(dayText(l.startDay,lang)):''}}/></div>
       <CampaignOffer start={w.start} end={w.end} renderedAt={now} discount={l.discount} before={t.lpOffer(l.upTo)[0]} after={t.lpOffer(l.upTo)[1]} ended={t.lpEnded} endedText={t.lpEndedText} seeAll={t.seeAll} allHref={href(lang,'propriedades')}/>
      </header>
      {(l.showFinder||picked.length>0)&&<div className="ws-skin-box" id="ofertas">

@@ -1701,3 +1701,5 @@
 .lp-grid+.field-help{margin-top:10px}
 .lp-skins{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}.lp-skins button{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border:1px solid var(--border);border-radius:99px;background:#fff;font-size:14px}.lp-skins button[aria-pressed=true]{border-color:var(--brand-navy);box-shadow:inset 0 0 0 1px var(--brand-navy);font-weight:600}
 .lp-skins i{width:26px;height:26px;border-radius:50%}.lp-skins .coral{background:#ea525c}.lp-skins .azul{background:#2a3175}.lp-skins .turquesa{background:#00787f}
+/* As caixas de visto dentro de um campo não herdam a altura nem a largura das caixas de texto. */
+.field input[type=checkbox],.field input[type=radio]{flex:none;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--brand-navy)}

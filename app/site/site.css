@@ -666,11 +666,16 @@ legend.ws-lf-h+*{clear:left}
 .ws-skin h1{padding-top:.08em;text-wrap:balance}
 .ws-skin h1 span{display:block}
 .ws-skin-sub{max-width:600px;text-wrap:balance;margin-top:20px!important;font:400 17px/1.5 "Inter Umbral",system-ui,sans-serif}
-.ws-lp-meta{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:14px;font:500 17px/1.5 "Montserrat Umbral",Arial,sans-serif}
-.ws-lp-meta b{font-weight:800;font-variant-numeric:tabular-nums}
-.ws-lp-meta button{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
-.ws-lp-meta button svg{width:16px;height:16px}
-.ws-lp-meta button:hover b{text-decoration:underline;text-underline-offset:4px}
+.ws-lp-meta{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px 56px;margin-top:26px;font:500 16px/1.4 "Montserrat Umbral",Arial,sans-serif}
+.ws-lp-timer>div{display:flex;gap:34px;margin-top:8px}
+.ws-lp-timer>div>span{position:relative;display:grid}
+.ws-lp-timer>div>span+span:before{content:":";position:absolute;left:-24px;top:0;font:700 46px/1 "Montserrat Umbral",Arial,sans-serif;opacity:.55}
+.ws-lp-timer b{font-size:56px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ws-lp-timer small{margin-top:6px;font-size:14px;font-weight:600}
+.ws-lp-meta button{display:grid;gap:8px;justify-items:start;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ws-lp-meta button b{display:flex;align-items:center;gap:10px;min-height:56px;font-size:28px;font-weight:800;line-height:1}
+.ws-lp-meta button svg{width:20px;height:20px}
+.ws-lp-meta button:hover b{text-decoration:underline;text-underline-offset:6px}
 .ws-lp-seal{flex:none;position:relative;z-index:1;display:grid;align-content:center;justify-items:center;width:232px;height:232px;margin-bottom:-84px!important;border-radius:50%;background:var(--seal);box-shadow:inset 0 0 0 9px var(--seal),inset 0 0 0 12px #fff;transform:rotate(-9deg);font:700 19px/1.1 "Montserrat Umbral",Arial,sans-serif;text-align:center}
 .ws-lp-seal b{font-size:78px;font-weight:800;line-height:.98;letter-spacing:-.05em}
 .ws-lp-ended{flex:0 1 340px}
@@ -704,11 +709,12 @@ legend.ws-lf-h+*{clear:left}
 @media (max-width:1024px){.ws-lp-grid{--n:2}}
 @media (max-width:1240px){.ws-skin-tiles .left,.ws-skin-tiles .right{display:none}.ws-skin-tiles .strip{display:block;left:0;width:100%;height:60px}.ws-skin-head{padding:104px 24px 44px}.ws-skin-box{padding:0 24px 32px}.ws-skin-search{margin:0 -20px}.ws-lp-grid{--gap:20px}}
 @media (max-width:1000px){.ws-lp-grid{--n:2}}
-@media (max-width:640px){.ws-skin{--side:10px;padding-bottom:40px}.ws-skin-head{position:relative;display:block;padding:88px 12px 32px}.ws-skin-sub{font-size:16px;padding-right:6px}.ws-lp-meta{flex-direction:column;padding-right:124px;font-size:15px}.ws-skin-head:has(.ws-lp-seal) .ws-lp-meta{min-height:80px}.ws-skin-head:has(.ws-lp-seal):not(:has(.ws-lp-meta)){padding-bottom:112px}
- .ws-lp-seal{position:absolute;right:4px;bottom:-22px;width:122px;height:122px;margin:0!important;font-size:11.5px;box-shadow:inset 0 0 0 5px var(--seal),inset 0 0 0 7px #fff}.ws-lp-seal b{font-size:42px}
+@media (max-width:640px){.ws-skin{--side:10px;padding-bottom:40px}.ws-skin-head{position:relative;display:block;padding:88px 12px 32px}.ws-skin-sub{font-size:16px;padding-right:6px}.ws-lp-meta{flex-direction:column;gap:16px;margin-top:22px}.ws-lp-timer>div{gap:clamp(18px,6.4vw,26px)}.ws-lp-timer>div>span+span:before{left:-15px;font-size:36px}.ws-lp-timer b{font-size:clamp(40px,12.4vw,50px)}.ws-lp-timer small{font-size:13px}.ws-lp-timer.long>div{gap:18px}.ws-lp-timer.long b{font-size:clamp(30px,10vw,44px)}.ws-lp-timer.long>div>span+span:before{left:-14px;font-size:28px}.ws-lp-meta button{display:flex;align-items:center}.ws-lp-meta button b{min-height:0;font-size:18px}.ws-skin-head:has(.ws-lp-seal) .ws-skin-kicker{padding-right:122px}
+ .ws-lp-seal{position:absolute;right:2px;top:8px;width:116px;height:116px;margin:0!important;font-size:11.5px;box-shadow:inset 0 0 0 5px var(--seal),inset 0 0 0 7px #fff}.ws-lp-seal b{font-size:40px}
  .ws-lp-ended{margin-top:20px}.ws-skin-box{padding:0 14px 28px}.ws-skin-search{min-height:0;margin:0;padding:30px 0 12px}.ws-skin-search .ws-finder{width:100%}.ws-lp-grid,.ws-lp-grid.few{--n:1}
  /* O assistente da Mirai abre a meio do ecrã, por cima do desconto: nestas páginas fica no canto de baixo. */
  body:has(.ws-lp) [data-mirai-component=chat]>[class*=buttonDispatcher]{bottom:16px!important}}
+@media (max-width:360px){.ws-lp-seal{width:94px;height:94px;font-size:9.5px}.ws-lp-seal b{font-size:32px}}
 /* Páginas da reserva (bookingstep1, 2 e 3): o conteúdo é da Mirai; aqui só o topo, a espera e o rodapé. */
 .ws-booking{display:flex;flex-direction:column;min-height:100vh;background:#f4f4f4}
 /* A barra de pesquisa da Mirai prende-se ao topo ao descer: o nosso cabeçalho não pode ficar por cima. */

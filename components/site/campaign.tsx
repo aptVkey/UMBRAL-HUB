@@ -24,15 +24,15 @@ export function CampaignOffer({start,end,renderedAt,discount,before,after,ended,
  if(campaignState({start,end},now)==='ended')return <div className="ws-lp-ended" role="status"><strong>{ended}</strong><p>{endedText}</p><a href={allHref}>{seeAll}</a></div>;
  return discount>0?<p className="ws-lp-seal">{before&&<span>{before} </span>}<b>{discount}%</b><span> {after}</span></p>:null;
 }
-type Labels=Record<'ends'|'starts'|'day'|'days'|'code'|'copy'|'copied'|'until'|'from',string>;
-/** Linha por baixo da pesquisa: contagem decrescente e código promocional (que já vai preenchido na pesquisa). */
+type Labels=Record<'ends'|'starts'|'day'|'days'|'code'|'copy'|'copied'|'until'|'from',string>&{units:string[]};
+/** Contagem decrescente em números grandes e código promocional (que já vai preenchido na pesquisa). */
 export function CampaignClock({start,end,renderedAt,showTimer,code,labels:t}:Window&{showTimer:boolean,code:string,labels:Labels}){
  const now=useNow({start,end,renderedAt}),state=campaignState({start,end},now),[copied,setCopied]=useState(false);
  const target=state==='soon'?start:end,left=Math.max(0,Math.floor(((target??now)-now)/1000)),days=Math.floor(left/86400),timer=state!=='ended'&&showTimer&&target!==null,shown=state==='live'?code:'';
  if(!timer&&!shown)return null;
- const clock=[Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':');
+ const parts=[...(days>0?[[String(days),days===1?t.day:t.days]]:[]),...[Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map((n,i)=>[String(n).padStart(2,'0'),t.units[i]])];
  return <div className="ws-lp-meta">
-  {timer&&<p>{state==='soon'?t.starts:t.ends} <span className="ws-sr">: {state==='soon'?t.from:t.until}</span><b aria-hidden="true">{days>0&&`${days} ${days===1?t.day:t.days} `}{clock}</b></p>}
-  {shown&&<button type="button" aria-label={`${t.copy}: ${shown}`} onClick={async()=>{try{await navigator.clipboard.writeText(shown);setCopied(true);window.setTimeout(()=>setCopied(false),2000)}catch{}}}>{copied?t.copied:t.code} <b>{shown}</b>{copied?<Check/>:<Copy/>}</button>}
+  {timer&&<div className={`ws-lp-timer${days>99?' long':''}`}><p>{state==='soon'?t.starts:t.ends}<span className="ws-sr">: {state==='soon'?t.from:t.until}</span></p><div aria-hidden="true">{parts.map(([n,unit])=><span key={unit}><b>{n}</b><small>{unit}</small></span>)}</div></div>}
+  {shown&&<button type="button" aria-label={`${t.copy}: ${shown}`} onClick={async()=>{try{await navigator.clipboard.writeText(shown);setCopied(true);window.setTimeout(()=>setCopied(false),2000)}catch{}}}><span>{copied?t.copied:t.code}</span><b>{shown}{copied?<Check/>:<Copy/>}</b></button>}
  </div>;
 }
