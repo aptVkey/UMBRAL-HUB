@@ -15,12 +15,12 @@ import {href,photoSrc} from '@/components/site/links';
 import {slugify} from '@/lib/careers';
 import {lisbonToday} from '@/lib/wallet';
 import {SITE_LANGS,SITE_LANG_LABEL,SITE_REGIONS,siteMediaUrl,type SiteLang,type SiteText} from '@/lib/site';
-import {LANDING_PATH,LANDING_PRESETS,LANDING_STATUS_LABEL,duplicateLanding,landingSchema,landingStatus,newLanding,type Landing,type LandingProperty} from '@/lib/landing';
+import {LANDING_PRESETS,LANDING_STATUS_LABEL,duplicateLanding,landingSchema,landingStatus,newLanding,type Landing,type LandingProperty} from '@/lib/landing';
 
 type Api={landings?:Landing[],properties?:LandingProperty[],landing?:Landing,error?:string,path?:string};
 const OTHER=['en','es','fr'] as const;
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
-const publicUrl=(l:Landing,lang:SiteLang='pt')=>href(lang,`${LANDING_PATH}/${l.slug}`),previewUrl=(l:Landing,lang:SiteLang='pt')=>`/site/previsualizar/${l.id}?lang=${lang}`;
+const publicUrl=(l:Landing,lang:SiteLang='pt')=>href(lang,l.slug),previewUrl=(l:Landing,lang:SiteLang='pt')=>`/site/previsualizar/${l.id}?lang=${lang}`;
 const day=(v:string)=>v?v.split('-').reverse().join('/'):'';
 const period=(l:Landing)=>l.startDay&&l.endDay?`${day(l.startDay)} a ${day(l.endDay)}`:l.endDay?`Até ${day(l.endDay)}`:l.startDay?`Desde ${day(l.startDay)}`:'Sem datas';
 type Block={title:string,desc?:string,image?:{path:'heroImage'|'storyImage',label:string,help:string},texts:TextSpec[]};
@@ -108,7 +108,7 @@ function LandingForm({value,props,onStateChange,onClose,onSaved}:{value:Landing,
   <section className="panel se-section"><div className="se-section-head"><h3>Oferta</h3><p>O desconto é mostrado na página, mas o preço é calculado pela Mirai: cria lá a promoção ou o código antes de publicares.</p></div>
    <div className="lp-grid">
     <div className="field"><label htmlFor="lp-name">Nome da campanha</label><Input id="lp-name" maxLength={80} value={l.name} placeholder="Ex.: Deals of the Week" aria-invalid={!!errors.name} onChange={e=>{const n=e.target.value;set('name',n);if(!slugTouched.current)set('slug',slugify(n))}}/>{err('name')||<p className="field-help">Só para vocês, no Hub.</p>}</div>
-    <div className="field"><label htmlFor="lp-slug">Endereço</label><div className="lp-slug"><span>/{LANDING_PATH}/</span><Input id="lp-slug" maxLength={80} value={l.slug} aria-invalid={!!errors.slug} onChange={e=>{slugTouched.current=true;set('slug',e.target.value.toLowerCase().replace(/\s+/g,'-'))}}/></div>{err('slug')||(base.published&&l.slug!==base.slug?<p className="field-help">O link antigo deixa de funcionar.</p>:null)}</div>
+    <div className="field"><label htmlFor="lp-slug">Endereço</label><div className="lp-slug"><span>/</span><Input id="lp-slug" maxLength={80} value={l.slug} aria-invalid={!!errors.slug} onChange={e=>{slugTouched.current=true;set('slug',e.target.value.toLowerCase().replace(/\s+/g,'-'))}}/></div>{err('slug')||(base.published&&l.slug!==base.slug?<p className="field-help">O link antigo deixa de funcionar.</p>:null)}</div>
     <div className="field"><label htmlFor="lp-discount">Desconto (%)</label><div className="lp-discount"><Input id="lp-discount" inputMode="numeric" value={l.discount||''} placeholder="0" aria-invalid={!!errors.discount} onChange={e=>set('discount',number(e.target.value))}/><label className="check-line"><input type="checkbox" checked={l.upTo} onChange={e=>set('upTo',e.target.checked)}/> Mostrar “até”</label></div>{err('discount')}</div>
     <div className="field"><label htmlFor="lp-promoCode">Código promocional (opcional)</label><Input id="lp-promoCode" maxLength={40} value={l.promoCode} placeholder="Ex.: UMBRAL20" aria-invalid={!!errors.promoCode} onChange={e=>set('promoCode',e.target.value.trim())}/>{err('promoCode')||<p className="field-help">Vai já preenchido no motor de reservas.</p>}</div>
     {dateField('startDay','Primeiro dia')}{dateField('endDay','Último dia')}

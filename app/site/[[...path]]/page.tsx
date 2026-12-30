@@ -12,7 +12,6 @@ import {BookingPage,bookingStep} from "@/components/site/booking";
 import {ClubPage} from "@/components/site/club";
 import {LandingPage,landingTitle} from "@/components/site/landing";
 import {publishedLanding} from "@/lib/landing-server";
-import {LANDING_PATH} from "@/lib/landing";
 import {publicOpening,publicOpenings} from "@/lib/careers-server";
 import type {Opening} from "@/lib/careers";
 /** Cada página é montada uma vez e servida pronta a todos os visitantes. Renova-se ao gravar no Hub (ver refreshSite) e, no máximo, de 10 em 10 minutos. */
@@ -41,10 +40,10 @@ function resolve(r:Route,props:SiteProperty[]):View{
  if(a==="esboco"&&r.lang==="pt"&&!c){if(!b)return {kind:"draft"};const x=props.find(p=>p.slug===b);return x?{kind:"draft-property",x}:{kind:"404"}}
  /** Carreiras: lista de vagas, página de cada vaga e candidatura espontânea. */
  if(a==="carreiras"&&!c)return b?{kind:"job",slug:b}:{kind:"carreiras"};
- /** Landing pages de campanhas, geridas no Hub em Website. */
- if(a===LANDING_PATH&&b&&!c)return {kind:"landing",slug:b};
  if(a==="localizacao"&&b&&!c&&SITE_REGIONS.some(s=>s.key===b))return {kind:"region",region:b as SiteRegionKey};
  if(r.rest.length===1&&["sobre-nos","contactos","signup","resolucao-de-litigios"].includes(a))return {kind:a as "sobre-nos"};
+ /** O que não é uma página do site pode ser uma landing page de campanha, gerida no Hub em Website. */
+ if(r.rest.length===1&&/^[a-z0-9-]{2,80}$/.test(a))return {kind:"landing",slug:a};
  return {kind:"404"};
 }
 const pathOf=(r:Route)=>r.rest.join("/");

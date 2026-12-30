@@ -3,11 +3,12 @@ import {emptyText,siteText,type SiteText} from "./site";
 import {addDays,campaignState,landingWindow,type CampaignState} from "./landing-time";
 
 /**
- * Landing pages de campanhas (Deals of the Week, Dia dos Namorados…): todas usam o mesmo modelo, no endereço /ofertas/<slug>.
+ * Landing pages de campanhas (Deals of the Week, Dia dos Namorados…): todas usam o mesmo modelo, diretamente na raiz do site: /<slug>.
  * Cada uma é uma linha de site_content com id "lp:<uuid>". O desconto mostrado aqui é informativo: o preço é calculado pela
  * Mirai, por isso o código promocional tem de existir lá.
  */
-export const LANDING_PATH="ofertas";
+/** Endereços que já são páginas do site, línguas ou áreas da app: uma campanha não os pode usar. */
+const RESERVED=new Set(["pt","en","es","fr","de","it","propriedades","localizacao","sobre-nos","contactos","signup","resolucao-de-litigios","carreiras","esboco","previsualizar","ofertas","site","api","fonts","afiliado","alojamento","checkin","cancelar","redefinir","hub","admin","bookingstep1","bookingstep2","bookingstep3"]);
 const day=z.string().trim().refine(v=>!v||(/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))),"Data inválida.").default("");
 const image=z.string().trim().max(500).refine(v=>!v||/^https?:\/\/[^\s]+$/.test(v)||/^site\/[\w.-]+$/.test(v),"Imagem inválida.").default("");
 const percent=z.number().int("Usa um número inteiro.").min(0,"O desconto não pode ser negativo.").max(90,"O desconto máximo é 90%.");
@@ -17,7 +18,7 @@ export const landingSchema=z.object({
  id:z.string().uuid(),
  version:z.number().int().min(0).default(0),
  name:z.string().trim().min(2,"Indica o nome da campanha.").max(80,"Máximo de 80 caracteres."),
- slug:z.string().trim().min(2,"Indica o endereço da página.").max(80,"Máximo de 80 caracteres.").refine(v=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v),"Usa só letras minúsculas, números e hífens (ex.: deals-of-the-week)."),
+ slug:z.string().trim().min(2,"Indica o endereço da página.").max(80,"Máximo de 80 caracteres.").refine(v=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v),"Usa só letras minúsculas, números e hífens (ex.: deals-of-the-week).").refine(v=>!RESERVED.has(v),"Este endereço já é usado por outra página do site. Escolhe outro."),
  published:z.boolean().default(false),
  /** Primeiro e último dia da campanha (hora de Lisboa). Vazio: sem limite. */
  startDay:day,endDay:day,

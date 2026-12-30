@@ -1,7 +1,7 @@
 import {pickText,siteMediaUrl,type SiteLang} from '@/lib/site';
 import {SITE_UI} from '@/lib/site-i18n';
 import {siteImage} from '@/lib/site-image';
-import {LANDING_PATH,discountOf,type Landing} from '@/lib/landing';
+import {discountOf,type Landing} from '@/lib/landing';
 import {campaignState,landingWindow} from '@/lib/landing-time';
 import {Shell,Rich,toCard,type SiteData} from './views';
 import {UmbralCard} from './card';
@@ -30,7 +30,7 @@ export function LandingPage({data,l}:{data:SiteData,l:Landing}){
  const stays=l.stayFrom||l.stayTo?t.lpStays(dayText(l.stayFrom,lang),dayText(l.stayTo,lang)):'';
  const steps=l.steps.map(s=>({title:tx(s.title),text:tx(s.text)})).filter(s=>s.title||s.text),conditions=tx(l.conditions),story=tx(l.storyTitle)||tx(l.storyText);
  const dates=[l.endDay?t.lpUntil(dayText(l.endDay,lang)):'',stays].filter(Boolean);
- return <Shell data={data} path={`${LANDING_PATH}/${l.slug}`} promo={state==='live'&&l.promoCode?l.promoCode:undefined}>
+ return <Shell data={data} path={l.slug} promo={state==='live'&&l.promoCode?l.promoCode:undefined}>
   <Campaign start={w.start} end={w.end} renderedAt={now}>
    <Cover className="ws-hero ws-lp-hero" image={cover}>
     <div className="ws-hero-inner">
