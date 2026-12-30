@@ -16,6 +16,17 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+/**
+ * Páginas da reserva (Mirai): o pagamento precisa de enviar o cliente ao banco (3D Secure), de abrir janelas
+ * e de usar Google Pay / Apple Pay. O resto da proteção mantém-se igual.
+ */
+const bookingHeaders = securityHeaders.map((h) => ({
+  "Content-Security-Policy": { key: h.key, value: "frame-ancestors 'self' https://*.mirai.com; base-uri 'self'; object-src 'none'; form-action 'self' https:" },
+  "X-Frame-Options": { key: h.key, value: "SAMEORIGIN" },
+  "Permissions-Policy": { key: h.key, value: h.value.replace("payment=()", "payment=*") },
+  "Cross-Origin-Opener-Policy": { key: h.key, value: "same-origin-allow-popups" },
+}[h.key] ?? h));
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Só as imagens carregadas para o site são redimensionadas; guardam-se um ano, porque cada imagem nova tem outro endereço.
@@ -25,6 +36,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/site/:step(bookingstep[123])", headers: bookingHeaders },
+      { source: "/site/:lang(en|es|fr)/:step(bookingstep[123])", headers: bookingHeaders },
       // Fontes e imagens estáticas: guardadas no browser 30 dias em vez de revalidadas a cada visita.
       { source: "/fonts/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] },
       { source: "/:file(umbral-logo-white.png|umbral-icon.png|favicon.svg)", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] },

@@ -8,6 +8,7 @@ import {HomePage,ListingPage,RegionPage,PropertyPage,AboutPage,ContactPage,TextP
 import {DraftListingPage,DraftPropertyPage} from "@/components/site/draft/views";
 import {href,photoSrc} from "@/components/site/links";
 import {CareersPage,JobPage,SPONTANEOUS_SLUG} from "@/components/site/careers";
+import {BookingPage,bookingStep} from "@/components/site/booking";
 import {ClubPage} from "@/components/site/club";
 import {LandingPage,landingTitle} from "@/components/site/landing";
 import {publishedLanding} from "@/lib/landing-server";
@@ -24,7 +25,7 @@ const parse=(path:string[]|undefined):Route=>{const parts=(path||[]).map(decodeU
 /** Os dados são lidos uma vez por pedido (metadados e página partilham). */
 const load=cache(async()=>{const [content,props]=await Promise.all([loadSiteContent(),loadSiteProperties()]);return {content,props}});
 
-type View={kind:"home"|"listing"|"404"|"sobre-nos"|"contactos"|"signup"|"resolucao-de-litigios"|"carreiras"}|{kind:"job",slug:string}|{kind:"landing",slug:string}|{kind:"property",x:SiteProperty}|{kind:"draft"}|{kind:"draft-property",x:SiteProperty}|{kind:"region",region:SiteRegionKey};
+type View={kind:"home"|"listing"|"404"|"sobre-nos"|"contactos"|"signup"|"resolucao-de-litigios"|"carreiras"}|{kind:"booking",step:0|1|2}|{kind:"job",slug:string}|{kind:"landing",slug:string}|{kind:"property",x:SiteProperty}|{kind:"draft"}|{kind:"draft-property",x:SiteProperty}|{kind:"region",region:SiteRegionKey};
 /** Vaga pedida no endereço: null é a candidatura espontânea; undefined, não existe (ou ainda é rascunho). */
 const loadJob=cache(async(slug:string):Promise<Opening|null|undefined>=>slug===SPONTANEOUS_SLUG?null:(await publicOpening(slug))??undefined);
 /** Landing page de campanha publicada com este endereço. */
@@ -32,6 +33,8 @@ const loadLanding=cache(publishedLanding);
 function resolve(r:Route,props:SiteProperty[]):View{
  const [a,b,c]=r.rest;
  if(!a)return {kind:"home"};
+ /** Páginas da reserva, com os endereços que a Mirai conhece (os mesmos do site atual). */
+ const step=bookingStep(a);if(step!==null&&!b)return {kind:"booking",step};
  if(a==="propriedades"&&!b)return {kind:"listing"};
  if(a==="propriedades"&&b&&!c){const x=props.find(p=>p.slug===b);return x?{kind:"property",x}:{kind:"404"}}
  /** Esboço da nova lista e da nova página de alojamento (só em português, nunca indexado). */
@@ -61,9 +64,10 @@ export async function generateMetadata({params}:{params:Promise<{path?:string[]}
  else if(view.kind==="carreiras")title=`${t.careers} – UMBRAL`;
  else if(view.kind==="job"){const o=await loadJob(view.slug);title=o===undefined?`${t.notFound} – UMBRAL`:`${o?pickText(o.title,r.lang):t.spontaneous} | ${t.careers} – UMBRAL`;if(o)description=(pickText(o.summary,r.lang)||pickText(o.description,r.lang)).replace(/[#*]/g,"").replace(/\s+/g," ").slice(0,160)}
  else if(view.kind==="landing"){const l=await loadLanding(view.slug);title=l?landingTitle(l,r.lang):`${t.notFound} – UMBRAL`;if(l){description=(pickText(l.seoDescription,r.lang)||pickText(l.subtitle,r.lang)||description).slice(0,160);image=siteMediaUrl(l.heroImage)||undefined}else missing=true}
+ else if(view.kind==="booking")title=`${t.bookTitles[view.step]} – UMBRAL`;
  else if(view.kind==="404")title=`${t.notFound} – UMBRAL`;
  const path=pathOf(r);
- return {title,description,robots:content.indexable&&!missing&&view.kind!=="404"&&!view.kind.startsWith("draft")?{index:true,follow:true}:{index:false,follow:false},
+ return {title,description,robots:content.indexable&&!missing&&view.kind!=="404"&&view.kind!=="booking"&&!view.kind.startsWith("draft")?{index:true,follow:true}:{index:false,follow:false},
   alternates:{canonical:href(r.lang,path),languages:Object.fromEntries(SITE_LANGS.map(l=>[l,href(l,path)]))},
   openGraph:{title,description,type:"website",siteName:"UMBRAL",images:image?[image]:undefined},icons:{icon:"/favicon.svg"}};
 }
@@ -83,6 +87,7 @@ export default async function SitePage({params}:{params:Promise<{path?:string[]}
   case "signup":return <ClubPage data={data}/>;
   case "carreiras":return <CareersPage data={data} openings={await publicOpenings()}/>;
   case "job":{const o=await loadJob(view.slug);if(o===undefined)notFound();return <JobPage data={data} opening={o}/>}
+  case "booking":return <BookingPage data={data} step={view.step}/>;
   case "landing":{const l=await loadLanding(view.slug);if(!l)notFound();return <LandingPage data={data} l={l}/>}
   case "resolucao-de-litigios":return <TextPage data={data} path={pathOf(r)} title={t.disputes} text={pickText(content.disputes,r.lang)}/>;
   default:notFound();

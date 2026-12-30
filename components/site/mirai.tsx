@@ -22,6 +22,8 @@ export function MiraiRoot({lang,hotelId,promo}:{lang:string,hotelId?:string,prom
 }
 /** Caixa de pesquisa (onde, datas, hóspedes, código). */
 export function MiraiFinder({layout}:{layout?:'column'}){return <div className="ws-finder" data-mirai-component="finder" {...(layout?{'data-layout':layout}:{})} suppressHydrationWarning/>}
+/** Páginas da reserva: escolha do quarto (rates), dados e pagamento (checkout) e confirmação (booking). A Mirai lê o pedido do endereço. */
+export function MiraiBooking({component}:{component:'rates'|'checkout'|'booking'}){return <div className="ws-booking-app" data-mirai-component={component} suppressHydrationWarning/>}
 /** Botão "Aceder" do Club de Membros (sessão Mirai). */
 export function MiraiSession(){return <div className="ws-session" data-mirai-component="session" suppressHydrationWarning/>}
 export function MiraiSignup(){return <div className="ws-signup" data-mirai-component="signup" suppressHydrationWarning/>}

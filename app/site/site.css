@@ -693,3 +693,14 @@ legend.ws-lf-h+*{clear:left}
 .ws-lp-terms .ws-rich{font:400 14px/1.65 "Inter Umbral",system-ui,sans-serif;color:#5c5c5c}
 @media (max-width:1024px){.ws-lp-grid{--n:2}.ws-lp-story{grid-template-columns:1fr;gap:40px;padding-top:88px}.ws-lp-steps{padding-top:88px}.ws-lp-steps ol{grid-template-columns:1fr}.ws-lp-steps li{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:18px}.ws-lp-steps li:before{grid-row:1 / span 2;margin:0}.ws-lp-steps li h3:only-child,.ws-lp-steps li p:only-child{align-self:center;margin:0}}
 @media (max-width:640px){.ws-lp{padding-bottom:72px}.ws-lp-hero{padding-top:44px}.ws-lp-offers{padding-top:64px}.ws-lp-grid{--n:1;margin-top:32px}.ws-lp-bar{width:100%;margin-top:26px;gap:8px}.ws-lp-bar>*{min-height:80px}.ws-lp-off{flex:1 1 34%;padding:10px 12px}.ws-lp-off b{font-size:32px}.ws-lp-code{flex:1 1 50%;padding:10px 12px}.ws-lp-code b{font-size:17px;overflow-wrap:anywhere}.ws-lp-timer{order:-1;flex:1 1 100%}.ws-lp-timer b{font-size:27px}.ws-lp-steps li{padding:22px 20px}}
+/* Páginas da reserva (bookingstep1, 2 e 3): o conteúdo é da Mirai; aqui só o topo, a espera e o rodapé. */
+.ws-booking{display:flex;flex-direction:column;min-height:100vh;background:#f4f4f4}
+/* A barra de pesquisa da Mirai prende-se ao topo ao descer: o nosso cabeçalho não pode ficar por cima. */
+.ws-booking .ws-header{position:static}
+.ws-booking main{flex:1;min-width:0;background:none}
+.ws-booking-wait{padding:96px 20px;text-align:center;font:500 16px/1.5 "Inter Umbral",system-ui,sans-serif;color:#505050}
+.ws-booking-app[data-ready=true]+.ws-booking-wait{display:none}
+.ws-booking-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding:28px max(var(--g),calc((100% - 1280px) / 2));background:var(--c);color:#fff;font:500 14px/1.5 "Montserrat Umbral",Arial,sans-serif}
+.ws-booking-foot nav{display:flex;flex-wrap:wrap;gap:8px 24px}
+.ws-booking-foot a{color:#fff}.ws-booking-foot a:hover{text-decoration:underline}
+@media (max-width:640px){.ws-booking-foot{flex-direction:column;padding-bottom:96px}}
