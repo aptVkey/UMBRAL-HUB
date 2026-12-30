@@ -7,7 +7,7 @@ import {newId} from "@/lib/property";
 import {HOLDS_BALANCE,MAX_PENDING,TRANSITIONS,lisbonToday,points,type Adjustment,type CreditLine,type Redemption,type RedemptionStatus,type Reward,type Wallet} from "./wallet";
 
 /** Crédito de um resultado em cêntimos (o mesmo cálculo de `creditCents`). */
-const CREDIT_SQL="CASE WHEN r.discount_pct>0 AND r.discount_pct<100 THEN round(r.revenue_cents*r.discount_pct/(100-r.discount_pct)) ELSE 0 END";
+export const CREDIT_SQL="CASE WHEN r.discount_pct>0 AND r.discount_pct<100 THEN round(r.revenue_cents*r.discount_pct/(100-r.discount_pct)) ELSE 0 END";
 const HOLDS=HOLDS_BALANCE.map(s=>`'${s}'`).join(",");
 /** Saldo disponível de um afiliado (?1 = id, ?2 = hoje). */
 const AVAILABLE_SQL=`(

@@ -1,3 +1,4 @@
+import {creditCents} from "./wallet";
 import {z} from "zod";
 import {newId} from "./property";
 const short=z.string().max(180,"Máximo de 180 caracteres.");
@@ -29,7 +30,7 @@ export const collaboratorSchema=z.object({
 });
 export type Collaborator=z.infer<typeof collaboratorSchema>;
 export type Kind=Collaborator["kind"];
-export type Totals={bookings:number;nights:number;revenueCents:number};
+export type Totals={bookings:number;nights:number;revenueCents:number;/** Desconto dado aos clientes, com a percentagem de cada registo. */discountCents:number};
 export type SavedCollaborator=Collaborator&{updatedAt:string;shareToken:string|null;totals:Totals};
 export function newCollaborator(kind:Kind):Collaborator{return {id:newId(),version:0,kind,name:"",status:"Rascunho",contactName:"",contactEmail:"",contactPhone:"",website:"",category:"Agência de viagens",commission:"",start:"",end:"",promoCode:"",discount:"",notes:""};}
 export const normalizePromo=(code:string)=>code.trim().toUpperCase();
@@ -50,23 +51,25 @@ export const resultSchema=z.object({
  checkout:z.string().refine(v=>!v||validDate(v),"Data de check-out inválida.").default("")
 }).superRefine((v,ctx)=>{if(!v.bookings&&!v.nights&&!v.revenueCents)ctx.addIssue({code:"custom",path:["bookings"],message:"Regista pelo menos um valor de reservas, noites ou receita."});if(v.nights&&!v.bookings)ctx.addIssue({code:"custom",path:["bookings"],message:"Indica o número de reservas associado às noites."});if(v.checkin&&v.checkin<v.date)ctx.addIssue({code:"custom",path:["checkin"],message:"O check-in não pode ser anterior à data da reserva."});if(v.checkout&&!v.checkin)ctx.addIssue({code:"custom",path:["checkin"],message:"Indica também a data de check-in."});if(v.checkout&&v.checkin&&v.checkout<=v.checkin)ctx.addIssue({code:"custom",path:["checkout"],message:"O check-out tem de ser depois do check-in."});});
 export type ResultInput=z.infer<typeof resultSchema>;
-export type ResultRow={id:string;date:string;bookings:number;nights:number;revenueCents:number;note:string;checkin?:string|null;checkout?:string|null};
+export type ResultRow={id:string;date:string;bookings:number;nights:number;revenueCents:number;note:string;checkin?:string|null;checkout?:string|null;/** Percentagem do código quando o resultado foi registado: é a que conta para os pontos. */discountPct?:number|null};
+/** Desconto que os clientes tiveram num registo, em cêntimos: vale os mesmos pontos ao afiliado. */
+export const rowDiscount=(r:ResultRow)=>creditCents(r.revenueCents,r.discountPct??null);
 export const MAX_RESULTS=5000;
 
 export const euro=(cents:number,digits=0)=>(cents/100).toLocaleString("pt-PT",{style:"currency",currency:"EUR",minimumFractionDigits:digits,maximumFractionDigits:digits});
 export const integer=(n:number)=>n.toLocaleString("pt-PT");
 export function parseEuroToCents(v:string){const t=v.trim().replace(/\s/g,"").replace(",",".");if(t==="")return 0;if(!/^\d+(\.\d{1,2})?$/.test(t))return NaN;return Math.round(Number(t)*100);}
-export function sum(rows:ResultRow[]):Totals{return rows.reduce((t,r)=>({bookings:t.bookings+r.bookings,nights:t.nights+r.nights,revenueCents:t.revenueCents+r.revenueCents}),{bookings:0,nights:0,revenueCents:0});}
+export function sum(rows:ResultRow[]):Totals{return rows.reduce((t,r)=>({bookings:t.bookings+r.bookings,nights:t.nights+r.nights,revenueCents:t.revenueCents+r.revenueCents,discountCents:t.discountCents+rowDiscount(r)}),{bookings:0,nights:0,revenueCents:0,discountCents:0});}
 const MONTHS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
-export type MonthPoint={month:string;label:string;bookings:number;nights:number;revenue:number};
+export type MonthPoint={month:string;label:string;bookings:number;nights:number;revenue:number;discount:number};
 /** Agrupa por mês e preenche os meses sem registos; `months` limita aos últimos N (0 = todos). */
 export function monthly(rows:ResultRow[],months:number,today=new Date().toISOString().slice(0,10)):MonthPoint[]{
  if(!rows.length)return [];
  const map=new Map<string,MonthPoint>();
- for(const r of rows){const key=r.date.slice(0,7),p=map.get(key)||{month:key,label:"",bookings:0,nights:0,revenue:0};p.bookings+=r.bookings;p.nights+=r.nights;p.revenue+=r.revenueCents/100;map.set(key,p);}
+ for(const r of rows){const key=r.date.slice(0,7),p=map.get(key)||{month:key,label:"",bookings:0,nights:0,revenue:0,discount:0};p.bookings+=r.bookings;p.nights+=r.nights;p.revenue+=r.revenueCents/100;p.discount+=rowDiscount(r)/100;map.set(key,p);}
  const keys=[...map.keys()].sort();let [y,m]=keys[0].split("-").map(Number);const last=keys[keys.length-1]>today.slice(0,7)?keys[keys.length-1]:today.slice(0,7);
  const out:MonthPoint[]=[];
- while(`${y}-${String(m).padStart(2,"0")}`<=last){const key=`${y}-${String(m).padStart(2,"0")}`;const p=map.get(key)||{month:key,label:"",bookings:0,nights:0,revenue:0};out.push({...p,label:`${MONTHS[m-1]} ${String(y).slice(2)}`});m++;if(m>12){m=1;y++;}}
+ while(`${y}-${String(m).padStart(2,"0")}`<=last){const key=`${y}-${String(m).padStart(2,"0")}`;const p=map.get(key)||{month:key,label:"",bookings:0,nights:0,revenue:0,discount:0};out.push({...p,label:`${MONTHS[m-1]} ${String(y).slice(2)}`});m++;if(m>12){m=1;y++;}}
  return months?out.slice(-months):out;
 }
 export function dateLabel(v:string){const [y,m,d]=v.split("-");return `${d}/${m}/${y}`;}
