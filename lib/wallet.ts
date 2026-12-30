@@ -35,6 +35,20 @@ export const MAX_PENDING=5;
 export function creditCents(revenueCents:number,pct:number|null){if(pct===null||!Number.isFinite(pct)||pct<=0||pct>=100)return 0;return Math.round(revenueCents*pct/(100-pct));}
 
 export type Reward={id:string;name:string;category:RewardCategory;costCents:number;description:string;active:boolean};
+/** Um cartão da loja: um prémio sozinho, ou vários valores do mesmo prémio ("Gift Card de 10 €", "Gift Card de 50 €"…). */
+export type RewardGroup={key:string;title:string;options:{reward:Reward;label:string}[]};
+/** Junta num só cartão os prémios com o mesmo nome e categoria que só mudam no valor em euros. Mantém a ordem recebida. */
+export function groupRewards(list:Reward[]):RewardGroup[]{
+ const out:RewardGroup[]=[],byKey=new Map<string,RewardGroup>();
+ for(const reward of list){
+  const m=/^(.*\S)\s+de\s+(\d[\d\s.]*(?:,\d{1,2})?)\s*€$/i.exec(reward.name.trim()),label=m?`${m[2].trim()} €`:"",key=m?`${reward.category}|${m[1].toLowerCase()}`:"";
+  const found=key?byKey.get(key):undefined;
+  if(found&&!found.options.some(o=>o.label===label)){found.options.push({reward,label});continue;}
+  const group={key:reward.id,title:m?m[1]:reward.name,options:[{reward,label}]};
+  out.push(group);if(key&&!found)byKey.set(key,group);
+ }
+ return out.map(g=>g.options.length>1?g:{...g,title:g.options[0].reward.name});
+}
 export type Redemption={id:string;ownerId:string;ownerName?:string;rewardId:string|null;rewardName:string;category:string;costCents:number;status:RedemptionStatus;affiliateNote:string;teamNote:string;createdAt:string;decidedAt:string|null;decidedBy:string|null};
 export type Adjustment={id:string;amountCents:number;reason:string;createdAt:string;createdBy:string};
 export type CreditLine={resultId:string;date:string;checkin:string;bookings:number;revenueCents:number;discountPct:number|null;creditCents:number;available:boolean};

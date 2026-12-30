@@ -112,7 +112,7 @@ export function AffiliateRewardsAdmin({onOpenAffiliate}:{onOpenAffiliate:(ownerI
    :<p className="wallet-empty-line wallet-admin-body">Não há pedidos por tratar.</p>}
   </section>
   <section className="panel wallet-admin"><div className="panel-heading"><h2>Catálogo de prémios</h2><Button size="sm" onClick={()=>{setFormError('');setForm(blankReward())}}><Plus/> Novo prémio</Button></div>
-   <div className="wallet-admin-body"><p className="muted wallet-help">Cada afiliado ganha 1 ponto por cada 1 € de desconto que os clientes recebem com o seu código. Os pontos ficam disponíveis no dia do check-in e podem ser trocados por estes prémios.</p>
+   <div className="wallet-admin-body"><p className="muted wallet-help">Cada afiliado ganha 1 ponto por cada 1 € de desconto que os clientes recebem com o seu código. Os pontos ficam disponíveis no dia do check-in e podem ser trocados por estes prémios. Prémios que só mudam no valor, como “Gift Card de 10 €” e “Gift Card de 50 €”, aparecem ao afiliado num único cartão.</p>
    {!rewards?<Skeleton className="h-24"/>:rewards.length?<div className="wallet-catalog">{rewards.map(r=><div key={r.id} className={`wallet-reward${r.active?'':' is-off'}`}>
     <div className="wallet-reward-top"><span className="wallet-reward-icon"><CategoryIcon id={r.category}/></span><span className="wallet-reward-cat">{categoryLabel(r.category)}</span>{!r.active&&<span className="wallet-status cancelado">Oculto</span>}</div>
     <strong>{r.name}</strong>{r.description&&<p>{r.description}</p>}

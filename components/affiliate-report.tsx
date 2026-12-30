@@ -14,7 +14,7 @@ import {toast} from 'sonner';
 import ResultsDashboard from '@/components/results-dashboard';
 import {WalletMoves,CategoryIcon,StatusPill} from '@/components/affiliate-wallet';
 import {percentLabel,euro,dateLabel,type ResultRow} from '@/lib/collab';
-import {REWARD_CATEGORIES,MAX_PENDING,points,pointsNumber,categoryLabel,type Reward,type Wallet} from '@/lib/wallet';
+import {REWARD_CATEGORIES,MAX_PENDING,points,pointsNumber,categoryLabel,groupRewards,type Reward,type RewardGroup,type Wallet} from '@/lib/wallet';
 type Report={affiliate:{name:string,promoCode:string,discount:string,status:string},results:ResultRow[],wallet:Wallet,rewards:Reward[]};
 type View='premios'|'historico'|'resultados';
 const VIEWS:{id:View,label:string,icon:typeof Gift}[]=[{id:'premios',label:'Prémios',icon:Gift},{id:'historico',label:'Histórico',icon:History},{id:'resultados',label:'Resultados',icon:BarChart3}];
@@ -29,6 +29,24 @@ function RewardGoal({cost,available,pending}:{cost:number,available:number,pendi
   <div className="aff-goal-line"><span>Já tens {pointsNumber(have)}</span><b>{missing===100?'Falta':'Faltam'} {points(missing)}</b></div>
   {pending>0&&<p className="aff-goal-next"><Hourglass size={14}/><span>{after<=0?<>Com os <b>{points(pending)}</b> a caminho, já vais poder trocar!</>:<>Tens <b>{points(pending)}</b> a caminho. Depois faltam <b>{pointsNumber(after)}</b>.</>}</span></p>}
  </div>;
+}
+/** Cartão da loja. Com vários valores (gift cards), o afiliado escolhe um e os pontos, o texto e o progresso acompanham a escolha. */
+function RewardCard({group,available,pending,full,onRedeem}:{group:RewardGroup,available:number,pending:number,full:boolean,onRedeem:(r:Reward)=>void}){
+ const [chosen,setChosen]=useState('');
+ const list=group.options,many=list.length>1,affordable=list.filter(o=>available>=o.reward.costCents);
+ const r=(list.find(o=>o.reward.id===chosen)||affordable[affordable.length-1]||list[0]).reward,ready=available>=r.costCents;
+ return <article className={`aff-reward${ready?' is-ready':''}`}>
+  <div className={`aff-reward-art ${r.category}`}><CategoryIcon id={r.category} size={34}/><span>{categoryLabel(r.category)}</span>{ready&&<em><Sparkles size={13}/> Já podes trocar</em>}</div>
+  <div className="aff-reward-body"><h3>{group.title}</h3>
+   {many&&<div className="aff-values" role="group" aria-label={`Valor: ${group.title}`}>{list.map(o=><button type="button" key={o.reward.id} className={o.reward.id===r.id?'is-active':''} aria-pressed={o.reward.id===r.id} onClick={()=>setChosen(o.reward.id)}>{o.label}</button>)}</div>}
+   {r.description&&<p className={many?'aff-value-text':undefined}>{r.description}</p>}
+   {ready?<div className="aff-goal"><div className="aff-goal-top"><div className="aff-price"><b>{pointsNumber(r.costCents)}</b><span>pontos</span></div><strong>100%</strong></div>
+    <div className="aff-progress" aria-hidden><i style={{width:'100%'}}/></div>
+    <div className="aff-goal-line"><span>Já tens {pointsNumber(available)}</span></div>
+    <button type="button" className="aff-redeem" disabled={full} onClick={()=>onRedeem(r)}><Gift size={17}/> Trocar por este prémio</button></div>
+   :<RewardGoal cost={r.costCents} available={available} pending={pending}/>}
+  </div>
+ </article>;
 }
 export default function AffiliateReport({token}:{token:string}){
  const [report,setReport]=useState<Report|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true);
@@ -89,16 +107,7 @@ export default function AffiliateReport({token}:{token:string}){
     {view==='premios'&&<section className="aff-section">
      <div className="aff-section-head"><div><span className="aff-kicker dark">Loja de pontos</span><h2 className="aff-h1">Troca os teus pontos</h2></div>
       {cats.length>1&&<div className="aff-filters" role="group" aria-label="Tipo de prémio"><button type="button" className={cat==='all'?'is-active':''} aria-pressed={cat==='all'} onClick={()=>setCat('all')}>Todos</button>{cats.map(c=><button type="button" key={c.id} className={cat===c.id?'is-active':''} aria-pressed={cat===c.id} onClick={()=>setCat(c.id)}>{c.label}</button>)}</div>}</div>
-     {shown.length?<div className="aff-rewards">{shown.map(r=>{const ready=available>=r.costCents,full=pendingCount>=MAX_PENDING;return <article key={r.id} className={`aff-reward${ready?' is-ready':''}`}>
-      <div className={`aff-reward-art ${r.category}`}><CategoryIcon id={r.category} size={34}/><span>{categoryLabel(r.category)}</span>{ready&&<em><Sparkles size={13}/> Já podes trocar</em>}</div>
-      <div className="aff-reward-body"><h3>{r.name}</h3>{r.description&&<p>{r.description}</p>}
-       {ready?<div className="aff-goal"><div className="aff-goal-top"><div className="aff-price"><b>{pointsNumber(r.costCents)}</b><span>pontos</span></div><strong>100%</strong></div>
-        <div className="aff-progress" aria-hidden><i style={{width:'100%'}}/></div>
-        <div className="aff-goal-line"><span>Já tens {pointsNumber(available)}</span></div>
-        <button type="button" className="aff-redeem" disabled={full} onClick={()=>{setNote('');setPick(r)}}><Gift size={17}/> Trocar por este prémio</button></div>
-       :<RewardGoal cost={r.costCents} available={available} pending={b.pendingCents}/>}
-      </div>
-     </article>})}</div>
+     {shown.length?<div className="aff-rewards">{groupRewards(shown).map(g=><RewardCard key={g.key} group={g} available={available} pending={b.pendingCents} full={pendingCount>=MAX_PENDING} onRedeem={r=>{setNote('');setPick(r)}}/>)}</div>
      :<div className="aff-card aff-empty"><Gift size={28}/><h3>A loja está a ser preparada</h3><p>Em breve vais poder trocar os teus pontos por semanas de férias, vouchers e produtos. Entretanto, continua a partilhar o teu código.</p></div>}
      {pendingCount>=MAX_PENDING&&<p className="aff-note">Tens {MAX_PENDING} pedidos à espera de resposta. Aguarda a decisão da equipa antes de pedir outro prémio.</p>}
     </section>}
