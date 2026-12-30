@@ -979,7 +979,7 @@
 .aff-tabs{display:flex;gap:6px;margin:34px 0 22px;padding:5px;background:#fff;border-radius:50px;width:max-content;max-width:100%;overflow-x:auto;box-shadow:0 4px 14px rgba(42,49,117,.06)}
 .aff-tabs button{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 18px;border-radius:50px;font-family:"Montserrat Umbral",sans-serif;font-weight:600;font-size:14px;color:var(--brand-gray);white-space:nowrap;transition:background .15s,color .15s}
 .aff-tabs button:hover{color:var(--brand-navy)}.aff-tabs button.is-active{background:var(--brand-navy);color:#fff}
-.aff-tabs button:focus-visible,.aff-filters button:focus-visible,.aff-pill:focus-visible{outline:3px solid var(--brand-turquoise);outline-offset:2px}
+.aff-tabs button:focus-visible,.aff-filters button:focus-visible,.aff-redeem:focus-visible{outline:3px solid var(--brand-turquoise);outline-offset:2px}
 .aff-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .aff-h1{font-family:"Montserrat Umbral",sans-serif;font-weight:800;font-size:clamp(24px,3.4vw,32px);color:var(--brand-navy);letter-spacing:-.6px;margin-top:6px}
 .aff-filters{display:flex;gap:8px;flex-wrap:wrap}
@@ -998,16 +998,12 @@
 .aff-reward-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
 .aff-reward-body h3{font-family:"Montserrat Umbral",sans-serif;font-size:16px;font-weight:700;color:var(--brand-navy);line-height:1.3;overflow-wrap:anywhere}
 .aff-reward-body>p{font-size:13px;color:var(--brand-gray);line-height:1.55;overflow-wrap:anywhere}
-.aff-reward-foot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:8px}
 .aff-price b{display:block;white-space:nowrap;font-family:"Montserrat Umbral",sans-serif;font-size:22px;font-weight:800;color:var(--brand-navy);line-height:1}.aff-price span{font-size:11.5px;color:var(--brand-gray)}
-.aff-pill{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 5px 0 18px;border-radius:50px;background:var(--brand-navy);color:#fff;font-family:"Montserrat Umbral",sans-serif;font-weight:600;font-size:14px;transition:background .15s}
-.aff-pill>span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;color:var(--brand-navy)}
-.aff-pill:hover:not(:disabled){background:#1f2560}.aff-pill:disabled{opacity:.45;cursor:not-allowed}
 .aff-goal{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:9px}.aff-goal-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.aff-goal-top strong{font-family:"Montserrat Umbral",sans-serif;font-size:14px;font-weight:700;color:#00777e}
 .aff-progress{display:flex;gap:2px;width:100%;height:8px;border-radius:8px;background:#eef0f6;overflow:hidden}.aff-progress i{display:block;height:100%;min-width:4px;background:var(--brand-turquoise);transition:width .4s}.aff-progress i.coming{background:#9adfe2}
 .aff-goal-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:12px;color:var(--brand-gray)}.aff-goal-line b{font-weight:700;color:var(--brand-navy)}
 .aff-goal-next{display:flex;gap:7px;padding:9px 11px;border-radius:10px;background:#eefafa;font-size:12px;line-height:1.45;color:#2f5f63}.aff-goal-next svg{flex:none;margin-top:1px;color:#00777e}.aff-goal-next b{white-space:nowrap}
-.aff-reward-art em.next{color:var(--brand-navy)}
+.aff-redeem{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;padding:6px 14px;border-radius:50px;background:var(--brand-navy);color:#fff;font-family:"Montserrat Umbral",sans-serif;font-weight:600;font-size:13.5px;transition:background .15s}.aff-redeem:hover:not(:disabled){background:#1f2560}.aff-redeem:disabled{opacity:.45;cursor:not-allowed}.aff-redeem svg{flex:none}
 .aff-empty{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:44px 24px;color:var(--brand-navy)}.aff-empty h3{font-family:"Montserrat Umbral",sans-serif;font-size:18px;font-weight:700}.aff-empty p{font-size:14px;color:var(--brand-gray);max-width:460px;line-height:1.6}
 .aff-note{font-size:13px;color:var(--brand-gray);margin-top:14px}
 .aff-section .wallet-moves{margin-top:0}

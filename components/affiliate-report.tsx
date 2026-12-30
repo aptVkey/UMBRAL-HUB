@@ -4,7 +4,7 @@
  * Visual alinhado com o byumbral.com: cabeçalho coral, títulos Montserrat em maiúsculas, pílulas e cartões brancos.
  */
 import {useCallback,useEffect,useState} from 'react';
-import {LoaderCircle,LinkIcon,Gift,Check,Copy,ArrowUpRight,Share2,BadgePercent,CalendarCheck2,Sparkles,Hourglass,Clock,PackageCheck,History,BarChart3,Target} from 'lucide-react';
+import {LoaderCircle,LinkIcon,Gift,Check,Copy,Share2,BadgePercent,CalendarCheck2,Sparkles,Hourglass,Clock,PackageCheck,History,BarChart3} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Skeleton} from '@/components/ui/skeleton';
 import {Textarea} from '@/components/ui/textarea';
@@ -41,7 +41,6 @@ export default function AffiliateReport({token}:{token:string}){
  const w=report?.wallet,b=w?.balance,available=b?.availableCents??0,pendingCount=w?.redemptions.filter(r=>r.status==='pendente').length??0;
  const cats=REWARD_CATEGORIES.filter(c=>report?.rewards.some(r=>r.category===c.id)),shown=(report?.rewards||[]).filter(r=>cat==='all'||r.category===cat);
  const requests=(w?.redemptions||[]).filter(r=>r.status==='pendente'||r.status==='aprovado');
- const nearest=(report?.rewards||[]).filter(r=>r.costCents>available).sort((x,y)=>x.costCents-y.costCents)[0]?.id;
  const pct=report?.affiliate.discount||'',example=pct?Number(pct)*100:0;
 
  return <div className="aff">
@@ -91,10 +90,12 @@ export default function AffiliateReport({token}:{token:string}){
      <div className="aff-section-head"><div><span className="aff-kicker dark">Loja de pontos</span><h2 className="aff-h1">Troca os teus pontos</h2></div>
       {cats.length>1&&<div className="aff-filters" role="group" aria-label="Tipo de prémio"><button type="button" className={cat==='all'?'is-active':''} aria-pressed={cat==='all'} onClick={()=>setCat('all')}>Todos</button>{cats.map(c=><button type="button" key={c.id} className={cat===c.id?'is-active':''} aria-pressed={cat===c.id} onClick={()=>setCat(c.id)}>{c.label}</button>)}</div>}</div>
      {shown.length?<div className="aff-rewards">{shown.map(r=>{const ready=available>=r.costCents,full=pendingCount>=MAX_PENDING;return <article key={r.id} className={`aff-reward${ready?' is-ready':''}`}>
-      <div className={`aff-reward-art ${r.category}`}><CategoryIcon id={r.category} size={34}/><span>{categoryLabel(r.category)}</span>{ready?<em><Sparkles size={13}/> Já podes trocar</em>:r.id===nearest&&<em className="next"><Target size={13}/> O teu próximo prémio</em>}</div>
+      <div className={`aff-reward-art ${r.category}`}><CategoryIcon id={r.category} size={34}/><span>{categoryLabel(r.category)}</span>{ready&&<em><Sparkles size={13}/> Já podes trocar</em>}</div>
       <div className="aff-reward-body"><h3>{r.name}</h3>{r.description&&<p>{r.description}</p>}
-       {ready?<div className="aff-reward-foot"><div className="aff-price"><b>{pointsNumber(r.costCents)}</b><span>pontos</span></div>
-        <button type="button" className="aff-pill" disabled={full} onClick={()=>{setNote('');setPick(r)}}>Trocar <span><ArrowUpRight size={16}/></span></button></div>
+       {ready?<div className="aff-goal"><div className="aff-goal-top"><div className="aff-price"><b>{pointsNumber(r.costCents)}</b><span>pontos</span></div><strong>100%</strong></div>
+        <div className="aff-progress" aria-hidden><i style={{width:'100%'}}/></div>
+        <div className="aff-goal-line"><span>Já tens {pointsNumber(available)}</span></div>
+        <button type="button" className="aff-redeem" disabled={full} onClick={()=>{setNote('');setPick(r)}}><Gift size={17}/> Trocar por este prémio</button></div>
        :<RewardGoal cost={r.costCents} available={available} pending={b.pendingCents}/>}
       </div>
      </article>})}</div>
