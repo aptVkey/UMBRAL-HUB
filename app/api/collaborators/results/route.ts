@@ -22,8 +22,8 @@ export async function POST(request:Request){
  const isAffiliate=owner.kind==="affiliate";if(isAffiliate&&!r.checkin)return reply({error:"Indica a data de check-in: é nesse dia que os pontos ficam disponíveis na wallet do afiliado.",issues:[{path:["checkin"],message:"Obrigatório."}]},400);
  const pct=isAffiliate?Number((JSON.parse(owner.payload) as {discount?:string}).discount):NaN,discountPct=Number.isFinite(pct)&&pct>0&&pct<100?pct:null;
  const count=await db.prepare("SELECT COUNT(*) AS n FROM collaborator_results WHERE owner_id=?").bind(r.ownerId).first<{n:number}>();if((count?.n??0)>=MAX_RESULTS)return reply({error:"Foi atingido o limite de registos de resultados."},409);
- const id=newId(),checkin=isAffiliate?r.checkin:null;await db.prepare("INSERT INTO collaborator_results (id,owner_id,date,bookings,nights,revenue_cents,note,created_at,checkin,discount_pct) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(id,r.ownerId,r.date,r.bookings,r.nights,r.revenueCents,r.note.trim(),new Date().toISOString(),checkin,discountPct).run();
- return reply({result:{id,date:r.date,bookings:r.bookings,nights:r.nights,revenueCents:r.revenueCents,note:r.note.trim(),checkin}},201);
+ const id=newId(),checkin=isAffiliate?r.checkin:null,checkout=isAffiliate?r.checkout||null:null;await db.prepare("INSERT INTO collaborator_results (id,owner_id,date,bookings,nights,revenue_cents,note,created_at,checkin,checkout,discount_pct) VALUES (?,?,?,?,?,?,?,?,?,?,?)").bind(id,r.ownerId,r.date,r.bookings,r.nights,r.revenueCents,r.note.trim(),new Date().toISOString(),checkin,checkout,discountPct).run();
+ return reply({result:{id,date:r.date,bookings:r.bookings,nights:r.nights,revenueCents:r.revenueCents,note:r.note.trim(),checkin,checkout}},201);
  }catch(e){console.error("Save result",e);return reply({error:"Não foi possível guardar o resultado. Tenta novamente."},503);}
 }
 export async function DELETE(request:Request){

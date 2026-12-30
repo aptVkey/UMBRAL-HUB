@@ -46,10 +46,11 @@ export const resultSchema=z.object({
  bookings:z.number().int("Usa um número inteiro.").min(0).max(100000),nights:z.number().int("Usa um número inteiro.").min(0).max(1000000),
  revenueCents:z.number().int().min(0).max(100000000000),note:z.string().max(300,"Máximo de 300 caracteres."),
  /** Afiliados: dia do check-in, quando o crédito da wallet fica disponível. */
- checkin:z.string().refine(v=>!v||validDate(v),"Data de check-in inválida.").default("")
-}).superRefine((v,ctx)=>{if(!v.bookings&&!v.nights&&!v.revenueCents)ctx.addIssue({code:"custom",path:["bookings"],message:"Regista pelo menos um valor de reservas, noites ou receita."});if(v.nights&&!v.bookings)ctx.addIssue({code:"custom",path:["bookings"],message:"Indica o número de reservas associado às noites."});if(v.checkin&&v.checkin<v.date)ctx.addIssue({code:"custom",path:["checkin"],message:"O check-in não pode ser anterior à data da reserva."});});
+ checkin:z.string().refine(v=>!v||validDate(v),"Data de check-in inválida.").default(""),
+ checkout:z.string().refine(v=>!v||validDate(v),"Data de check-out inválida.").default("")
+}).superRefine((v,ctx)=>{if(!v.bookings&&!v.nights&&!v.revenueCents)ctx.addIssue({code:"custom",path:["bookings"],message:"Regista pelo menos um valor de reservas, noites ou receita."});if(v.nights&&!v.bookings)ctx.addIssue({code:"custom",path:["bookings"],message:"Indica o número de reservas associado às noites."});if(v.checkin&&v.checkin<v.date)ctx.addIssue({code:"custom",path:["checkin"],message:"O check-in não pode ser anterior à data da reserva."});if(v.checkout&&!v.checkin)ctx.addIssue({code:"custom",path:["checkin"],message:"Indica também a data de check-in."});if(v.checkout&&v.checkin&&v.checkout<=v.checkin)ctx.addIssue({code:"custom",path:["checkout"],message:"O check-out tem de ser depois do check-in."});});
 export type ResultInput=z.infer<typeof resultSchema>;
-export type ResultRow={id:string;date:string;bookings:number;nights:number;revenueCents:number;note:string;checkin?:string|null};
+export type ResultRow={id:string;date:string;bookings:number;nights:number;revenueCents:number;note:string;checkin?:string|null;checkout?:string|null};
 export const MAX_RESULTS=5000;
 
 export const euro=(cents:number,digits=0)=>(cents/100).toLocaleString("pt-PT",{style:"currency",currency:"EUR",minimumFractionDigits:digits,maximumFractionDigits:digits});
