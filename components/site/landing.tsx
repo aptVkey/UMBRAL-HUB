@@ -1,12 +1,11 @@
 import {pickText,siteMediaUrl,type SiteLang} from '@/lib/site';
 import {SITE_UI} from '@/lib/site-i18n';
-import {siteCover,siteImage} from '@/lib/site-image';
+import {siteCover} from '@/lib/site-image';
 import {discountOf,type Landing} from '@/lib/landing';
 import {campaignState,landingWindow} from '@/lib/landing-time';
 import {Shell,Rich,toCard,type SiteData} from './views';
 import {UmbralCard} from './card';
 import {SkinTiles} from './skin';
-import {GoIcon} from './go-icon';
 import {MiraiFinder} from './mirai';
 import {Campaign,CampaignOffer,CampaignClock} from './campaign';
 import {href} from './links';
@@ -19,7 +18,7 @@ export const landingTitle=(l:Landing,lang:SiteLang)=>pickText(l.seoTitle,lang)||
 
 /**
  * Modelo único das landing pages de campanhas. O conteúdo vem todo do Hub (Website → Landing pages): capa com desconto,
- * contagem e código; alojamentos em destaque; texto com imagem; passos; condições. O que estiver vazio não aparece.
+ * contagem e código; alojamentos em destaque; condições em letra pequena. O que estiver vazio não aparece.
  */
 export function LandingPage({data,l}:{data:SiteData,l:Landing}){
  const {lang,props}=data,t=SITE_UI[lang],tx=(v:Landing['title'])=>pickText(v,lang);
@@ -28,7 +27,7 @@ export function LandingPage({data,l}:{data:SiteData,l:Landing}){
  const image=siteMediaUrl(l.heroImage),photo=image?siteCover(image):null;
  const [first,...rest]=linesOf(tx(l.title)||l.name),longest=Math.max(first.length,rest.join(' ').length),query=state==='live'&&l.promoCode?`?promo=${encodeURIComponent(l.promoCode)}`:'';
  const stays=l.stayFrom||l.stayTo?t.lpStays(dayText(l.stayFrom,lang),dayText(l.stayTo,lang)):'';
- const steps=l.steps.map(s=>({title:tx(s.title),text:tx(s.text)})).filter(s=>s.title||s.text),conditions=tx(l.conditions),story=tx(l.storyTitle)||tx(l.storyText);
+ const conditions=tx(l.conditions);
  const dates=[l.endDay?t.lpUntil(dayText(l.endDay,lang)):'',stays].filter(Boolean);
  return <Shell data={data} path={l.slug} promo={l.showFinder&&state==='live'&&l.promoCode?l.promoCode:undefined}>
   <Campaign start={w.start} end={w.end} renderedAt={now}>
@@ -48,15 +47,10 @@ export function LandingPage({data,l}:{data:SiteData,l:Landing}){
       {picked.length>0&&<><div className="ws-skin-title"><h2>{tx(l.offersTitle)||t.lpFeatured}</h2>{dates.length>0&&<p className="ws-lp-dates">{dates.map(d=><span key={d}>{d}</span>)}</p>}</div>
       {tx(l.offersText)&&<p className="ws-lp-lead">{tx(l.offersText)}</p>}
       <div className={`ws-lp-grid${picked.length<3?' few':''}`}>{picked.map(({x,discount})=>{const c=toCard(x,lang,t);return <UmbralCard key={c.slug} c={{...c,href:c.href+query}} info={t.info} guestsLabel={c.capacityLabel} breakfastLabel={t.breakfast} deal={discount?`-${discount}%`:undefined}/>})}</div></>}
+      {conditions&&<div className="ws-lp-terms"><h3>{t.lpConditions}</h3><Rich text={conditions}/></div>}
      </div>}
     </div>
    </section>
-   {story&&<section className={`ws-lp-story${l.storyImage?'':' solo'}`}>
-    <div className="ws-ab-text">{tx(l.storyKicker)&&<p className="ws-opp-kicker">{tx(l.storyKicker)}</p>}{tx(l.storyTitle)&&<h2>{tx(l.storyTitle)}</h2>}{tx(l.storyText)&&<Rich text={tx(l.storyText)}/>}{picked.length>0&&<a className="ws-footer-btn" href="#ofertas">{t.lpSee}<GoIcon/></a>}</div>
-    {l.storyImage&&<img {...siteImage(l.storyImage,'(max-width:1024px) 100vw, 568px')} alt="" loading="lazy"/>}
-   </section>}
-   {steps.length>0&&<section className="ws-lp-steps">{tx(l.stepsTitle)&&<h2>{tx(l.stepsTitle)}</h2>}<ol>{steps.map((s,i)=><li key={i}>{s.title&&<h3>{s.title}</h3>}{s.text&&<p>{s.text}</p>}</li>)}</ol></section>}
-   {conditions&&<section className="ws-lp-terms"><h2>{t.lpConditions}</h2><Rich text={conditions}/></section>}
   </Campaign>
  </Shell>;
 }

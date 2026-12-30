@@ -23,15 +23,12 @@ const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const publicUrl=(l:Landing,lang:SiteLang='pt')=>href(lang,l.slug),previewUrl=(l:Landing,lang:SiteLang='pt')=>`/site/previsualizar/${l.id}?lang=${lang}`;
 const day=(v:string)=>v?v.split('-').reverse().join('/'):'';
 const period=(l:Landing)=>l.startDay&&l.endDay?`${day(l.startDay)} a ${day(l.endDay)}`:l.endDay?`Até ${day(l.endDay)}`:l.startDay?`Desde ${day(l.startDay)}`:'Sem datas';
-type Block={title:string,desc?:string,image?:{path:'heroImage'|'storyImage',label:string,help:string},texts:TextSpec[]};
+type Block={title:string,desc?:string,image?:{path:'heroImage',label:string,help:string},texts:TextSpec[]};
 /** Secções com texto, pela ordem em que aparecem na página. */
 const BLOCKS:Block[]=[
  {title:'Skin',desc:'O desenho que veste o topo e os lados da página. O selo do desconto, a contagem e o código aparecem sozinhos.',image:{path:'heroImage',label:'Imagem própria (opcional)',help:'Substitui os azulejos. Na horizontal, com pelo menos 1920 px; o centro fica tapado pelos alojamentos.'},
   texts:[{path:'kicker',label:'Antetítulo',rows:1,max:80},{path:'title',label:'Título',rows:2,max:120,hint:'Fica melhor em duas linhas curtas.'},{path:'subtitle',label:'Subtítulo',rows:2,max:240}]},
  {title:'Título dos alojamentos',desc:'Aparece por cima dos cartões dos alojamentos em destaque.',texts:[{path:'offersTitle',label:'Título',rows:1,max:120},{path:'offersText',label:'Texto (opcional)',rows:2,max:600}]},
- {title:'Texto da campanha',desc:'Bloco com texto e imagem. Sem título nem texto, não aparece.',image:{path:'storyImage',label:'Imagem ao lado do texto',help:'Opcional. Sem imagem, o texto fica centrado.'},
-  texts:[{path:'storyKicker',label:'Antetítulo',rows:1,max:60},{path:'storyTitle',label:'Título',rows:1,max:120},{path:'storyText',label:'Texto',rows:6,max:3000,hint:'Uma linha em branco separa parágrafos.',tools:['bold','list']}]},
- {title:'Passos',desc:'Até 3 passos numerados. Os que ficarem vazios não aparecem.',texts:[{path:'stepsTitle',label:'Título da secção',rows:1,max:120},...[0,1,2].flatMap((i):TextSpec[]=>[{path:`steps.${i}.title`,label:`Passo ${i+1}: título`,rows:1,max:80},{path:`steps.${i}.text`,label:`Passo ${i+1}: texto`,rows:2,max:240}])]},
  {title:'Condições',desc:'Letras pequenas no fim da página. Confirma-as em cada campanha.',texts:[{path:'conditions',label:'Condições da campanha',rows:5,max:3000,tools:['bold','list']}]},
  {title:'Google e partilhas',desc:'O que aparece no separador do browser e quando alguém partilha o link. Vazio: usa o título e o subtítulo.',texts:[{path:'seoTitle',label:'Título',rows:1,max:120},{path:'seoDescription',label:'Descrição',rows:2,max:320}]},
 ];
@@ -124,7 +121,7 @@ function LandingForm({value,props,onStateChange,onClose,onSaved}:{value:Landing,
   {BLOCKS.map(b=><section className="panel se-section" key={b.title}><div className="se-section-head"><h3>{b.title}</h3>{b.desc&&<p>{b.desc}</p>}</div>
    {b.title==='Skin'&&<div className="lp-skins" role="group" aria-label="Cor da skin">{LANDING_SKINS.map(k=><button key={k.id} type="button" aria-pressed={l.skin===k.id} onClick={()=>set('skin',k.id)}><i className={k.id}/>{k.label}</button>)}</div>}
    <div className={`se-body${b.image?' has-media':''}`}>{b.image&&<div className="se-media n1"><ImageField label={b.image.label} help={b.image.help} value={l[b.image.path]} error={errors[b.image.path]} onChange={v=>set(b.image!.path,v)}/></div>}
-    <div className={`se-fields${b.title==='Passos'?' lp-steps':''}`}>{b.texts.map(t=><TextField key={t.path} spec={t} value={textAt(l,t.path)} lang={lang} state={stateOf(t.path,lang)} error={errors[t.path]} onChange={v=>set(`${t.path}.${lang}`,v)}/>)}</div></div></section>)}
+    <div className="se-fields">{b.texts.map(t=><TextField key={t.path} spec={t} value={textAt(l,t.path)} lang={lang} state={stateOf(t.path,lang)} error={errors[t.path]} onChange={v=>set(`${t.path}.${lang}`,v)}/>)}</div></div></section>)}
   {dirty&&<div className="site-savebar se-savebar" role="status"><span>{isNew?'Esta página ainda não foi guardada':'Alterações por guardar'}</span><div><button type="button" disabled={busy} onClick={()=>isNew?setLeaving(true):(setL(base),setErrors({}))}>Descartar</button><Button onClick={()=>save()} disabled={busy||translating}>{busy?<LoaderCircle className="spin"/>:<Save/>} {l.published?'Guardar':'Guardar rascunho'}</Button></div></div>}
   <AlertDialog open={leaving} onOpenChange={setLeaving}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Sair sem guardar?</AlertDialogTitle><AlertDialogDescription>{isNew?'Esta landing page ainda não foi guardada e vai perder-se.':'As alterações desta landing page vão perder-se.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Continuar a editar</AlertDialogCancel><AlertDialogAction className="confirm-action" onClick={onClose}>Sair sem guardar</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
  </div>;

@@ -642,9 +642,9 @@ legend.ws-lf-h+*{clear:left}
 /* Capas: uma imagem para computador e outra, mais leve, para telemóvel. */
 .ws-bg.ws-bg{background-image:var(--bg)}@media(max-width:767.98px){.ws-bg.ws-bg{background-image:var(--bg-m)}}
 /* Landing pages de campanhas (/ofertas/…): modelo único, com as peças do resto do site. */
-.ws main:has(> .ws-lp){background:#f9f9f9}
+/* A skin vai sempre até ao rodapé, mesmo com poucos alojamentos num ecrã alto. */
+.ws main:has(> .ws-lp),.ws-lp{display:grid;grid-template-columns:minmax(0,1fr)}
 .ws main:has(> .ws-lp)+.ws-footer{margin-top:0}
-.ws-lp{padding-bottom:112px}
 .ws-lp-preview{margin:0;padding:10px 16px;background:#20233f;color:#fff;text-align:center;font:500 13px/1.4 "Inter Umbral",system-ui,sans-serif}
 /* Skin da campanha: azulejos no topo e nos lados, título e selo do desconto; por cima, um só bloco branco com a pesquisa e os alojamentos. */
 .ws-skin{--s0:#ea525c;--s1:#d23f4a;--s2:#2a3175;--s3:#00adb6;--s4:#fff4ec;--seal:var(--navy);--box:1200px;--side:max(16px,calc((100% - var(--box)) / 2));position:relative;isolation:isolate;overflow:clip;background:var(--s0);color:#fff;padding-bottom:72px}
@@ -696,23 +696,15 @@ legend.ws-lf-h+*{clear:left}
 .ws-lp-grid .ws-opp-body{gap:16px;padding:8px 0 0}
 .ws-opp-deal{position:absolute;left:16px;bottom:16px;padding:9px 14px;border-radius:50px;background:var(--c);color:#fff;font:800 20px/1 "Montserrat Umbral",Arial,sans-serif;letter-spacing:-.01em}
 .ws-lp[data-state=ended] .ws-opp-deal,.ws-lp[data-state=ended] .ws-lp-dates{display:none}
-.ws-lp-story{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:128px var(--g) 0;display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
-.ws-lp-story>img{width:100%;aspect-ratio:568/480;object-fit:cover;border-radius:16px}
-.ws-lp-story.solo{grid-template-columns:minmax(0,720px);justify-content:center;text-align:center}
-.ws-lp-steps{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:128px var(--g) 0}
-.ws .ws-lp-steps h2{text-align:center;font:600 clamp(26px,2.6vw,36px)/1.32 "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0}
-.ws-lp-steps ol{list-style:none;counter-reset:s;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px}
-.ws-lp-steps li{counter-increment:s;padding-right:20px}
-.ws-lp-steps li:before{content:counter(s);display:block;margin-bottom:14px;color:var(--c);font:800 44px/1 "Montserrat Umbral",Arial,sans-serif;letter-spacing:-.03em}
-.ws .ws-lp-steps h3{font:600 18px/1.35 "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0}
-.ws-lp-steps li p{margin-top:8px;font:400 15.5px/1.6 "Inter Umbral",system-ui,sans-serif;color:#505050}
-.ws-lp-terms{max-width:calc(var(--w) + 2 * var(--g));margin:0 auto;padding:72px var(--g) 0}
-.ws .ws-lp-terms h2{font:600 16px/1.4 "Montserrat Umbral",Arial,sans-serif;color:#303030;letter-spacing:0;margin-bottom:10px}
-.ws-lp-terms .ws-rich{font:400 14px/1.65 "Inter Umbral",system-ui,sans-serif;color:#5c5c5c}
-@media (max-width:1024px){.ws-lp-grid{--n:2}.ws-lp-story{grid-template-columns:1fr;gap:40px;padding-top:88px}.ws-lp-steps{padding-top:88px}.ws-lp-steps ol{grid-template-columns:1fr;gap:28px}.ws-lp-steps li{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:16px;padding:0}.ws-lp-steps li:before{grid-row:1 / span 2;margin:0}}
+.ws-lp-terms{margin-top:36px;padding-top:20px;border-top:1px solid var(--line)}
+.ws .ws-lp-terms h3{font:600 13px/1.5 "Montserrat Umbral",Arial,sans-serif;color:#505050;letter-spacing:0;margin-bottom:4px}
+.ws-lp-terms .ws-rich ul{list-style:none;padding:0}
+.ws-lp-terms .ws-rich li+li{margin-top:0}
+.ws-lp-terms .ws-rich{font:400 13px/1.6 "Inter Umbral",system-ui,sans-serif;color:#5c5c5c}
+@media (max-width:1024px){.ws-lp-grid{--n:2}}
 @media (max-width:1240px){.ws-skin-tiles .left,.ws-skin-tiles .right{display:none}.ws-skin-tiles .strip{display:block;left:0;width:100%;height:60px}.ws-skin-head{padding:104px 24px 44px}.ws-skin-box{padding:0 24px 32px}.ws-skin-search{margin:0 -20px}.ws-lp-grid{--gap:20px}}
 @media (max-width:1000px){.ws-lp-grid{--n:2}}
-@media (max-width:640px){.ws-lp{padding-bottom:72px}.ws-skin{--side:10px;padding-bottom:40px}.ws-skin-head{position:relative;display:block;padding:88px 12px 32px}.ws-skin-sub{font-size:16px;padding-right:6px}.ws-lp-meta{flex-direction:column;padding-right:124px;font-size:15px}.ws-skin-head:has(.ws-lp-seal) .ws-lp-meta{min-height:80px}.ws-skin-head:has(.ws-lp-seal):not(:has(.ws-lp-meta)){padding-bottom:112px}
+@media (max-width:640px){.ws-skin{--side:10px;padding-bottom:40px}.ws-skin-head{position:relative;display:block;padding:88px 12px 32px}.ws-skin-sub{font-size:16px;padding-right:6px}.ws-lp-meta{flex-direction:column;padding-right:124px;font-size:15px}.ws-skin-head:has(.ws-lp-seal) .ws-lp-meta{min-height:80px}.ws-skin-head:has(.ws-lp-seal):not(:has(.ws-lp-meta)){padding-bottom:112px}
  .ws-lp-seal{position:absolute;right:4px;bottom:-22px;width:122px;height:122px;margin:0!important;font-size:11.5px;box-shadow:inset 0 0 0 5px var(--seal),inset 0 0 0 7px #fff}.ws-lp-seal b{font-size:42px}
  .ws-lp-ended{margin-top:20px}.ws-skin-box{padding:0 14px 28px}.ws-skin-search{min-height:0;margin:0;padding:30px 0 12px}.ws-skin-search .ws-finder{width:100%}.ws-lp-grid,.ws-lp-grid.few{--n:1}
  /* O assistente da Mirai abre a meio do ecrã, por cima do desconto: nestas páginas fica no canto de baixo. */
