@@ -666,14 +666,16 @@ legend.ws-lf-h+*{clear:left}
 .ws-skin h1{padding-top:.08em;text-wrap:balance}
 .ws-skin h1 span{display:block}
 .ws-skin-sub{max-width:600px;text-wrap:balance;margin-top:20px!important;font:400 17px/1.5 "Inter Umbral",system-ui,sans-serif}
-.ws-lp-meta{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px 56px;margin-top:26px;font:500 16px/1.4 "Montserrat Umbral",Arial,sans-serif}
-.ws-lp-timer>div{display:flex;gap:34px;margin-top:8px}
-.ws-lp-timer>div>span{position:relative;display:grid}
-.ws-lp-timer>div>span+span:before{content:":";position:absolute;left:-24px;top:0;font:700 46px/1 "Montserrat Umbral",Arial,sans-serif;opacity:.55}
-.ws-lp-timer b{font-size:56px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.ws-lp-timer small{margin-top:6px;font-size:14px;font-weight:600}
-.ws-lp-meta button{display:grid;gap:8px;justify-items:start;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.ws-lp-meta button b{display:flex;align-items:center;gap:10px;min-height:56px;font-size:28px;font-weight:800;line-height:1}
+.ws-lp-meta{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px 64px;margin-top:30px;font:500 15px/1.4 "Montserrat Umbral",Arial,sans-serif}
+/* Contagem: números finos e um traço leve entre eles; só os segundos mexem, por isso cada número tem largura fixa. */
+.ws-lp-timer>div{--x:26px;display:flex;margin-top:14px}
+.ws-lp-timer>div>span{display:grid;align-content:start}
+.ws-lp-timer>div>span+span{margin-left:var(--x);padding-left:var(--x);border-left:1px solid rgba(255,255,255,.38)}
+.ws-lp-timer b{font-size:54px;font-weight:400;line-height:.9;letter-spacing:-.03em;font-variant-numeric:proportional-nums lining-nums}
+.ws-lp-timer span+span b{min-width:1.32em}
+.ws-lp-timer small{margin-top:10px;font-size:14px;font-weight:500}
+.ws-lp-meta button{display:grid;gap:14px;justify-items:start;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ws-lp-meta button b{display:flex;align-items:center;gap:10px;min-height:49px;font-size:26px;font-weight:600;line-height:1}
 .ws-lp-meta button svg{width:20px;height:20px}
 .ws-lp-meta button:hover b{text-decoration:underline;text-underline-offset:6px}
 .ws-lp-seal{flex:none;position:relative;z-index:1;display:grid;align-content:center;justify-items:center;width:232px;height:232px;margin-bottom:-84px!important;border-radius:50%;background:var(--seal);box-shadow:inset 0 0 0 9px var(--seal),inset 0 0 0 12px #fff;transform:rotate(-9deg);font:700 19px/1.1 "Montserrat Umbral",Arial,sans-serif;text-align:center}
@@ -709,7 +711,7 @@ legend.ws-lf-h+*{clear:left}
 @media (max-width:1024px){.ws-lp-grid{--n:2}}
 @media (max-width:1240px){.ws-skin-tiles .left,.ws-skin-tiles .right{display:none}.ws-skin-tiles .strip{display:block;left:0;width:100%;height:60px}.ws-skin-head{padding:104px 24px 44px}.ws-skin-box{padding:0 24px 32px}.ws-skin-search{margin:0 -20px}.ws-lp-grid{--gap:20px}}
 @media (max-width:1000px){.ws-lp-grid{--n:2}}
-@media (max-width:640px){.ws-skin{--side:10px;padding-bottom:40px}.ws-skin-head{position:relative;display:block;padding:88px 12px 32px}.ws-skin-sub{font-size:16px;padding-right:6px}.ws-lp-meta{flex-direction:column;gap:16px;margin-top:22px}.ws-lp-timer>div{gap:clamp(18px,6.4vw,26px)}.ws-lp-timer>div>span+span:before{left:-15px;font-size:36px}.ws-lp-timer b{font-size:clamp(40px,12.4vw,50px)}.ws-lp-timer small{font-size:13px}.ws-lp-timer.long>div{gap:18px}.ws-lp-timer.long b{font-size:clamp(30px,10vw,44px)}.ws-lp-timer.long>div>span+span:before{left:-14px;font-size:28px}.ws-lp-meta button{display:flex;align-items:center}.ws-lp-meta button b{min-height:0;font-size:18px}.ws-skin-head:has(.ws-lp-seal) .ws-skin-kicker{padding-right:122px}
+@media (max-width:640px){.ws-skin{--side:10px;padding-bottom:40px}.ws-skin-head{position:relative;display:block;padding:88px 12px 32px}.ws-skin-sub{font-size:16px;padding-right:6px}.ws-lp-meta{flex-direction:column;gap:16px;margin-top:22px}.ws-lp-timer>div{--x:clamp(11px,3.7vw,18px);margin-top:12px}.ws-lp-timer b{font-size:clamp(36px,11.4vw,46px)}.ws-lp-timer small{margin-top:8px;font-size:13px}.ws-lp-timer.long>div{--x:clamp(9px,3vw,14px)}.ws-lp-timer.long b{font-size:clamp(30px,9.6vw,40px)}.ws-lp-meta button{display:flex;align-items:center}.ws-lp-meta button b{min-height:0;font-size:17px}.ws-skin-head:has(.ws-lp-seal) .ws-skin-kicker{padding-right:122px}
  .ws-lp-seal{position:absolute;right:2px;top:8px;width:116px;height:116px;margin:0!important;font-size:11.5px;box-shadow:inset 0 0 0 5px var(--seal),inset 0 0 0 7px #fff}.ws-lp-seal b{font-size:40px}
  .ws-lp-ended{margin-top:20px}.ws-skin-box{padding:0 14px 28px}.ws-skin-search{min-height:0;margin:0;padding:30px 0 12px}.ws-skin-search .ws-finder{width:100%}.ws-lp-grid,.ws-lp-grid.few{--n:1}
  /* O assistente da Mirai abre a meio do ecrã, por cima do desconto: nestas páginas fica no canto de baixo. */
