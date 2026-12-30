@@ -682,6 +682,8 @@ legend.ws-lf-h+*{clear:left}
 .ws-skin-search{display:flex;justify-content:center;min-height:102px;padding:16px 0;border-bottom:1px solid var(--line)}
 .ws-skin-search .ws-finder{max-width:100%}
 .ws-skin-search .ws-finder>*{border-color:transparent!important}
+.ws-skin-box>.ws-skin-title:first-child{margin-top:0;padding-top:36px}
+@media (min-width:641px){.ws-skin-head:has(+.ws-skin-box>.ws-skin-title:first-child) .ws-lp-seal{margin-bottom:-44px!important}}
 .ws-skin-title{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 32px;margin-top:34px}
 .ws .ws-skin-title h2{font:700 clamp(24px,2.2vw,30px)/1.25 "Montserrat Umbral",Arial,sans-serif;color:var(--navy);letter-spacing:-.01em}
 .ws-lp-dates{display:flex;flex-wrap:wrap;gap:2px 20px;font:500 14px/1.5 "Montserrat Umbral",Arial,sans-serif;color:#505050}

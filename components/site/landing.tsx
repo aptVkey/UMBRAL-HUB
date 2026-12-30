@@ -30,7 +30,7 @@ export function LandingPage({data,l}:{data:SiteData,l:Landing}){
  const stays=l.stayFrom||l.stayTo?t.lpStays(dayText(l.stayFrom,lang),dayText(l.stayTo,lang)):'';
  const steps=l.steps.map(s=>({title:tx(s.title),text:tx(s.text)})).filter(s=>s.title||s.text),conditions=tx(l.conditions),story=tx(l.storyTitle)||tx(l.storyText);
  const dates=[l.endDay?t.lpUntil(dayText(l.endDay,lang)):'',stays].filter(Boolean);
- return <Shell data={data} path={l.slug} promo={state==='live'&&l.promoCode?l.promoCode:undefined}>
+ return <Shell data={data} path={l.slug} promo={l.showFinder&&state==='live'&&l.promoCode?l.promoCode:undefined}>
   <Campaign start={w.start} end={w.end} renderedAt={now}>
    <section className="ws-skin" data-skin={l.skin} data-photo={photo?'':undefined} style={{'--k':Math.max(.5,Math.min(1,11/longest)).toFixed(2),...(photo?{'--bg':`url("${photo.desktop}")`,'--bg-m':`url("${photo.mobile}")`}:{})} as React.CSSProperties}>
     {!photo&&<SkinTiles/>}
@@ -43,12 +43,12 @@ export function LandingPage({data,l}:{data:SiteData,l:Landing}){
         labels={{ends:t.lpEnds,starts:t.lpStarts,day:t.lpDay,days:t.lpDays,code:t.promoCode,copy:t.lpCopyCode,copied:t.copied,until:l.endDay?t.lpUntil(dayText(l.endDay,lang)):'',from:l.startDay?t.lpFrom(dayText(l.startDay,lang)):''}}/></div>
       <CampaignOffer start={w.start} end={w.end} renderedAt={now} discount={l.discount} before={t.lpOffer(l.upTo)[0]} after={t.lpOffer(l.upTo)[1]} ended={t.lpEnded} endedText={t.lpEndedText} seeAll={t.seeAll} allHref={href(lang,'propriedades')}/>
      </header>
-     <div className="ws-skin-box" id="ofertas">
-      <div className="ws-skin-search"><MiraiFinder/></div>
+     {(l.showFinder||picked.length>0)&&<div className="ws-skin-box" id="ofertas">
+      {l.showFinder&&<div className="ws-skin-search"><MiraiFinder/></div>}
       {picked.length>0&&<><div className="ws-skin-title"><h2>{tx(l.offersTitle)||t.lpFeatured}</h2>{dates.length>0&&<p className="ws-lp-dates">{dates.map(d=><span key={d}>{d}</span>)}</p>}</div>
       {tx(l.offersText)&&<p className="ws-lp-lead">{tx(l.offersText)}</p>}
       <div className={`ws-lp-grid${picked.length<3?' few':''}`}>{picked.map(({x,discount})=>{const c=toCard(x,lang,t);return <UmbralCard key={c.slug} c={{...c,href:c.href+query}} info={t.info} guestsLabel={c.capacityLabel} breakfastLabel={t.breakfast} deal={discount?`-${discount}%`:undefined}/>})}</div></>}
-     </div>
+     </div>}
     </div>
    </section>
    {story&&<section className={`ws-lp-story${l.storyImage?'':' solo'}`}>

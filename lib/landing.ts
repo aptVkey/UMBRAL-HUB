@@ -25,6 +25,8 @@ export const landingSchema=z.object({
  /** Primeiro e último dia da campanha (hora de Lisboa). Vazio: sem limite. */
  startDay:day,endDay:day,
  showTimer:z.boolean().default(true),
+ /** Pesquisa da Mirai dentro da página. Sem ela, reserva-se na página de cada alojamento. */
+ showFinder:z.boolean().default(true),
  discount:percent.default(0),
  /** "Até -20%" em vez de "-20%". */
  upTo:z.boolean().default(false),
@@ -87,7 +89,7 @@ export const LANDING_PRESETS:Preset[]=[
 /** Página nova a partir de um ponto de partida. `taken` são os endereços já usados. */
 export function newLanding(id:string,preset:PresetId,today:string,taken:string[]):Landing{
  const p=LANDING_PRESETS.find(x=>x.id===preset)!,blank=preset==="blank";
- return {id,version:0,name:blank?"":p.label,slug:freeSlug(p.slug,taken),published:false,...p.days(today),showTimer:true,discount:0,upTo:false,promoCode:"",stayFrom:"",stayTo:"",items:[],skin:"coral",heroImage:"",storyImage:"",
+ return {id,version:0,name:blank?"":p.label,slug:freeSlug(p.slug,taken),published:false,...p.days(today),showTimer:true,showFinder:true,discount:0,upTo:false,promoCode:"",stayFrom:"",stayTo:"",items:[],skin:"coral",heroImage:"",storyImage:"",
   kicker:emptyText(),title:emptyText(),subtitle:emptyText(),offersTitle:emptyText(),offersText:emptyText(),storyKicker:emptyText(),storyTitle:emptyText(),storyText:emptyText(),
   stepsTitle:blank?emptyText():STEPS_TITLE,steps:blank?Array.from({length:STEP_COUNT},step):STEPS,conditions:blank?emptyText():CONDITIONS,seoTitle:emptyText(),seoDescription:emptyText(),...p.texts};
 }

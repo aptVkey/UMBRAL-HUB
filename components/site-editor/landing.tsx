@@ -116,6 +116,7 @@ function LandingForm({value,props,onStateChange,onClose,onSaved}:{value:Landing,
    </div>
    <p className="field-help">Primeiro e último dia: quando a campanha está no ar. Estadias: datas em que se pode dormir com este preço (opcional).</p>
    <label className="gb-switch lp-timer"><Switch checked={l.showTimer} onCheckedChange={v=>set('showTimer',v===true)}/><div><strong>Contagem decrescente</strong><span>{l.endDay?`Conta até às 23:59 de ${day(l.endDay)}, hora de Lisboa. Depois, a página passa sozinha a “campanha terminada”.`:'Escolhe o último dia da campanha para a contagem aparecer.'}</span></div></label>
+   <label className="gb-switch lp-engine"><input type="checkbox" checked={l.showFinder} onChange={e=>set('showFinder',e.target.checked)}/><div><strong>Mostrar o motor de reservas da Mirai</strong><span>{l.showFinder?'A pesquisa de datas e hóspedes aparece por cima dos alojamentos.':'A página mostra só os alojamentos. Quem quiser reservar abre um deles e escolhe lá as datas.'}</span></div></label>
   </section>
   <PropertyPicker l={l} props={props} error={errors.items} onChange={items=>set('items',items)} parse={number}/>
   <div className="se-langbar"><div className="se-langs" role="group" aria-label="Língua dos textos">{SITE_LANGS.map(x=>{const n=todo(x);return <button key={x} type="button" aria-pressed={lang===x} title={n?`${n} por traduzir`:undefined} onClick={()=>setLang(x)}>{SITE_LANG_LABEL[x]}{n>0&&<em>{n}</em>}</button>})}</div>
