@@ -1,4 +1,4 @@
-import {House,Info,Users,Phone,Crown,Scale,PanelBottom,Search,Inbox,BriefcaseBusiness,type LucideIcon} from 'lucide-react';
+import {House,Info,Users,Phone,Crown,Scale,PanelBottom,Search,Inbox,BriefcaseBusiness,Megaphone,type LucideIcon} from 'lucide-react';
 import type {SiteContent} from '@/lib/site';
 
 /**
@@ -11,8 +11,8 @@ export type TextSpec={path:string,label:string,rows:number,max:number,hint?:stri
 export type ImageSpec={path:string,label:string,help?:string,fit?:'contain',ratio?:string};
 export type InputSpec={path:string,label:string,placeholder?:string,type?:'email'|'tel'|'url'};
 export type Section={title:string,desc?:string,texts?:TextSpec[],images?:ImageSpec[],inputs?:InputSpec[],extra?:'stats'|'logos'|'team'|'indexable',note?:string};
-export type PageId='home'|'sobre'|'equipa'|'carreiras'|'contactos'|'club'|'litigios'|'rodape'|'google'|'mensagens';
-export type Page={id:PageId,group:'Páginas'|'Todo o site'|'Caixa de entrada',label:string,icon:LucideIcon,desc:string,sitePath?:string,sections:Section[]};
+export type PageId='home'|'sobre'|'equipa'|'carreiras'|'contactos'|'club'|'litigios'|'rodape'|'google'|'mensagens'|'landing';
+export type Page={id:PageId,group:'Páginas'|'Campanhas'|'Todo o site'|'Caixa de entrada',label:string,icon:LucideIcon,desc:string,sitePath?:string,sections:Section[]};
 
 const mosaic=(b:'essence'|'identity'):ImageSpec[]=>[{path:`about.${b}.images.0`,label:'Alta, à esquerda',ratio:'3/4'},{path:`about.${b}.images.1`,label:'Em cima, à direita',ratio:'3/4'},{path:`about.${b}.images.2`,label:'Em baixo, à direita',ratio:'3/4'}];
 const block=(b:'essence'|'partners'|'identity',rows:number):TextSpec[]=>[
@@ -54,6 +54,7 @@ export const PAGES:Page[]=[
  {id:'litigios',group:'Páginas',label:'Resolução de litígios',icon:Scale,desc:'Página legal, com ligação no rodapé.',sitePath:'resolucao-de-litigios',sections:[
   {title:'Texto da página',texts:[{path:'disputes',label:'Texto',rows:12,max:6000,hint:'Uma linha em branco separa parágrafos. Os endereços https:// ficam clicáveis.',tools:['bold','title','list']}]},
  ]},
+ {id:'landing',group:'Campanhas',label:'Landing pages',icon:Megaphone,desc:'Páginas de campanha, todas com o mesmo modelo: muda os textos, os alojamentos, o desconto e as datas.',sections:[]},
  {id:'rodape',group:'Todo o site',label:'Rodapé',icon:PanelBottom,desc:'Aparece no fim de todas as páginas.',sitePath:'',sections:[
   {title:'Textos',texts:[{path:'slogan',label:'Slogan por baixo do logótipo',rows:1,max:80},{path:'newsletterTitle',label:'Newsletter: título',rows:1,max:120},{path:'newsletterText',label:'Newsletter: texto',rows:2,max:300}]},
   {title:'Documentos',desc:'Links para os documentos. O que ficar vazio não aparece.',inputs:[{path:'termsUrl',label:'Termos e condições',type:'url'},{path:'privacyUrl',label:'Política de privacidade',type:'url'},{path:'cookiesUrl',label:'Política de cookies',type:'url'},{path:'complaintsUrl',label:'Livro de reclamações',type:'url'}]},

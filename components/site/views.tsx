@@ -65,7 +65,7 @@ function SocialIcon({kind,bg='#fff',fg='#ea525c'}:{kind:'instagram'|'facebook'|'
 /** Seta cheia dos menus do cabeçalho (igual à do site atual). */
 const Caret=()=><svg className="ws-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>;
 /** Cabeçalho, rodapé e motor de reservas, iguais em todas as páginas. */
-export function Shell({data,path,hotelId,propertyId,children}:{data:SiteData,path:string,hotelId?:string,propertyId?:string,children:React.ReactNode}){
+export function Shell({data,path,hotelId,propertyId,promo,children}:{data:SiteData,path:string,hotelId?:string,propertyId?:string,promo?:string,children:React.ReactNode}){
  const {lang,content:c}=data,t=SITE_UI[lang],slogan=pickText(c.slogan,lang);
  const nav=<>
   <a href={href(lang,'propriedades')}>{t.properties}</a>
@@ -78,7 +78,7 @@ export function Shell({data,path,hotelId,propertyId,children}:{data:SiteData,pat
  const langs=<div className="ws-langs" aria-label="Language">{SITE_LANGS.map(l=><a key={l} href={href(l,path)} hrefLang={l} aria-current={l===lang?'true':undefined}>{l.toUpperCase()}</a>)}</div>;
  return <div className="ws">
   <a className="ws-skip" href="#conteudo">{t.skip}</a>
-  <MiraiRoot lang={lang} hotelId={hotelId}/>
+  <MiraiRoot lang={lang} hotelId={hotelId} promo={promo}/>
   <header className="ws-header"><div className="ws-header-inner">
    <a className="ws-logo" href={href(lang)}><img src="/umbral-logo-wide.png" alt="Umbral" width="1024" height="126"/></a>
    <nav className="ws-nav" aria-label={t.menu}>{nav}</nav>

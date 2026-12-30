@@ -14,6 +14,7 @@ import {TextField} from '@/components/site-editor/text-field';
 import {LogosEditor} from '@/components/site-editor/logos';
 import {TeamEditor} from '@/components/site-editor/team';
 import {JobsEditor} from '@/components/careers-jobs';
+import {LandingEditor} from '@/components/site-editor/landing';
 import {PAGES,getAt,setAt,normalize,pathsOf,statTexts,textsOf,type PageId,type Section,type TextSpec} from '@/components/site-editor/config';
 import {href} from '@/components/site/links';
 import {SITE_LANGS,SITE_LANG_LABEL,siteContentSchema,siteMediaUrl,type SiteContent,type SiteLang,type SiteText,type TeamMember} from '@/lib/site';
@@ -21,7 +22,7 @@ import {SITE_LANGS,SITE_LANG_LABEL,siteContentSchema,siteMediaUrl,type SiteConte
 type Api={content?:SiteContent,error?:string};
 type Confirm={title:string,desc:string,label:string,action:()=>void};
 const OTHER=['en','es','fr'] as const;
-const GROUPS=['Páginas','Todo o site','Caixa de entrada'] as const;
+const GROUPS=['Páginas','Campanhas','Todo o site','Caixa de entrada'] as const;
 const STAT_SOURCES=[['','Escrito à mão'],['properties','Hub: nº de alojamentos'],['units','Hub: nº de quartos/unidades'],['cities','Hub: nº de localidades'],['reviews','Hub: nº de avaliações']] as const;
 const same=(a:unknown,b:unknown)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 
@@ -32,13 +33,13 @@ const same=(a:unknown,b:unknown)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 export default function SiteContentEditor({onStateChange}:{onStateChange:(s:{dirty:boolean,busy:boolean})=>void}){
  const [c,setC]=useState<SiteContent|null>(null),[base,setBase]=useState<SiteContent|null>(null),[loadError,setLoadError]=useState(''),[busy,setBusy]=useState(false);
  const [pageId,setPageId]=useState<PageId>('home'),[lang,setLang]=useState<SiteLang>('pt'),[translating,setTranslating]=useState(false),[unread,setUnread]=useState(0);
- const [errors,setErrors]=useState<Record<string,string>>({}),[confirm,setConfirm]=useState<Confirm|null>(null),[asking,setAsking]=useState(false);
+ const [errors,setErrors]=useState<Record<string,string>>({}),[confirm,setConfirm]=useState<Confirm|null>(null),[asking,setAsking]=useState(false),[landing,setLanding]=useState({dirty:false,busy:false});
  const top=useRef<HTMLDivElement>(null);
  const load=useCallback(async()=>{setLoadError('');try{const r=await fetch('/api/site/content',{cache:'no-store'});const d=await r.json() as Api;if(!r.ok||!d.content)throw Error(d.error||'Não foi possível carregar.');const n=normalize(d.content);setC(n);setBase(n)}catch(e){setLoadError(e instanceof Error?e.message:'Não foi possível carregar.')}},[]);
  useEffect(()=>{load()},[load]);
  const dirtyPages=useMemo(()=>c&&base?PAGES.filter(p=>pathsOf(p).some(k=>!same(getAt(c,k),getAt(base,k)))):[],[c,base]);
  const dirty=dirtyPages.length>0;
- useEffect(()=>{onStateChange({dirty,busy:busy||translating})},[dirty,busy,translating,onStateChange]);
+ useEffect(()=>{onStateChange({dirty:dirty||landing.dirty,busy:busy||translating||landing.busy})},[dirty,busy,translating,landing,onStateChange]);
  useEffect(()=>()=>onStateChange({dirty:false,busy:false}),[onStateChange]);
  useEffect(()=>{if(!dirty)return;const h=(e:BeforeUnloadEvent)=>{e.preventDefault()};window.addEventListener('beforeunload',h);return()=>window.removeEventListener('beforeunload',h)},[dirty]);
  // No telemóvel o menu desliza na horizontal: o separador ativo fica sempre à vista.
@@ -49,7 +50,13 @@ export default function SiteContentEditor({onStateChange}:{onStateChange:(s:{dir
 
  /** O texto fica guardado até à próxima pergunta, para a janela não esvaziar enquanto fecha. */
  const ask=(q:Confirm)=>{setConfirm(q);setAsking(true)};
- function go(id:PageId){setPageId(id);requestAnimationFrame(()=>{const el=top.current;if(el&&el.getBoundingClientRect().top<0)el.scrollIntoView({block:'start'})})}
+ /** A landing page em edição só existe enquanto se está nela: sair com alterações por guardar pede confirmação. */
+ function go(id:PageId){
+  if(pageId==='landing'&&id!=='landing'&&landing.busy)return;
+  if(pageId==='landing'&&id!=='landing'&&landing.dirty){ask({title:'Sair sem guardar?',desc:'As alterações desta landing page ainda não foram guardadas.',label:'Sair sem guardar',action:()=>{setLanding({dirty:false,busy:false});open(id)}});return}
+  open(id);
+ }
+ function open(id:PageId){setPageId(id);requestAnimationFrame(()=>{const el=top.current;if(el&&el.getBoundingClientRect().top<0)el.scrollIntoView({block:'start'})})}
  /** Envia uma versão completa do conteúdo. O servidor recusa se entretanto alguém gravou noutra janela. */
  async function put(next:SiteContent):Promise<SiteContent|null>{
   setBusy(true);
@@ -121,6 +128,7 @@ export default function SiteContentEditor({onStateChange}:{onStateChange:(s:{dir
      :<button type="button" className="se-retranslate" onClick={()=>ask({title:'Traduzir esta página de novo?',desc:'As traduções atuais em inglês, espanhol e francês são substituídas, incluindo as que foram corrigidas à mão. Só ficam no site quando guardares.',label:'Traduzir de novo',action:()=>translate(texts,true)})}><CircleCheck/> Tudo traduzido. Traduzir de novo</button>}</div>}
     {page.id==='equipa'&&<TeamEditor team={base.about.team} onSave={saveTeam}/>}
     {page.id==='carreiras'&&<JobsEditor/>}
+    {page.id==='landing'&&<LandingEditor onStateChange={setLanding}/>}
     <div hidden={page.id!=='mensagens'}><SiteMessages onUnread={setUnread}/></div>
     {page.sections.map(s=><section className="panel se-section" key={`${page.id}-${s.title}`}>
      <div className="se-section-head"><h3>{s.title}</h3>{s.desc&&<p>{s.desc}</p>}</div>

@@ -8,9 +8,12 @@ export function MiraiRoot({lang,hotelId,promo}:{lang:string,hotelId?:string,prom
   document.documentElement.lang=lang;
   if(!document.getElementById('mirai-css')){const l=document.createElement('link');l.id='mirai-css';l.rel='stylesheet';l.href='https://static.mirai.com/core/index.css';document.head.appendChild(l)}
   if(!document.getElementById('mirai-core')){const s=document.createElement('script');s.id='mirai-core';s.type='module';s.async=true;s.src='https://static.mirai.com/core/index.js';document.body.appendChild(s)}
-  if(!hotelId&&!promo)return;
+  /** Quem vem de uma landing page traz o código da campanha no endereço (?promo=…). */
+  const fromUrl=new URLSearchParams(location.search).get('promo')||'',code=promo||(/^[\w-]{1,40}$/.test(fromUrl)?fromUrl:'');
+  if(!hotelId&&!code)return;
   /** Pré-seleciona o alojamento na pesquisa (como o plugin do WordPress) só quando as caixas da Mirai estão prontas; repete uma vez porque a Mirai pode repor o estado ao arrancar. */
-  const apply=()=>{const m=(window as MiraiWindow).Mirai;if(!m?.Event?.publish)return false;if(hotelId)m.Event.publish('setStore',{chainSelectorValue:Number(hotelId)});if(promo)m.Event.publish('setStore',{promocode:promo});return true};
+  /** Tudo num só envio: dois seguidos fazem a Mirai perder o primeiro. */
+  const apply=()=>{const m=(window as MiraiWindow).Mirai;if(!m?.Event?.publish)return false;m.Event.publish('setStore',{...(hotelId?{chainSelectorValue:Number(hotelId)}:{}),...(code?{promocode:code}:{})});return true};
   const ready=()=>{const f=[...document.querySelectorAll('[data-mirai-component="finder"]')];return f.length>0&&f.every(x=>x.getAttribute('data-ready')==='true')};
   let tries=0,again=0;const t=window.setInterval(()=>{if(ready()&&apply()){window.clearInterval(t);again=window.setTimeout(apply,1500)}else if(++tries>80)window.clearInterval(t)},250);
   return ()=>{window.clearInterval(t);window.clearTimeout(again)};

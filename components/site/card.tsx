@@ -8,12 +8,13 @@ export const Go=()=><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" 
 const Cup=()=><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V6zm14 1h1.5a2.5 2.5 0 0 1 0 5H17v-1.6h1.5a.9.9 0 0 0 0-1.8H17V7zM2 19h17v2H2z"/></svg>;
 
 /** Cartão de alojamento do site atual (Oportunidades e lista): chips sobre a foto, nome, localidade e "+ Info". */
-export function UmbralCard({c,info,guestsLabel,breakfastLabel,tabIndex,draggable}:{c:CardData,info:string,guestsLabel?:string,breakfastLabel?:string,tabIndex?:number,draggable?:boolean}){
+export function UmbralCard({c,info,guestsLabel,breakfastLabel,tabIndex,draggable,deal}:{c:CardData,info:string,guestsLabel?:string,breakfastLabel?:string,tabIndex?:number,draggable?:boolean,deal?:string}){
  return <a className="ws-opp-card" href={c.href} tabIndex={tabIndex}>
   <div className="ws-opp-img">
    {c.cover?<img src={photoSrc(c.cover,480)} alt="" loading="lazy" draggable={draggable}/>:<span/>}
    <div className="ws-opp-chips"><span>{c.priceLevel&&<b>{c.priceLevel}</b>}{c.categoryLabel&&<b>{c.categoryLabel}</b>}</span>
     <span>{c.breakfast&&breakfastLabel&&<b title={breakfastLabel} aria-label={breakfastLabel}><Cup/></b>}{c.capacity>0&&<b aria-label={guestsLabel||String(c.capacity)}>{c.capacity}<Person/></b>}</span></div>
+   {deal&&<b className="ws-opp-deal">{deal}</b>}
   </div>
   <div className="ws-opp-body">
    <div><h3>{c.name}</h3><p><Pin/>{c.city}</p></div>
