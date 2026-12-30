@@ -30,9 +30,9 @@ export function CampaignClock({start,end,renderedAt,showTimer,code,labels:t}:Win
  const now=useNow({start,end,renderedAt}),state=campaignState({start,end},now),[copied,setCopied]=useState(false);
  const target=state==='soon'?start:end,left=Math.max(0,Math.floor(((target??now)-now)/1000)),days=Math.floor(left/86400),timer=state!=='ended'&&showTimer&&target!==null,shown=state==='live'?code:'';
  if(!timer&&!shown)return null;
- const parts=[...(days>0?[[String(days),days===1?t.day:t.days]]:[]),...[Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map((n,i)=>[String(n).padStart(2,'0'),t.units[i]])];
+ const parts=[...(days>0?[[String(days).padStart(2,'0'),days===1?t.day:t.days]]:[]),...[Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map((n,i)=>[String(n).padStart(2,'0'),t.units[i]])];
  return <div className="ws-lp-meta">
-  {timer&&<div className={`ws-lp-timer${days>99?' long':''}`}><p>{state==='soon'?t.starts:t.ends}<span className="ws-sr">: {state==='soon'?t.from:t.until}</span></p><div aria-hidden="true">{parts.map(([n,unit])=><span key={unit}><b>{n}</b><small>{unit}</small></span>)}</div></div>}
+  {timer&&<div className={`ws-lp-timer${days>99?' long':''}`}><p>{state==='soon'?t.starts:t.ends}<span className="ws-sr"> {state==='soon'?t.from:t.until}</span></p><div aria-hidden="true">{parts.map(([n,unit])=><span key={unit}><b>{[...n].map((d,i)=><i key={i}>{d}</i>)}</b><small>{unit}</small></span>)}</div></div>}
   {shown&&<button type="button" aria-label={`${t.copy}: ${shown}`} onClick={async()=>{try{await navigator.clipboard.writeText(shown);setCopied(true);window.setTimeout(()=>setCopied(false),2000)}catch{}}}><span>{copied?t.copied:t.code}</span><b>{shown}{copied?<Check/>:<Copy/>}</b></button>}
  </div>;
 }
