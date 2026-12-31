@@ -7,6 +7,8 @@ export const AREAS=[
 export type AreaKey=typeof AREAS[number]["key"];
 export const LEVELS=["none","view","propose","edit"] as const;
 export type Level=typeof LEVELS[number];
+/** Na Auditoria o nível "propose" não propõe nada: só envia talões e conta a caixa, sem ver valores do PMS. */
+export const levelLabel=(area:string,level:Level)=>area==="audit"&&level==="propose"?"Só envia talões":LEVEL_LABEL[level];
 export const LEVEL_LABEL:Record<Level,string>={none:"Sem acesso",view:"Consulta",propose:"Propõe alterações",edit:"Edição"};
 export const ROLES=["Administrador","Editor","Contribuidor","Leitor","Personalizado"] as const;
 export type Role=typeof ROLES[number];

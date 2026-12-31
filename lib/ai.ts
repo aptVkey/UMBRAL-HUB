@@ -131,6 +131,38 @@ async function claude(req:AiRequest,apiKey:string):Promise<string>{
  }
 }
 
+export type AiFileRequest={system:string;user:string;schema:Record<string,unknown>;/** Tipo do ficheiro: imagem ou PDF. */type:string;/** Conteúdo em base64. */data:string};
+/** Ler números escritos à mão pede o modelo mais capaz. */
+const VISION_MODEL="claude-opus-5-6";
+/** Lê uma imagem ou um PDF e devolve os dados no formato pedido. Só com o Claude. */
+export async function readFileJson<T>(req:AiFileRequest):Promise<T>{
+ const apiKey=await getKey("claude");
+ if(!apiKey)throw new AiError("A leitura automática precisa da chave do Claude: um administrador tem de a registar em Integrações.",503);
+ const client=new Anthropic({apiKey,maxRetries:1,timeout:50_000});
+ try{
+  const file=req.type==="application/pdf"
+   ?{type:"document" as const,source:{type:"base64" as const,media_type:"application/pdf" as const,data:req.data}}
+   :{type:"image" as const,source:{type:"base64" as const,media_type:req.type as "image/jpeg"|"image/png"|"image/webp",data:req.data}};
+  const response=await client.beta.messages.create({
+   model:VISION_MODEL,max_tokens:16000,
+   betas:["server-side-fallback-2026-07-01"],fallbacks:"default",
+   output_config:{effort:"medium",format:{type:"json_schema",schema:req.schema}},
+   system:req.system,
+   messages:[{role:"user",content:[file,{type:"text",text:req.user}]}]
+  });
+  // Qualquer paragem que não seja o fim normal (recusa, corte, formato errado) não é de confiança.
+  if(response.stop_reason!=="end_turn")throw new AiError("A IA não conseguiu ler este ficheiro. Tenta outra vez.",422);
+  return JSON.parse(response.content.flatMap(b=>b.type==="text"?[b.text]:[]).join("")) as T;
+ }catch(e){
+  if(e instanceof AiError)throw e;
+  if(e instanceof SyntaxError)throw new AiError("A IA não conseguiu ler este ficheiro. Tenta outra vez.",422);
+  if(e instanceof Anthropic.RateLimitError)throw new AiError("A IA está com muitos pedidos. Tenta daqui a um minuto.",429);
+  if(e instanceof Anthropic.AuthenticationError)throw new AiError("A chave do Claude deixou de ser válida. Regista uma nova em Integrações.",503);
+  if(e instanceof Anthropic.APIError){console.error("Claude",e.status,e.message);throw new AiError("A IA não respondeu. Tenta novamente.",502)}
+  throw e;
+ }
+}
+
 type GeminiResponse={candidates?:{content?:{parts?:{text?:string,thought?:boolean}[]},finishReason?:string}[];promptFeedback?:{blockReason?:string};error?:{code?:number,message?:string,status?:string}};
 
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));

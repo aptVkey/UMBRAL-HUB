@@ -21,7 +21,7 @@ export async function call<T>(url:string,init?:RequestInit):Promise<T>{
 /** Grava a tarefa. Uma limpeza que veio de uma saída só ganha identificador quando é guardada pela primeira vez. */
 export const saveTask=(t:OpsInput)=>call<{id:string,version:number}>('/api/operations/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...t,id:t.version||UUID.test(t.id)?t.id:newId()})});
 /** Reduz a fotografia no telemóvel antes de a enviar: uma foto da câmara tem 3–10 MB, assim fica com algumas centenas de KB. */
-async function shrink(file:File,edge:number,quality:number):Promise<Blob|null>{
+export async function shrink(file:File,edge:number,quality:number):Promise<Blob|null>{
  if(typeof createImageBitmap!=='function')return null;
  let bitmap:ImageBitmap;try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'} as ImageBitmapOptions)}catch{return null}
  try{const s=Math.min(1,edge/Math.max(bitmap.width,bitmap.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bitmap.width*s));c.height=Math.max(1,Math.round(bitmap.height*s));
