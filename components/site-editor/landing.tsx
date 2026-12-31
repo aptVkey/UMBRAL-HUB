@@ -111,7 +111,7 @@ function LandingForm({value,props,onStateChange,onClose,onSaved}:{value:Landing,
     {dateField('startDay','Primeiro dia')}{dateField('endDay','Último dia')}
     {dateField('stayFrom','Estadias desde')}{dateField('stayTo','Estadias até')}
    </div>
-   <p className="field-help">Primeiro e último dia: quando a campanha está no ar. Estadias: datas em que se pode dormir com este preço (opcional).</p>
+   <p className="field-help">Primeiro e último dia: quando a campanha está no ar. Estadias: datas em que se pode dormir com este preço. Ao clicar num alojamento, o cliente vê logo os quartos livres nessas datas.</p>
    <label className="gb-switch lp-timer"><Switch checked={l.showTimer} onCheckedChange={v=>set('showTimer',v===true)}/><div><strong>Contagem decrescente</strong><span>{l.endDay?`Conta até às 23:59 de ${day(l.endDay)}, hora de Lisboa. Depois, a página passa sozinha a “campanha terminada”.`:'Escolhe o último dia da campanha para a contagem aparecer.'}</span></div></label>
    <label className="gb-switch lp-engine"><input type="checkbox" checked={l.showFinder} onChange={e=>set('showFinder',e.target.checked)}/><div><strong>Mostrar o motor de reservas da Mirai</strong><span>{l.showFinder?'A pesquisa de datas e hóspedes aparece por cima dos alojamentos.':'A página mostra só os alojamentos. Quem quiser reservar abre um deles e escolhe lá as datas.'}</span></div></label>
   </section>
