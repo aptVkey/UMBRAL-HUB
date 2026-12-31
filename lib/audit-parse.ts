@@ -21,6 +21,12 @@ export function decode(bytes:Uint8Array){
  const t=new TextDecoder("utf-8").decode(bytes).replace(/^\ufeff/,"");
  return t.includes("\ufffd")?new TextDecoder("windows-1252").decode(bytes):t;
 }
+const CP1252="€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ";
+/** A extranet da Booking grava os acentos duas vezes ("NÃºmero" em vez de "Número"): desfaz a segunda. */
+export function mend(text:string){
+ const byte=(c:string)=>{const n=c.charCodeAt(0);return n<256?n:128+CP1252.indexOf(c)},next="[\\u0080-\\u00bf"+CP1252+"]";
+ return text.replace(new RegExp(`[\\u00c2-\\u00df]${next}|[\\u00e0-\\u00ef]${next}{2}|[\\u00f0-\\u00f4]${next}{3}`,"g"),x=>{const t=new TextDecoder().decode(Uint8Array.from(x,byte));return t.includes("\ufffd")?x:t});
+}
 export function parseCsv(text:string,sep=","){
  const out:string[][]=[];let row:string[]=[],f="",q=false;
  for(let i=0;i<text.length;i++){const c=text[i];
@@ -191,6 +197,6 @@ export function parseAuditFile(bytes:Uint8Array):Parsed{
  if(/UserCode|Group22/.test(start))return diary(text);
  if(/InvoiceNo_formatted/i.test(start))return invoices(parseCsv(text));
  const line=text.split(/\r?\n/).find(l=>l.trim())||"",sep=[",",";","\t"].sort((a,b)=>line.split(b).length-line.split(a).length)[0];
- if(/booking|reserv|refer/i.test(start))try{return booking(parseCsv(text,sep))}catch(e){if(!(e instanceof AuditFileError)||e.message)throw e}
+ if(/booking|reserv|refer/i.test(start))try{return booking(parseCsv(/Ã/.test(line)?mend(text):text,sep))}catch(e){if(!(e instanceof AuditFileError)||e.message)throw e}
  throw new AuditFileError(UNKNOWN);
 }

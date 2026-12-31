@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
-import {CalendarDays,Check,ChevronLeft,ChevronRight,CircleAlert,ExternalLink,FileText,LoaderCircle,Trash2,X} from 'lucide-react';
+import {CalendarDays,Check,ChevronDown,ChevronLeft,ChevronRight,CircleAlert,ExternalLink,FileText,Landmark,LoaderCircle,Trash2,X} from 'lucide-react';
 import {toast} from 'sonner';
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
@@ -8,7 +8,7 @@ import {Input} from '@/components/ui/input';
 import {NativeSelect,NativeSelectOption} from '@/components/ui/native-select';
 import {Textarea} from '@/components/ui/textarea';
 import {call} from '@/components/ops-ui';
-import {addDay,COINS,dayPt,euro,toCents,type Group,type Issue,type Move,type MoveState,type Slip,type TerminalName,type Totals} from '@/lib/audit';
+import {addDay,COINS,dayPt,euro,plural,toCents,type Group,type Issue,type Move,type MoveState,type Payout,type PayoutItem,type Slip,type TerminalName,type Totals} from '@/lib/audit';
 
 export const send=<T,>(url:string,method:string,body:unknown)=>call<T>(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 /** Carrega e recarrega um endereço da Auditoria, mantendo no ecrã o que já lá estava. */
@@ -104,4 +104,24 @@ export function IssueList({list,can,reload,onDay,first=40}:{list:Issue[],/** Qua
    {edit===i.key&&<form onSubmit={e=>{e.preventDefault();save(i.key,note.trim())}}><Textarea autoFocus rows={2} maxLength={500} placeholder="O que aconteceu e porque está certo assim" value={note} onChange={e=>setNote(e.target.value)}/><div><Button type="button" variant="outline" size="sm" onClick={()=>setEdit('')}>Cancelar</Button><Button size="sm" className="primary-btn" disabled={busy||note.trim().length<4}>Guardar</Button></div></form>}</div>
    {can&&!i.note&&edit!==i.key&&<button type="button" className="aud-link" onClick={()=>{setEdit(i.key);setNote('')}}>Justificar</button>}</li>)}</ul>
   {list.length>shown.length&&<button type="button" className="aud-link aud-all" onClick={()=>setAll(true)}>Mostrar as {list.length}</button>}</>;
+}
+
+export const bankValue=(p:Payout)=>p.net||p.gross;
+/** A reserva está no relatório da Booking: falta só alguém ver o dinheiro no banco. */
+export const Match=({text='Match com a Booking'}:{text?:string})=><span className="aud-match"><Check size={13} aria-hidden="true"/> {text}</span>;
+
+function PayoutRow({p,can,busy,flip}:{p:Payout,can:boolean,busy:boolean,flip:(p:Payout,on:boolean)=>void}){
+ const [open,setOpen]=useState(false),{data,error,reload}=useAudit<{items:PayoutItem[]}>(open?`/api/audit/payout?id=${encodeURIComponent(p.id)}`:null);
+ return <li className={p.matched&&!p.confirmedBy?'hit':''}><div className="aud-pay"><div className="aud-pay-v"><strong>{euro(bankValue(p))}</strong><small>pago a {dayPt(p.paidOn)}</small></div>
+   <div className="aud-pay-i"><strong>{p.house||'Alojamento por identificar'}</strong>{p.confirmedBy?<small>Visto no banco por {p.confirmedBy}</small>:p.matched>0?<span><Match text={`Match: ${p.matched} de ${plural(p.lines,'reserva','reservas')}`}/> <em>A aguardar o banco</em></span>:<small>{plural(p.lines,'reserva','reservas')}, ainda nenhuma no PMS importado</small>}</div>
+   <div className="aud-pay-b"><button type="button" className="aud-link" aria-expanded={open} onClick={()=>setOpen(!open)}><ChevronDown size={16} className={open?'up':''}/> {open?'Esconder':'Ver reservas'}</button>{can&&(p.confirmedBy?<Button variant="outline" size="sm" disabled={busy} onClick={()=>flip(p,false)}>Retirar visto</Button>:<Button variant="outline" size="sm" disabled={busy} onClick={()=>flip(p,true)}><Landmark/> Está no banco</Button>)}</div></div>
+  {open&&(error?<ErrorLine text={error} retry={reload}/>:!data?<p className="aud-none">A carregar…</p>:<ul className="aud-pay-l">{data.items.map((i,k)=><li key={i.ref+k}><div><strong>{i.guest||'Sem nome'}</strong><small>Booking {i.ref}{i.resno&&` · reserva ${i.resno}`}{i.checkout&&` · saída a ${dayPt(i.checkout)}`}</small></div><b>{euro(i.cents)}</b><span>{i.pms===null?<small>Ainda sem pagamento no PMS</small>:i.pms===i.total?<Match text="Valor igual no PMS"/>:<small className="bad">No PMS: {euro(i.pms)}</small>}</span></li>)}</ul>)}</li>;
+}
+/** O que procurar no banco: uma linha por transferência da Booking, e não por reserva. */
+export function BankList({list,can,reload,first=8}:{list:Payout[],can:boolean,reload:()=>Promise<unknown>,first?:number}){
+ const [all,setAll]=useState(false),{busy,act}=useAct(reload),todo=list.filter(p=>!p.confirmedBy).sort((a,b)=>+!!b.matched-+!!a.matched||(a.paidOn<b.paidOn?1:-1)),seen=list.filter(p=>p.confirmedBy),shown=all?todo:todo.slice(0,first);
+ const flip=(p:Payout,on:boolean)=>{act(()=>send('/api/audit/checks','POST',{kind:'payout',id:p.id,on}),on?'Pagamento visto no banco.':'Visto retirado.')};
+ return <>{todo.length>0&&<><p className="aud-none">Procura no banco cada um destes valores, na data indicada ou nos dias a seguir. A Booking junta várias reservas numa só transferência.</p><ul className="aud-pays">{shown.map(p=><PayoutRow key={p.id} p={p} can={can} busy={busy} flip={flip}/>)}</ul></>}
+  {todo.length>shown.length&&<button type="button" className="aud-link aud-all" onClick={()=>setAll(true)}>Mostrar os {todo.length}</button>}
+  {seen.length>0&&<details className="aud-more"><summary><ChevronDown size={17}/> Já vistos no banco <small>{seen.length}</small></summary><ul className="aud-pays">{seen.map(p=><PayoutRow key={p.id} p={p} can={can} busy={busy} flip={flip}/>)}</ul></details>}</>;
 }

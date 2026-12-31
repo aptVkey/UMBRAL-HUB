@@ -1,4 +1,4 @@
-import {addDay,agencyRule,dayPt,euro,groupOf,nights,plural,GROUPS,GROUP_LABEL,type AuditSettings,type CashLine,type Cell,type DaySummary,type FileKind,type Issue,type MethodLine,type Move,type Slip,type Totals,type TpaLine} from "./audit";
+import {addDay,agencyRule,dayPt,euro,groupOf,nights,plural,GROUPS,GROUP_LABEL,type AuditSettings,type CashLine,type Cell,type DaySummary,type FileKind,type Issue,type MethodLine,type Move,type Slip,type Span,type Totals,type TpaLine} from "./audit";
 import type {Declared} from "./audit-parse";
 /**
  * Motor da Auditoria: só contas, sem base de dados. Recebe o que se sabe até agora e diz, movimento a movimento,
@@ -7,13 +7,13 @@ import type {Declared} from "./audit-parse";
 export type RawMove={id:string,day:string,user:string,method:string,methodName:string,time:string,doc:string,docDay:string|null,room:string,guest:string,cents:number,cashbox:string,reason:string};
 export type RawInvoice={id:string,doc:string,docDay:string,resno:string,house:string,room:string,guest:string,checkin:string|null,checkout:string|null,cents:number,method:string};
 export type RawLine={payout:string,paidOn:string,ref:string,guest:string,checkin:string|null,checkout:string|null,gross:number|null,net:number|null,confirmed:boolean};
-export type DayInput={day:string,settings:AuditSettings,files:Set<FileKind>,declared:Declared|null,/** Até que dia há faturas do PMS e pagamentos da Booking importados: os prazos contam até aqui, não até hoje. */frontier:string,bookingFrontier:string,
+export type DayInput={day:string,settings:AuditSettings,files:Set<FileKind>,declared:Declared|null,/** Até que dia há faturas do PMS e pagamentos da Booking importados: os prazos contam até aqui, não até hoje. */frontier:string,/** Cada alojamento tem o seu relatório da Booking: que dias estão importados de cada um. */bookingHouses:Map<string,Span[]>,
  moves:RawMove[],/** Faturas do dia e as dos documentos dos movimentos. */invoices:RawInvoice[],refs:Map<string,string>,lines:RawLine[],/** Total recebido em Booking por reserva, em todos os dias. */bookingTotals:Map<string,number>,checks:Map<string,string>,slips:Slip[],terminals:Map<string,{name:string,cashboxes:string[]}>,counts:{cashbox:string,cents:number,note:string,by:string,at:string}[],notes:Set<string>};
 export type DraftIssue=Omit<Issue,"note"|"noteBy">;
 export type DayResult={moves:Move[],slips:Slip[],issues:DraftIssue[],summary:DaySummary,cash:CashLine[],tpa:TpaLine[]};
 
 const total=(a:{cents:number}[])=>a.reduce((n,x)=>n+x.cents,0);
-const plain=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z]+/g," ").trim().split(" ").sort().join(" ");
+export const plain=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z]+/g," ").trim().split(" ").sort().join(" ");
 function by<T>(a:T[],key:(x:T)=>string){const m=new Map<string,T[]>();for(const x of a){const k=key(x);const l=m.get(k);if(l)l.push(x);else m.set(k,[x])}return m}
 const BY_VALUE="Só pelo valor";
 const credit=(doc:string)=>/^NC\b/i.test(doc);
@@ -30,7 +30,7 @@ export function reconcileDay(d:DayInput):DayResult{
  const S=d.settings,issues:DraftIssue[]=[],used=new Set<string>();
  const add=(type:string,ref:string,level:Issue["level"],title:string,o:Partial<DraftIssue>={})=>{let key=`${type}|${d.day}|${ref}`;for(let n=2;used.has(key);n++)key=`${type}|${d.day}|${ref}#${n}`;used.add(key);issues.push({key,scope:"day",type,level,day:d.day,due:null,resno:"",cashbox:"",user:"",cents:0,title,detail:"",...o});return key};
  const byDoc=by(d.invoices,i=>i.doc);
- const moves:Move[]=d.moves.map(m=>{const inv=m.doc?byDoc.get(m.doc):undefined,own=inv?.find(i=>i.room===m.room)||inv?.[0];return {...m,group:groupOf(S,m.method),resno:own?.resno||"",house:own?.house||"",state:"missing" as const,why:"",invoiced:false,checkedBy:"",slips:[]}});
+ const moves:Move[]=d.moves.map(m=>{const inv=m.doc?byDoc.get(m.doc):undefined,own=inv?.find(i=>i.room===m.room)||inv?.[0];return {...m,group:groupOf(S,m.method),resno:own?.resno||"",house:own?.house||"",state:"missing" as const,why:"",invoiced:false,checkedBy:"",slips:[],match:null}});
  const dayInvoices=d.invoices.filter(i=>i.docDay===d.day),hasDiary=d.files.has("diary"),hasInvoices=d.files.has("invoices");
  const who=(m:Move)=>[m.guest,m.room&&`quarto ${m.room}`,m.resno&&`reserva ${m.resno}`].filter(Boolean).join(", ");
  const of=(m:Move):Partial<DraftIssue>=>({resno:m.resno,cashbox:m.cashbox,user:m.user,cents:m.cents});
@@ -114,11 +114,16 @@ export function reconcileDay(d:DayInput):DayResult{
  for(const m of live("booking")){const inv=byDoc.get(m.doc)?.find(i=>i.resno===m.resno),ref=d.refs.get(m.resno)||"";
   const l=(ref&&byRef.get(ref))||(inv&&byGuest.get(`${plain(inv.guest)}|${inv.checkin}|${inv.checkout}`))||null;
   if(!l){const c=d.checks.get(m.id);if(c!==undefined){m.checkedBy=c;set(m,"ok",`Confirmado por ${c}`);continue}
-   const due=addDay(inv?.checkout||d.day,S.bookingPayDays);
-   if(!d.bookingFrontier||due>d.bookingFrontier){set(m,"waiting",`Pagamento esperado até ${dayPt(due)}`);continue}
+   const start=addDay(inv?.checkout||d.day,1),due=addDay(inv?.checkout||d.day,S.bookingPayDays);
+   if(m.cents<0){set(m,"waiting","Valor a acertar com a Booking");continue}
+   // Só está atrasado se os relatórios importados deste alojamento cobrirem todos os dias em que podia ter sido pago.
+   const spans=d.bookingHouses.get(m.house)||[],last=spans[spans.length-1]?.until||"";
+   if(!spans.some(x=>x.from<=start&&x.until>=due)){set(m,"waiting",!last&&!d.bookingHouses.size||last&&due>last?`Pagamento esperado até ${dayPt(due)}`:`Falta o relatório da Booking deste alojamento, de ${dayPt(start)} a ${dayPt(due)}`);continue}
    set(m,"missing","Não está nos pagamentos da Booking");const key=add("booking_late",m.id,"error",`${euro(m.cents)} da Booking ainda não pagos`,{...of(m),due,detail:`${who(m)}${ref?`, Booking ${ref}`:""}. O pagamento era esperado até ${dayPt(due)}.`});if(d.notes.has(key))set(m,"ok","Justificado");continue}
-  const done=l.every(x=>x.confirmed),paid=dayPt(l.map(x=>x.paidOn).sort().pop()!);set(m,done?"ok":"confirm",done?`Pago pela Booking a ${paid}`:`No pagamento da Booking de ${paid}, falta ver no banco`);
-  if(m.resno&&!seen.has(m.resno)&&l.every(x=>x.gross!==null)){seen.add(m.resno);const gross=l.reduce((n,x)=>n+x.gross!,0),pms=d.bookingTotals.get(m.resno)??total(moves.filter(x=>x.resno===m.resno&&x.group==="booking"));if(gross!==pms)add("booking_diff",m.resno,"warn",`Reserva ${m.resno}: a Booking tem ${euro(gross)}, o PMS tem ${euro(pms)}`,{...of(m),cents:gross-pms,detail:`${who(m)}${ref?`, Booking ${ref}`:""}.`})}
+  const gross=l.every(x=>x.gross!==null)?l.reduce((n,x)=>n+x.gross!,0):null,pms=d.bookingTotals.get(m.resno)??total(moves.filter(x=>x.resno===m.resno&&x.group==="booking"));
+  const done=l.every(x=>x.confirmed),last=[...l].sort((a,b)=>+a.confirmed-+b.confirmed||(a.paidOn<b.paidOn?1:-1))[0],paid=dayPt(last.paidOn);m.match={payout:last.payout,paidOn:last.paidOn,same:gross===null?null:gross===pms};
+  set(m,done?"ok":"confirm",done?`Pago pela Booking a ${paid} e visto no banco`:gross!==null&&gross!==pms?`Na Booking são ${euro(gross)}, no PMS ${euro(pms)}`:`Pago pela Booking a ${paid}, falta ver no banco`);
+  if(m.resno&&!seen.has(m.resno)&&gross!==null){seen.add(m.resno);if(gross!==pms)add("booking_diff",m.resno,"warn",`Reserva ${m.resno}: a Booking tem ${euro(gross)}, o PMS tem ${euro(pms)}`,{...of(m),cents:gross-pms,detail:`${who(m)}${ref?`, Booking ${ref}`:""}.`})}
  }
  // 8. Falhas na numeração dos documentos: só para saber.
  if(hasDiary&&hasInvoices)for(const [serie,l] of by([...new Set([...moves.filter(m=>!m.docDay||m.docDay===d.day).map(m=>m.doc),...dayInvoices.map(i=>i.doc)])].filter(x=>/\/\d+$/.test(x)),x=>x.slice(0,x.lastIndexOf("/")))){const n=l.map(x=>+x.slice(x.lastIndexOf("/")+1)).sort((a,b)=>a-b),gaps:number[]=[];for(let k=n[0];k<=n[n.length-1]&&gaps.length<=200;k++)if(!n.includes(k))gaps.push(k);

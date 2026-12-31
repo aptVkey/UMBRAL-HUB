@@ -2,8 +2,8 @@ import {database} from "@/db/raw";
 import {deny,getAccess,type Access} from "./access-server";
 import {readFileJson} from "./ai";
 import {boundedForm,bucket,fileType} from "./corporate-server";
-import {addDay,closeBlockers,DEFAULT_SETTINGS,DETAIL,dayPt,euro,groupOf,FILE_LABEL,GROUPS,plural,toCents,type AuditDay,type AuditSettings,type DayDetail,type DayRow,type DaySummary,type FileKind,type Issue,type Payout,type Period,type SentFile,type Slip,type TerminalName} from "./audit";
-import {cellsOf,reconcileDay,reconcileStays,type DayInput,type DayResult,type RawInvoice,type RawLine,type RawMove,type RawStay} from "./audit-engine";
+import {addDay,closeBlockers,DEFAULT_SETTINGS,DETAIL,dayPt,euro,groupOf,FILE_LABEL,GROUPS,plural,toCents,type AuditDay,type AuditSettings,type DayDetail,type DayRow,type DaySummary,type Span,type FileKind,type Issue,type Payout,type PayoutItem,type Period,type SentFile,type Slip,type TerminalName} from "./audit";
+import {cellsOf,plain,reconcileDay,reconcileStays,type DayInput,type DayResult,type RawInvoice,type RawLine,type RawMove,type RawStay} from "./audit-engine";
 import {parseAuditFile,type Declared,type Parsed} from "./audit-parse";
 import {PHOTO_THUMB,photoVariantKey} from "./property";
 
@@ -42,12 +42,20 @@ const slipOf=(r:SlipRow):Slip=>({id:r.id,fileId:r.file_id,kind:r.kind,day:r.day,
 type FileRow={kind:FileKind,day:string,name:string,rows:number,cents:number,declared:Declared,by_name:string,at:string};
 type DayRowDb={day:string,status:"open"|"closed",closed_by:string,closed_at:string|null};
 
+/** O relatório da Booking não diz de que alojamento é: sabe-se pelas reservas que traz. */
+async function bookingHouses(){
+ const {results}=await database().prepare("SELECT DISTINCT i.house AS house,p.paid_on::text AS day FROM audit_payout_lines l JOIN audit_payouts p ON p.id=l.payout_id JOIN audit_stays st ON st.booking_ref=l.ref JOIN audit_invoices i ON i.resno=st.resno WHERE l.ref<>'' AND i.house<>'' ORDER BY 1,2").all<{house:string,day:string}>(),out=new Map<string,Span[]>();
+ // Mais de uma semana sem nenhum pagamento é um relatório que falta, não são dias sem reservas.
+ for(const r of results){const l=out.get(r.house)||[],last=l[l.length-1];if(last&&r.day<=addDay(last.until,7))last.until=r.day;else l.push({from:r.day,until:r.day});out.set(r.house,l)}
+ return out;
+}
+
 /** Junta tudo o que se sabe sobre um conjunto de dias e faz as contas de cada um. */
-async function loadDays(days:string[]):Promise<Map<string,DayResult&{input:DayInput,files:FileRow[],state:DayRowDb|null}>>{
+async function loadDays(days:string[]):Promise<Map<string,DayResult&{input:DayInput,bookingUntil:string,files:FileRow[],state:DayRowDb|null}>>{
  const db=database(),D=J(days),moveDocs=`(SELECT doc FROM audit_moves WHERE day::text IN ${inList(1)} AND doc<>'')`,invFilter=`(i.doc_day::text IN ${inList(1)} OR i.doc IN ${moveDocs})`,refs=`(SELECT DISTINCT st.booking_ref FROM audit_stays st WHERE st.booking_ref<>'' AND st.resno IN (SELECT i.resno FROM audit_invoices i WHERE i.doc IN ${moveDocs} AND i.method IN ${inList(2)}))`;
  const settings=await auditSettings(),bookingMethods=J(Object.entries(settings.methods).filter(([,g])=>g==="booking").map(([m])=>m));
  const q=(sql:string)=>db.prepare(sql).bind(D,bookingMethods);
- const [front,batch]=await Promise.all([frontiers(),db.batch([
+ const [front,houses,batch]=await Promise.all([frontiers(),bookingHouses(),db.batch([
   q(`SELECT id,day::text AS day,user_code,method,method_name,time,doc,doc_day::text AS doc_day,room,guest,cents,cashbox,reason FROM audit_moves WHERE day::text IN ${inList(1)} ORDER BY time,id`),
   q(`SELECT i.id,i.doc,i.doc_day::text AS doc_day,i.resno,i.house,i.room,i.guest,i.checkin::text AS checkin,i.checkout::text AS checkout,i.cents,i.method FROM audit_invoices i WHERE ${invFilter} ORDER BY i.id`),
   q(`SELECT DISTINCT st.resno,st.booking_ref FROM audit_stays st WHERE st.booking_ref<>'' AND st.resno IN (SELECT i.resno FROM audit_invoices i WHERE i.doc IN ${moveDocs})`),
@@ -65,12 +73,12 @@ async function loadDays(days:string[]):Promise<Map<string,DayResult&{input:DayIn
  const moves=(mv as Record<string,string>[]).map((r):RawMove=>({id:r.id,day:r.day,user:r.user_code,method:r.method,methodName:r.method_name,time:r.time,doc:r.doc,docDay:r.doc_day,room:r.room,guest:r.guest,cents:Number(r.cents),cashbox:r.cashbox,reason:r.reason}));
  const invoices=(iv as Record<string,string>[]).map(invoiceOf),docsOf=new Map<string,RawInvoice[]>();for(const i of invoices){const l=docsOf.get(i.doc);if(l)l.push(i);else docsOf.set(i.doc,[i])}
  const lines=(ln as {payout_id:string,paid_on:string,ref:string,guest:string,checkin:string|null,checkout:string|null,gross_cents:number|null,net_cents:number|null,confirmed:boolean}[]).map((l):RawLine=>({payout:l.payout_id,paidOn:l.paid_on,ref:l.ref,guest:l.guest,checkin:l.checkin,checkout:l.checkout,gross:l.gross_cents===null?null:Number(l.gross_cents),net:l.net_cents===null?null:Number(l.net_cents),confirmed:l.confirmed}));
- const common={settings,frontier:front.frontier,bookingFrontier:front.booking,refs:new Map((rf as {resno:string,booking_ref:string}[]).map(r=>[r.resno,r.booking_ref])),lines,bookingTotals:new Map((bt as {resno:string,cents:number}[]).map(r=>[r.resno,Number(r.cents)])),checks:new Map((ck as {move_id:string,by_name:string}[]).map(r=>[r.move_id,r.by_name])),terminals:new Map((tm as {id:string,name:string,cashboxes:string[]}[]).map(r=>[r.id,{name:r.name,cashboxes:r.cashboxes||[]}])),notes:new Set((nt as {issue_key:string}[]).map(r=>r.issue_key))};
- const out=new Map<string,DayResult&{input:DayInput,files:FileRow[],state:DayRowDb|null}>();
+ const common={settings,frontier:front.frontier,bookingHouses:houses,refs:new Map((rf as {resno:string,booking_ref:string}[]).map(r=>[r.resno,r.booking_ref])),lines,bookingTotals:new Map((bt as {resno:string,cents:number}[]).map(r=>[r.resno,Number(r.cents)])),checks:new Map((ck as {move_id:string,by_name:string}[]).map(r=>[r.move_id,r.by_name])),terminals:new Map((tm as {id:string,name:string,cashboxes:string[]}[]).map(r=>[r.id,{name:r.name,cashboxes:r.cashboxes||[]}])),notes:new Set((nt as {issue_key:string}[]).map(r=>r.issue_key))};
+ const out=new Map<string,DayResult&{input:DayInput,bookingUntil:string,files:FileRow[],state:DayRowDb|null}>();
  for(const day of days){
   const files=(fl as FileRow[]).filter(f=>f.day===day),own=moves.filter(m=>m.day===day),docs=new Set(own.map(m=>m.doc)),inv=[...new Map([...invoices.filter(i=>i.docDay===day),...[...docs].flatMap(d=>docsOf.get(d)||[])].map(i=>[i.id,i])).values()];
   const input:DayInput={...common,day,files:new Set(files.map(f=>f.kind)),declared:files.find(f=>f.kind==="diary")?.declared||null,moves:own,invoices:inv,slips:(sl as SlipRow[]).filter(s=>s.day===day).map(slipOf),counts:(ct as {day:string,cashbox:string,cents:number,note:string,by_name:string,at:string}[]).filter(c=>c.day===day).map(c=>({cashbox:c.cashbox,cents:Number(c.cents),note:c.note,by:c.by_name,at:c.at}))};
-  out.set(day,{...reconcileDay(input),input,files,state:(dy as DayRowDb[]).find(x=>x.day===day)||null});
+  out.set(day,{...reconcileDay(input),input,bookingUntil:front.booking,files,state:(dy as DayRowDb[]).find(x=>x.day===day)||null});
  }
  return out;
 }
@@ -82,7 +90,7 @@ const insertIssues=(db:D1Database,rows:string)=>db.prepare("INSERT INTO audit_is
 export async function recomputeDays(list:(string|null|undefined)[]){
  const days=[...new Set(list.filter(Boolean) as string[])].sort(),db=database();
  for(let i=0;i<days.length;i+=8){const part=days.slice(i,i+8),r=await loadDays(part);
-  const summaries=part.map(day=>{const x=r.get(day)!,detail:DayDetail={v:DETAIL,cells:cellsOf(x.moves),cash:x.cash,tpa:x.tpa};return {day,summary:{...x.summary,detail}}});
+  const summaries=part.map(day=>{const x=r.get(day)!,detail:DayDetail={v:DETAIL,cells:cellsOf(x.moves),cash:x.cash,tpa:x.tpa,match:[...new Map(x.moves.filter(m=>m.match).map(m=>[m.match!.payout+"|"+(m.resno||m.id),{payout:m.match!.payout,resno:m.resno||m.id}])).values()]};return {day,summary:{...x.summary,detail}}});
   await db.batch([db.prepare(`DELETE FROM audit_issues WHERE scope='day' AND day::text IN ${inList(1)}`).bind(J(part)),
    insertIssues(db,issueRows(part.flatMap(day=>r.get(day)!.issues))),
    db.prepare("INSERT INTO audit_days(day,summary,updated_at) SELECT day,summary,now() FROM jsonb_to_recordset(?::jsonb) AS t(day date,summary jsonb) ON CONFLICT (day) DO UPDATE SET summary=EXCLUDED.summary,updated_at=now()").bind(J(summaries))]);}
@@ -102,10 +110,13 @@ async function unfinished(before:string){const {results}=await database().prepar
 
 async function dayClosed(day:string){return (await database().prepare("SELECT status FROM audit_days WHERE day=?::date").bind(day).first<{status:string}>())?.status==="closed"}
 
+/** Dias de caixa das reservas que vêm num pagamento da Booking. */
+const PAID_DAYS="SELECT DISTINCT m.day::text AS day FROM audit_payout_lines l JOIN audit_invoices i ON (i.resno IN (SELECT resno FROM audit_stays WHERE booking_ref=l.ref) OR (i.checkin=l.checkin AND i.checkout=l.checkout)) JOIN audit_moves m ON m.doc=i.doc";
+
 export async function importFile(access:Access,file:File):Promise<{ok:true,kind:FileKind,day:string,message:string}|Fail>{
  const p:Parsed=parseAuditFile(new Uint8Array(await file.arrayBuffer())),db=database(),name=file.name.replace(/[\/\\\x00-\x1F\x7F]/g,"_").slice(0,160);
  if((p.kind==="diary"||p.kind==="invoices")&&await dayClosed(p.day))return fail(409,`${FILE_LABEL[p.kind]} de ${dayPt(p.day)}: ${CLOSED.toLowerCase()}`);
- const rows=J(p.rows),stmts:D1PreparedStatement[]=[];let touched:string[]=[p.day];
+ const rows=J(p.rows),stmts:D1PreparedStatement[]=[],known=p.kind==="diary"?null:await bookingHouses();let touched:string[]=[p.day];
  if(p.kind==="diary"){
   stmts.push(db.prepare("DELETE FROM audit_moves WHERE day=?1::date AND id NOT IN (SELECT id FROM jsonb_to_recordset(?2::jsonb) AS t(id text))").bind(p.day,rows),
    db.prepare(`INSERT INTO audit_moves(id,day,user_code,method,method_name,time,doc,doc_day,room,guest,cents,cashbox,reason) SELECT id,day,"user",method,"methodName",time,doc,"docDay",room,guest,cents,cashbox,reason FROM jsonb_to_recordset(?::jsonb) AS t(id text,day date,"user" text,method text,"methodName" text,time text,doc text,"docDay" date,room text,guest text,cents bigint,cashbox text,reason text) ON CONFLICT (id) DO UPDATE SET doc=EXCLUDED.doc,doc_day=EXCLUDED.doc_day,guest=EXCLUDED.guest,reason=EXCLUDED.reason,method_name=EXCLUDED.method_name`).bind(rows));
@@ -130,15 +141,20 @@ export async function importFile(access:Access,file:File):Promise<{ok:true,kind:
  if(p.kind==="booking"||p.kind==="invoices")touched=touched.concat(await unfinished(p.day));
  if("docDay" in p.rows[0]&&p.kind!=="diary"){const {results}=await db.prepare("SELECT DISTINCT day::text AS day FROM audit_moves WHERE doc IN (SELECT doc FROM jsonb_to_recordset(?::jsonb) AS t(doc text))").bind(rows).all<{day:string}>();touched=touched.concat(results.map(r=>r.day))}
  if(p.kind==="checkouts"||p.kind==="checkins"){const {results}=await db.prepare("SELECT DISTINCT m.day::text AS day FROM audit_moves m JOIN audit_invoices i ON i.doc=m.doc WHERE i.resno IN (SELECT resno FROM jsonb_to_recordset(?::jsonb) AS t(resno text))").bind(rows).all<{day:string}>();touched=results.map(r=>r.day);if(p.kind==="checkouts")touched.push(p.day)}
+ // Há reservas faturadas dias depois de a Booking as pagar: esses dias também se recalculam.
+ if(p.kind==="booking"){const {results}=await db.prepare(`${PAID_DAYS} WHERE l.payout_id IN (SELECT payout FROM jsonb_to_recordset(?::jsonb) AS t(payout text))`).bind(rows).all<{day:string}>();touched=touched.concat(results.map(r=>r.day))}
  if(p.kind==="booking"){const {results}=await db.prepare("SELECT day::text AS day FROM audit_days WHERE day=?::date").bind(p.day).all<{day:string}>();if(!results.length)touched=touched.filter(d=>d!==p.day)}
  if(p.kind==="invoices_checkout"||p.kind==="invoices_checkin"||p.kind==="checkins"){const {results}=await db.prepare(`SELECT day::text AS day FROM audit_days WHERE day::text IN ${inList(1)}`).bind(J(touched)).all<{day:string}>();touched=results.map(r=>r.day)}
+ // Quando os dias cobertos pela Booking mudam num alojamento, muda o que já devia ter sido pago, por mais antigo que seja.
+ if(known){const now=await bookingHouses(),changed=[...now].filter(([h,l])=>J(l)!==J(known.get(h)||[])).map(([h])=>h);
+  if(changed.length){const {results}=await db.prepare(`SELECT d.day::text AS day FROM audit_days d WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(d.summary#>'{detail,cells}','[]'::jsonb)) AS c WHERE c->>'group'='booking' AND c->>'state' IN ('waiting','missing') AND c->>'house' IN ${inList(1)})`).bind(J(changed)).all<{day:string}>();touched=touched.concat(results.map(r=>r.day))}}
  await recomputeDays(touched);
  if(p.kind!=="diary"&&p.kind!=="booking")await recomputeStays();
  return {ok:true,kind:p.kind,day:p.day,message:`${FILE_LABEL[p.kind]} de ${dayPt(p.day)}: ${plural(p.rows.length,"linha","linhas")}${p.kind==="diary"||p.kind==="invoices"?`, ${euro(p.cents)}`:""}.`};
 }
 
-const payoutsSql=`SELECT p.id,p.paid_on::text AS paid_on,p.confirmed_by,(p.confirmed_at IS NOT NULL) AS confirmed,count(l.id)::int AS lines,coalesce(sum(l.gross_cents),0)::bigint AS gross,coalesce(sum(l.net_cents),0)::bigint AS net FROM audit_payouts p LEFT JOIN audit_payout_lines l ON l.payout_id=p.id`;
-const payoutOf=(r:{id:string,paid_on:string,confirmed_by:string,confirmed:boolean,lines:number,gross:number,net:number}):Payout=>({id:r.id,paidOn:r.paid_on,lines:r.lines,gross:Number(r.gross),net:Number(r.net),confirmedBy:r.confirmed?r.confirmed_by||"—":""});
+const payoutsSql=`SELECT p.id,p.paid_on::text AS paid_on,p.confirmed_by,(p.confirmed_at IS NOT NULL) AS confirmed,count(l.id)::int AS lines,coalesce(sum(l.gross_cents),0)::bigint AS gross,coalesce(sum(l.net_cents),0)::bigint AS net,(SELECT string_agg(DISTINCT i.house,', ') FROM audit_payout_lines x JOIN audit_stays st ON st.booking_ref=x.ref JOIN audit_invoices i ON i.resno=st.resno WHERE x.payout_id=p.id AND x.ref<>'' AND i.house<>'') AS house,(SELECT count(DISTINCT y->>'resno')::int FROM audit_days ad,jsonb_array_elements(coalesce(ad.summary#>'{detail,match}','[]'::jsonb)) AS y WHERE y->>'payout'=p.id) AS matched FROM audit_payouts p LEFT JOIN audit_payout_lines l ON l.payout_id=p.id`;
+const payoutOf=(r:{id:string,paid_on:string,confirmed_by:string,confirmed:boolean,lines:number,gross:number,net:number,house:string|null,matched:number}):Payout=>({id:r.id,matched:Number(r.matched),house:r.house||"",paidOn:r.paid_on,lines:r.lines,gross:Number(r.gross),net:Number(r.net),confirmedBy:r.confirmed?r.confirmed_by||"—":""});
 type IssueRow={key:string,scope:"day"|"stay",type:string,level:Issue["level"],day:string,due:string|null,resno:string,cashbox:string,user_code:string,cents:number,title:string,detail:string,note:string|null,note_by:string|null};
 const ISSUE="SELECT i.key,i.scope,i.type,i.level,i.day::text AS day,i.due::text AS due,i.resno,i.cashbox,i.user_code,i.cents,i.title,i.detail,n.note,n.by_name AS note_by FROM audit_issues i LEFT JOIN audit_notes n ON n.issue_key=i.key";
 const issueOf=(r:IssueRow):Issue=>({key:r.key,scope:r.scope,type:r.type,level:r.level,day:r.day,due:r.due,resno:r.resno,cashbox:r.cashbox,user:r.user_code,cents:Number(r.cents),title:r.title,detail:r.detail,note:r.note||"",noteBy:r.note_by||""});
@@ -147,12 +163,13 @@ export async function auditDay(access:Access,day:string):Promise<AuditDay>{
  const db=database(),[all,[stay,notes,pays,log]]=await Promise.all([loadDays([day]),db.batch([
   db.prepare(`${ISSUE} WHERE i.scope='stay' AND i.day=?::date ORDER BY abs(i.cents) DESC`).bind(day),
   db.prepare("SELECT issue_key,note,by_name FROM audit_notes WHERE split_part(issue_key,'|',2)=?").bind(day),
-  db.prepare(`${payoutsSql} WHERE p.confirmed_at IS NULL OR p.paid_on=?::date GROUP BY p.id ORDER BY p.paid_on DESC LIMIT 40`).bind(day),
+  // Os pagamentos com reservas deste dia vêm todos; dos outros, só os mais recentes por ver no banco.
+  db.prepare(`${payoutsSql} WHERE p.id IN (SELECT y->>'payout' FROM audit_days ad,jsonb_array_elements(coalesce(ad.summary#>'{detail,match}','[]'::jsonb)) AS y WHERE ad.day=?1::date) OR p.id IN (SELECT id FROM audit_payouts WHERE confirmed_at IS NULL ORDER BY paid_on DESC,id LIMIT 60) GROUP BY p.id ORDER BY p.paid_on DESC,p.id`).bind(day),
   db.prepare("SELECT body,by_name,at FROM audit_log WHERE day=?::date ORDER BY at DESC LIMIT 40").bind(day)])]),r=all.get(day)!;
  const noted=new Map((notes.results as unknown as {issue_key:string,note:string,by_name:string}[]).map(n=>[n.issue_key,n]));
  const stays=(stay.results as unknown as IssueRow[]).map(issueOf),order={error:0,warn:1,info:2};
  const issues=[...r.issues.map(i=>({...i,note:noted.get(i.key)?.note||"",noteBy:noted.get(i.key)?.by_name||""})),...stays.filter(i=>!i.type.startsWith("wait_"))].sort((a,b)=>order[a.level]-order[b.level]||Math.abs(b.cents)-Math.abs(a.cents));
- return {day,status:r.state?.status||"open",closedBy:r.state?.closed_by||"",closedAt:r.state?.closed_at||null,files:r.files.map(f=>({kind:f.kind,name:f.name,rows:f.rows,cents:Number(f.cents),by:f.by_name,at:f.at})),summary:r.summary,moves:r.moves,slips:r.slips,issues,waiting:stays.filter(i=>i.type.startsWith("wait_")),cash:r.cash,tpa:r.tpa,payouts:(pays.results as unknown as Parameters<typeof payoutOf>[0][]).map(payoutOf),log:(log.results as unknown as {body:string,by_name:string,at:string}[]).map(l=>({body:l.body,by:l.by_name,at:l.at})),bookingUntil:r.input.bookingFrontier,terminals:[...r.input.terminals].map(([id,t])=>({id,name:t.name})),canEdit:access.areas.audit==="edit",isAdmin:access.isAdmin};
+ return {day,status:r.state?.status||"open",closedBy:r.state?.closed_by||"",closedAt:r.state?.closed_at||null,files:r.files.map(f=>({kind:f.kind,name:f.name,rows:f.rows,cents:Number(f.cents),by:f.by_name,at:f.at})),summary:r.summary,moves:r.moves,slips:r.slips,issues,waiting:stays.filter(i=>i.type.startsWith("wait_")),cash:r.cash,tpa:r.tpa,payouts:(pays.results as unknown as Parameters<typeof payoutOf>[0][]).map(payoutOf),log:(log.results as unknown as {body:string,by_name:string,at:string}[]).map(l=>({body:l.body,by:l.by_name,at:l.at})),bookingUntil:r.bookingUntil,terminals:[...r.input.terminals].map(([id,t])=>({id,name:t.name})),canEdit:access.areas.audit==="edit",isAdmin:access.isAdmin};
 }
 /** Tudo o que continua em aberto, de qualquer dia, do mais antigo para o mais recente. */
 export async function auditOpen(){
@@ -179,7 +196,7 @@ export async function auditPeriod(range:{from:string,to:string}|null):Promise<Om
   // Só os dias com o ficheiro de faturas do dia: os outros ficheiros trazem faturas soltas de outras datas.
   "SELECT i.doc_day::text AS day,i.method,i.house,sum(i.cents)::bigint AS cents FROM audit_invoices i WHERE i.doc_day BETWEEN ?1::date AND ?2::date AND i.doc_day IN (SELECT f.day FROM audit_files f WHERE f.kind='invoices') GROUP BY 1,2,3",
   "SELECT count(*)::int AS n FROM audit_slips WHERE status='review' AND dup_of IS NULL AND (day IS NULL OR day BETWEEN ?1::date AND ?2::date)"];
- const [settings,terms,b]=await Promise.all([auditSettings(),db.prepare("SELECT id,cashboxes FROM audit_terminals").all<{id:string,cashboxes:string[]|null}>(),db.batch(q.map(sql=>db.prepare(sql).bind(from,to)))]);
+ const [settings,houses,terms,b]=await Promise.all([auditSettings(),bookingHouses(),db.prepare("SELECT id,cashboxes FROM audit_terminals").all<{id:string,cashboxes:string[]|null}>(),db.batch(q.map(sql=>db.prepare(sql).bind(from,to)))]);
  const rows=(n:number)=>b[n].results as unknown[];
  const files=new Map<string,FileKind[]>();for(const f of rows(1) as {day:string,kind:FileKind}[])files.set(f.day,[...(files.get(f.day)||[]),f.kind]);
  const iss=rows(2) as (IssueRow&{house:string|null})[];
@@ -187,7 +204,7 @@ export async function auditPeriod(range:{from:string,to:string}|null):Promise<Om
   days:(rows(0) as {day:string,status:"open"|"closed",detail:DayDetail|null}[]).map(d=>({day:d.day,status:d.status,files:files.get(d.day)||[],cells:d.detail?.cells||[],cash:d.detail?.cash||[],tpa:d.detail?.tpa||[]})),
   issues:iss.slice(0,LIMIT).map(i=>({...issueOf(i),house:i.house||""})),payouts:(rows(3) as Parameters<typeof payoutOf>[0][]).map(payoutOf),
   billed:(rows(4) as {day:string,method:string,house:string,cents:number}[]).map(r=>({day:r.day,group:groupOf(settings,r.method),house:r.house,cents:Number(r.cents)})),
-  review:(rows(5) as {n:number}[])[0]?.n||0,boxes:Object.fromEntries(terms.results.map(t=>[t.id,t.cashboxes||[]]))};
+  review:(rows(5) as {n:number}[])[0]?.n||0,bookingHouses:Object.fromEntries(houses),boxes:Object.fromEntries(terms.results.map(t=>[t.id,t.cashboxes||[]]))};
 }
 
 /** Visto (ou retirado) por quem confirmou o dinheiro no banco. Guarda sempre quem e quando. */
@@ -198,10 +215,23 @@ export async function setChecks(access:Access,ids:string[],on:boolean):Promise<{
   ...results.map(r=>logRow(db,access,r.day,`${on?"Confirmou no banco":"Retirou a confirmação de"} ${plural(r.n,"pagamento","pagamentos")}, ${euro(Number(r.cents))}`))]);
  await recomputeDays(results.map(r=>r.day));return {ok:true};
 }
+/** As reservas de um pagamento da Booking, cada uma com o que o PMS tem recebido dela. */
+export async function payoutItems(id:string):Promise<PayoutItem[]>{
+ const db=database(),settings=await auditSettings(),methods=J(Object.entries(settings.methods).filter(([,g])=>g==="booking").map(([m])=>m)),mine="SELECT x.ref,x.checkin,x.checkout FROM audit_payout_lines x WHERE x.payout_id=?1";
+ const cand=`(SELECT i.resno,i.guest,i.checkin,i.checkout,i.doc FROM audit_invoices i WHERE i.method IN ${inList(2)} AND (i.resno IN (SELECT st.resno FROM audit_stays st JOIN (${mine}) l ON l.ref=st.booking_ref WHERE l.ref<>'') OR (i.checkin,i.checkout) IN (SELECT l.checkin,l.checkout FROM (${mine}) l)))`;
+ const [ln,rf,iv]=await db.batch([
+  db.prepare("SELECT l.ref,l.guest,l.checkin::text AS checkin,l.checkout::text AS checkout,coalesce(l.gross_cents,l.net_cents,0)::bigint AS cents,(SELECT sum(coalesce(y.gross_cents,y.net_cents,0))::bigint FROM audit_payout_lines y WHERE y.id=l.id OR (y.ref=l.ref AND l.ref<>'')) AS total FROM audit_payout_lines l WHERE l.payout_id=?1 ORDER BY l.checkout,l.guest,l.id").bind(id),
+  db.prepare(`SELECT DISTINCT st.resno,st.booking_ref AS ref FROM audit_stays st JOIN (${mine}) l ON l.ref=st.booking_ref WHERE l.ref<>''`).bind(id),
+  db.prepare(`SELECT c.resno,c.guest,c.checkin::text AS checkin,c.checkout::text AS checkout,(SELECT sum(m.cents)::bigint FROM audit_moves m WHERE m.method IN ${inList(2)} AND m.doc IN (SELECT i.doc FROM audit_invoices i WHERE i.resno=c.resno)) AS pms FROM ${cand} AS c GROUP BY 1,2,3,4`).bind(id,methods)]);
+ const inv=iv.results as unknown as {resno:string,guest:string,checkin:string|null,checkout:string|null,pms:number|null}[],refs=rf.results as unknown as {resno:string,ref:string}[];
+ return (ln.results as unknown as {ref:string,guest:string,checkin:string|null,checkout:string|null,cents:number,total:number}[]).map(l=>{
+  const known=refs.filter(r=>r.ref===l.ref&&l.ref).map(r=>r.resno),name=plain(l.guest),hit=inv.filter(i=>known.includes(i.resno)||(name&&plain(i.guest)===name&&i.checkin===l.checkin&&i.checkout===l.checkout)),paid=[...new Map(hit.filter(i=>i.pms!==null).map(i=>[i.resno,Number(i.pms)])).values()];
+  return {...l,cents:Number(l.cents),total:Number(l.total),resno:[...new Set([...known,...hit.map(i=>i.resno)])].join(", "),pms:paid.length?paid.reduce((n,x)=>n+x,0):null}});
+}
 export async function setPayout(access:Access,id:string,on:boolean):Promise<{ok:true}|Fail>{
  const db=database(),row=await db.prepare("SELECT paid_on::text AS day FROM audit_payouts WHERE id=?").bind(id).first<{day:string}>();if(!row)return fail(404,"Este pagamento já não existe.");
  await db.batch([db.prepare(on?"UPDATE audit_payouts SET confirmed_by=?2,confirmed_at=now() WHERE id=?1":"UPDATE audit_payouts SET confirmed_by='',confirmed_at=NULL WHERE id=?1 AND ?2=?2").bind(id,who(access)),logRow(db,access,row.day,`${on?"Confirmou no banco":"Retirou a confirmação do"} pagamento da Booking ${id}`)]);
- const {results}=await db.prepare("SELECT DISTINCT m.day::text AS day FROM audit_payout_lines l JOIN audit_invoices i ON (i.resno IN (SELECT resno FROM audit_stays WHERE booking_ref=l.ref) OR (i.checkin=l.checkin AND i.checkout=l.checkout)) JOIN audit_moves m ON m.doc=i.doc WHERE l.payout_id=?").bind(id).all<{day:string}>();
+ const {results}=await db.prepare(`${PAID_DAYS} WHERE l.payout_id=?`).bind(id).all<{day:string}>();
  await recomputeDays(results.map(r=>r.day));return {ok:true};
 }
 export async function setNote(access:Access,key:string,note:string):Promise<{ok:true}|Fail>{
