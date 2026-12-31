@@ -1,4 +1,4 @@
-import {addDay,agencyRule,dayPt,euro,groupOf,nights,plural,GROUPS,GROUP_LABEL,type AuditSettings,type CashLine,type DaySummary,type FileKind,type Issue,type MethodLine,type Move,type Slip,type Totals,type TpaLine} from "./audit";
+import {addDay,agencyRule,dayPt,euro,groupOf,nights,plural,GROUPS,GROUP_LABEL,type AuditSettings,type CashLine,type Cell,type DaySummary,type FileKind,type Issue,type MethodLine,type Move,type Slip,type Totals,type TpaLine} from "./audit";
 import type {Declared} from "./audit-parse";
 /**
  * Motor da Auditoria: só contas, sem base de dados. Recebe o que se sabe até agora e diz, movimento a movimento,
@@ -18,6 +18,12 @@ function by<T>(a:T[],key:(x:T)=>string){const m=new Map<string,T[]>();for(const 
 const BY_VALUE="Só pelo valor";
 const credit=(doc:string)=>/^NC\b/i.test(doc);
 export const blankTotals=():Totals=>({total:0,ok:0,confirm:0,waiting:0,missing:0,count:0});
+/** Junta os pagamentos iguais no meio, caixa, utilizador, alojamento e estado. */
+export function cellsOf(moves:Move[]):Cell[]{
+ const m=new Map<string,Cell>();
+ for(const {group,cashbox,user,house,state,cents} of moves){const k=[group,cashbox,user,house,state].join("|"),c=m.get(k);if(c){c.cents+=cents;c.count++}else m.set(k,{group,cashbox,user,house,state,cents,count:1})}
+ return [...m.values()];
+}
 export const slipNumbers=(s:string)=>s.split(/\D+/).filter(Boolean);
 
 export function reconcileDay(d:DayInput):DayResult{

@@ -30,6 +30,16 @@ export type MethodLine=Totals&{group:Group,label:string};
 export type CashLine={cashbox:string,expected:number,counted:number|null,note:string,by:string,at:string|null};
 export type TpaLine={terminal:string,name:string,slips:number,cents:number,closing:number|null,closings:number};
 export type DaySummary=Totals&{methods:MethodLine[],slipsNeeded:number,slipsHave:number,issues:number};
+/** Pagamentos iguais em tudo o que o Resumo sabe filtrar, já somados. */
+export type Cell={group:Group,cashbox:string,user:string,house:string,state:MoveState,cents:number,count:number};
+/** O que se guarda de cada dia para o Resumo. Mudar DETAIL obriga a refazer as contas dos dias antigos quando forem pedidos. */
+export const DETAIL=1;
+export type DayDetail={v:number,cells:Cell[],cash:CashLine[],tpa:TpaLine[]};
+export type PeriodDay={day:string,status:"open"|"closed",files:FileKind[],cells:Cell[],cash:CashLine[],tpa:TpaLine[]};
+export type PeriodIssue=Issue&{house:string};
+export type Billed={day:string,group:Group,house:string,cents:number};
+export type Period={from:string,to:string,/** Primeiro e último dia com ficheiros do PMS, em toda a Auditoria. */first:string,last:string,days:PeriodDay[],issues:PeriodIssue[],/** Há mais diferenças do que as enviadas. */more:boolean,payouts:Payout[],billed:Billed[],/** Talões por confirmar. */review:number,/** Caixas de cada terminal. */boxes:Record<string,string[]>,canEdit:boolean};
+export const MAX_PERIOD=800;
 export type FileInfo={kind:FileKind,name:string,rows:number,cents:number,by:string,at:string};
 export type AuditDay={day:string,status:"open"|"closed",closedBy:string,closedAt:string|null,files:FileInfo[],summary:DaySummary,moves:Move[],slips:Slip[],issues:Issue[],waiting:Issue[],cash:CashLine[],tpa:TpaLine[],payouts:Payout[],log:{body:string,by:string,at:string}[],/** Até que dia há pagamentos da Booking importados. */bookingUntil:string,terminals:TerminalName[],canEdit:boolean,isAdmin:boolean};
 export type TerminalName={id:string,name:string};

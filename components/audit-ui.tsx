@@ -8,7 +8,7 @@ import {Input} from '@/components/ui/input';
 import {NativeSelect,NativeSelectOption} from '@/components/ui/native-select';
 import {Textarea} from '@/components/ui/textarea';
 import {call} from '@/components/ops-ui';
-import {addDay,COINS,euro,toCents,type Move,type MoveState,type Slip,type TerminalName,type Totals} from '@/lib/audit';
+import {addDay,COINS,dayPt,euro,toCents,type Group,type Issue,type Move,type MoveState,type Slip,type TerminalName,type Totals} from '@/lib/audit';
 
 export const send=<T,>(url:string,method:string,body:unknown)=>call<T>(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 /** Carrega e recarrega um endereço da Auditoria, mantendo no ecrã o que já lá estava. */
@@ -87,4 +87,21 @@ export function CountForm({day,boxes,box:fixed,mine,onSaved,submitLabel='Guardar
    <Button type="submit" className="primary-btn" disabled={busy||!box||cents===null||cents<0}>{busy?<LoaderCircle className="spin"/>:<Check/>} {submitLabel}</Button></div>
   <div className="aud-coins"><div><h4>Notas</h4>{COINS.filter(c=>c>=500).map(coin)}</div><div><h4>Moedas</h4>{COINS.filter(c=>c<500).map(coin)}</div></div>
  </form>;
+}
+
+export type Filter={group:Group|'',state:MoveState|'',cashbox:string,user:string,q:string};
+export const NO_FILTER:Filter={group:'',state:'',cashbox:'',user:'',q:''};
+/** O dia escolhido mantém-se ao mudar de separador; `filter` é com que filtros abrem os Diários quando se chega lá pelo Resumo. */
+export const nav={day:'',filter:NO_FILTER};
+export const WAIT:Record<string,string>={wait_booking:'Reservas Booking por faturar',wait_agency:'Reservas de agências por faturar',wait_guest:'Reservas diretas por faturar'};
+
+/** Lista de diferenças. Justificar pede sempre uma nota; a diferença fica registada com quem a justificou. */
+export function IssueList({list,can,reload,onDay,first=40}:{list:Issue[],/** Quantas se veem antes de pedir mais. */first?:number,can:boolean,reload:()=>Promise<unknown>,onDay?:(d:string)=>void}){
+ const [edit,setEdit]=useState(''),[note,setNote]=useState(''),[all,setAll]=useState(false),{busy,act}=useAct(reload),shown=all?list:list.slice(0,first);
+ const save=async(key:string,text:string)=>{if(await act(()=>send('/api/audit/checks','POST',{kind:'note',key,note:text}),text?'Diferença justificada.':'Justificação retirada.'))setEdit('')};
+ return <><ul className="aud-issues">{shown.map(i=><li key={i.key} className={i.note?'done':''}><Dot s={i.note?'ok':i.level}/><div className="aud-issue"><strong>{i.title}</strong>{i.detail&&<p>{i.detail}</p>}{(onDay||i.cashbox||i.user)&&<div className="aud-meta">{onDay&&<button type="button" onClick={()=>onDay(i.day)}>{dayPt(i.day)}</button>}{i.cashbox&&<span>Caixa {i.cashbox}</span>}{i.user&&<span>{i.user}</span>}</div>}
+   {i.note&&<p className="aud-note"><b>{i.noteBy}:</b> {i.note}{can&&<button type="button" disabled={busy} onClick={()=>save(i.key,'')}>Retirar</button>}</p>}
+   {edit===i.key&&<form onSubmit={e=>{e.preventDefault();save(i.key,note.trim())}}><Textarea autoFocus rows={2} maxLength={500} placeholder="O que aconteceu e porque está certo assim" value={note} onChange={e=>setNote(e.target.value)}/><div><Button type="button" variant="outline" size="sm" onClick={()=>setEdit('')}>Cancelar</Button><Button size="sm" className="primary-btn" disabled={busy||note.trim().length<4}>Guardar</Button></div></form>}</div>
+   {can&&!i.note&&edit!==i.key&&<button type="button" className="aud-link" onClick={()=>{setEdit(i.key);setNote('')}}>Justificar</button>}</li>)}</ul>
+  {list.length>shown.length&&<button type="button" className="aud-link aud-all" onClick={()=>setAll(true)}>Mostrar as {list.length}</button>}</>;
 }

@@ -11,23 +11,20 @@ import {Textarea} from '@/components/ui/textarea';
 import {call} from '@/components/ops-ui';
 import AuditConfig from '@/components/audit-config';
 import {SendSlips,SlipsTab} from '@/components/audit-slips';
-import {CountForm,DayBar,Dot,Empty,ErrorLine,longDay,ProofBar,send,Sheet,STATES,useAct,useAudit,when,yesterday} from '@/components/audit-ui';
+import AuditSummary from '@/components/audit-summary';
+import {CountForm,DayBar,Dot,Empty,ErrorLine,IssueList,longDay,nav,NO_FILTER,ProofBar,send,Sheet,STATES,useAct,useAudit,WAIT,when,yesterday,type Filter} from '@/components/audit-ui';
 import {closeBlockers,DAILY,dayPt,euro,FILE_LABEL,GROUP_LABEL,GROUP_PROOF,GROUPS,plural,STATE_LABEL,type AuditDay,type DayRow,type Group,type Issue,type Move,type MoveState,type Totals} from '@/lib/audit';
 
-export type AuditTab='Fecho de Caixa'|'Diários'|'Talões'|'Enviar Talões'|'Configuração';
+export type AuditTab='Resumo'|'Fecho de Caixa'|'Diários'|'Talões'|'Enviar Talões'|'Configuração';
 type Open={issues:Issue[],days:DayRow[],waiting:{type:string,n:number,cents:number,due:string}[],canEdit:boolean};
-type Filter={group:Group|'',state:MoveState|'',cashbox:string,user:string,q:string};
-const NO_FILTER:Filter={group:'',state:'',cashbox:'',user:'',q:''};
-/** O dia escolhido mantém-se ao mudar de separador. */
-let lastDay='';
-
 export default function AuditArea({tab,desc,onTab}:{tab:AuditTab,desc:string,onTab:(t:string)=>void}){
- return <div className="ops aud">{tab==='Enviar Talões'?<SendSlips desc={desc}/>:tab==='Configuração'?<AuditConfig desc={desc}/>:<Daily tab={tab} desc={desc} onTab={onTab}/>}</div>;
+ return <div className="ops aud">{tab==='Enviar Talões'?<SendSlips desc={desc}/>:tab==='Configuração'?<AuditConfig desc={desc}/>:tab==='Resumo'?<AuditSummary desc={desc} onTab={onTab}/>:<Daily tab={tab} desc={desc} onTab={onTab}/>}</div>;
 }
 
 function Daily({tab,desc,onTab}:{tab:'Fecho de Caixa'|'Diários'|'Talões',desc:string,onTab:(t:string)=>void}){
- const [day,setDayState]=useState(lastDay),[view,setView]=useState<'day'|'open'>('day'),[filter,setFilter]=useState<Filter>(NO_FILTER);
- const open=useAudit<Open>('/api/audit/open'),cur=useAudit<AuditDay>(day?`/api/audit/day?day=${day}`:null),setDay=(d:string)=>{lastDay=d;setDayState(d)};
+ const [day,setDayState]=useState(nav.day),[view,setView]=useState<'day'|'open'>('day'),[filter,setFilter]=useState<Filter>(nav.filter);
+ const open=useAudit<Open>('/api/audit/open'),cur=useAudit<AuditDay>(day?`/api/audit/day?day=${day}`:null),setDay=(d:string)=>{nav.day=d;setDayState(d)};
+ useEffect(()=>{nav.filter=NO_FILTER},[]);
  // Abre no último dia com dados; sem nenhum, em ontem.
  useEffect(()=>{if(!day&&(open.data||open.error))setDay(open.data?.days.find(d=>d.files.some(f=>f==='diary'||f==='invoices'))?.day||yesterday())},[day,open.data,open.error]);
  const reload=()=>Promise.all([cur.reload(),open.reload()]),d=cur.data?.day===day?cur.data:null,n=open.data?.issues.filter(i=>!i.note).length||0;
@@ -91,18 +88,6 @@ function CloseBar({d,reload}:{d:AuditDay,reload:()=>Promise<unknown>}){
 }
 function More({title,n,children}:{title:string,n:number,children:React.ReactNode}){return <details className="aud-more"><summary><ChevronDown size={17}/> {title} <small>{n}</small></summary>{children}</details>}
 
-/** Lista de diferenças. Justificar pede sempre uma nota; a diferença fica registada com quem a justificou. */
-function IssueList({list,can,reload,onDay}:{list:Issue[],can:boolean,reload:()=>Promise<unknown>,onDay?:(d:string)=>void}){
- const [edit,setEdit]=useState(''),[note,setNote]=useState(''),[all,setAll]=useState(false),{busy,act}=useAct(reload),shown=all?list:list.slice(0,40);
- const save=async(key:string,text:string)=>{if(await act(()=>send('/api/audit/checks','POST',{kind:'note',key,note:text}),text?'Diferença justificada.':'Justificação retirada.'))setEdit('')};
- return <><ul className="aud-issues">{shown.map(i=><li key={i.key} className={i.note?'done':''}><Dot s={i.note?'ok':i.level}/><div className="aud-issue"><strong>{i.title}</strong>{i.detail&&<p>{i.detail}</p>}{(onDay||i.cashbox||i.user)&&<div className="aud-meta">{onDay&&<button type="button" onClick={()=>onDay(i.day)}>{dayPt(i.day)}</button>}{i.cashbox&&<span>Caixa {i.cashbox}</span>}{i.user&&<span>{i.user}</span>}</div>}
-   {i.note&&<p className="aud-note"><b>{i.noteBy}:</b> {i.note}{can&&<button type="button" disabled={busy} onClick={()=>save(i.key,'')}>Retirar</button>}</p>}
-   {edit===i.key&&<form onSubmit={e=>{e.preventDefault();save(i.key,note.trim())}}><Textarea autoFocus rows={2} maxLength={500} placeholder="O que aconteceu e porque está certo assim" value={note} onChange={e=>setNote(e.target.value)}/><div><Button type="button" variant="outline" size="sm" onClick={()=>setEdit('')}>Cancelar</Button><Button size="sm" className="primary-btn" disabled={busy||note.trim().length<4}>Guardar</Button></div></form>}</div>
-   {can&&!i.note&&edit!==i.key&&<button type="button" className="aud-link" onClick={()=>{setEdit(i.key);setNote('')}}>Justificar</button>}</li>)}</ul>
-  {list.length>shown.length&&<button type="button" className="aud-link aud-all" onClick={()=>setAll(true)}>Mostrar as {list.length}</button>}</>;
-}
-
-const WAIT:Record<string,string>={wait_booking:'Reservas Booking por faturar',wait_agency:'Reservas de agências por faturar',wait_guest:'Reservas diretas por faturar'};
 const KINDS:[string,string,(i:Issue)=>boolean][]=[['','Tudo',()=>true],['stay','Reservas',i=>i.scope==='stay'],['card','Cartões e talões',i=>/^(card|slip|closing)/.test(i.type)],['bank','Banco e Booking',i=>/^(transfer|booking)/.test(i.type)],['cash','Dinheiro',i=>i.type==='cash_diff'],['doc','Documentos',i=>/^(diary|user|no_|doc|invoice)/.test(i.type)]];
 function OpenView({data,onDay,reload}:{data:Open,onDay:(d:string)=>void,reload:()=>Promise<unknown>}){
  const [kind,setKind]=useState(''),[done,setDone]=useState(false),pool=data.issues.filter(i=>done||!i.note),list=pool.filter(KINDS.find(k=>k[0]===kind)![2]),sum=list.reduce((n,i)=>n+Math.abs(i.cents),0);

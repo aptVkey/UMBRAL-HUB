@@ -2,8 +2,8 @@ import {database} from "@/db/raw";
 import {deny,getAccess,type Access} from "./access-server";
 import {readFileJson} from "./ai";
 import {boundedForm,bucket,fileType} from "./corporate-server";
-import {addDay,closeBlockers,DEFAULT_SETTINGS,dayPt,euro,FILE_LABEL,GROUPS,plural,toCents,type AuditDay,type AuditSettings,type DayRow,type DaySummary,type FileKind,type Issue,type Payout,type SentFile,type Slip,type TerminalName} from "./audit";
-import {reconcileDay,reconcileStays,type DayInput,type DayResult,type RawInvoice,type RawLine,type RawMove,type RawStay} from "./audit-engine";
+import {addDay,closeBlockers,DEFAULT_SETTINGS,DETAIL,dayPt,euro,groupOf,FILE_LABEL,GROUPS,plural,toCents,type AuditDay,type AuditSettings,type DayDetail,type DayRow,type DaySummary,type FileKind,type Issue,type Payout,type Period,type SentFile,type Slip,type TerminalName} from "./audit";
+import {cellsOf,reconcileDay,reconcileStays,type DayInput,type DayResult,type RawInvoice,type RawLine,type RawMove,type RawStay} from "./audit-engine";
 import {parseAuditFile,type Declared,type Parsed} from "./audit-parse";
 import {PHOTO_THUMB,photoVariantKey} from "./property";
 
@@ -82,7 +82,7 @@ const insertIssues=(db:D1Database,rows:string)=>db.prepare("INSERT INTO audit_is
 export async function recomputeDays(list:(string|null|undefined)[]){
  const days=[...new Set(list.filter(Boolean) as string[])].sort(),db=database();
  for(let i=0;i<days.length;i+=8){const part=days.slice(i,i+8),r=await loadDays(part);
-  const summaries=part.map(day=>({day,summary:r.get(day)!.summary}));
+  const summaries=part.map(day=>{const x=r.get(day)!,detail:DayDetail={v:DETAIL,cells:cellsOf(x.moves),cash:x.cash,tpa:x.tpa};return {day,summary:{...x.summary,detail}}});
   await db.batch([db.prepare(`DELETE FROM audit_issues WHERE scope='day' AND day::text IN ${inList(1)}`).bind(J(part)),
    insertIssues(db,issueRows(part.flatMap(day=>r.get(day)!.issues))),
    db.prepare("INSERT INTO audit_days(day,summary,updated_at) SELECT day,summary,now() FROM jsonb_to_recordset(?::jsonb) AS t(day date,summary jsonb) ON CONFLICT (day) DO UPDATE SET summary=EXCLUDED.summary,updated_at=now()").bind(J(summaries))]);}
@@ -158,9 +158,36 @@ export async function auditDay(access:Access,day:string):Promise<AuditDay>{
 export async function auditOpen(){
  const db=database(),[iss,days,wait]=await db.batch([
   db.prepare(`${ISSUE} WHERE i.level<>'info' ORDER BY i.day,abs(i.cents) DESC LIMIT 600`),
-  db.prepare("SELECT d.day::text AS day,d.status,d.summary,(SELECT coalesce(jsonb_agg(f.kind),'[]'::jsonb) FROM audit_files f WHERE f.day=d.day) AS files FROM audit_days d ORDER BY d.day DESC LIMIT 120"),
+  db.prepare("SELECT d.day::text AS day,d.status,d.summary-'detail' AS summary,(SELECT coalesce(jsonb_agg(f.kind),'[]'::jsonb) FROM audit_files f WHERE f.day=d.day) AS files FROM audit_days d ORDER BY d.day DESC LIMIT 120"),
   db.prepare("SELECT type,count(*)::int AS n,sum(cents)::bigint AS cents,min(due)::text AS due FROM audit_issues WHERE type LIKE 'wait\\_%' GROUP BY 1")]);
  return {issues:(iss.results as unknown as IssueRow[]).map(issueOf),days:(days.results as unknown as {day:string,status:"open"|"closed",summary:DaySummary|null,files:FileKind[]}[]).map((d):DayRow=>({day:d.day,status:d.status,summary:d.summary&&"total" in d.summary?d.summary:null,files:d.files})),waiting:(wait.results as unknown as {type:string,n:number,cents:number,due:string}[]).map(w=>({...w,cents:Number(w.cents)}))};
+}
+
+/** Tudo o que se passou num período, já somado por dia. Sem datas, abre no mês do último dia importado. */
+export async function auditPeriod(range:{from:string,to:string}|null):Promise<Omit<Period,"canEdit">>{
+ const db=database(),edge=await db.prepare("SELECT min(day)::text AS first,max(day)::text AS last FROM audit_files WHERE kind IN ('diary','invoices')").first<{first:string|null,last:string|null}>(),first=edge?.first||"",last=edge?.last||"";
+ const month=(last||new Date().toISOString().slice(0,10)).slice(0,8)+"01",{from,to}=range||{from:month,to:addDay(addDay(month,31).slice(0,8)+"01",-1)};
+ // Os dias importados antes de existir o Resumo ainda não têm o detalhe guardado: fazem-se agora, uma única vez.
+ const {results:old}=await db.prepare("SELECT day::text AS day FROM audit_days WHERE day BETWEEN ?1::date AND ?2::date AND (summary#>>'{detail,v}') IS DISTINCT FROM ?3").bind(from,to,String(DETAIL)).all<{day:string}>();
+ if(old.length)await recomputeDays(old.map(d=>d.day));
+ const LIMIT=3000;
+ const q=[
+  "SELECT day::text AS day,status,summary->'detail' AS detail FROM audit_days WHERE day BETWEEN ?1::date AND ?2::date ORDER BY day",
+  "SELECT day::text AS day,kind FROM audit_files WHERE kind<>'booking' AND day BETWEEN ?1::date AND ?2::date",
+  `${ISSUE.replace(" FROM audit_issues i",",(SELECT v.house FROM audit_invoices v WHERE v.resno=i.resno AND v.house<>'' ORDER BY v.id LIMIT 1) AS house FROM audit_issues i")} WHERE (i.level<>'info' OR i.type LIKE 'wait\\_%') AND i.day BETWEEN ?1::date AND ?2::date ORDER BY i.day,abs(i.cents) DESC,i.key LIMIT ${LIMIT+1}`,
+  `${payoutsSql} WHERE p.paid_on BETWEEN ?1::date AND ?2::date GROUP BY p.id ORDER BY p.paid_on DESC`,
+  // Só os dias com o ficheiro de faturas do dia: os outros ficheiros trazem faturas soltas de outras datas.
+  "SELECT i.doc_day::text AS day,i.method,i.house,sum(i.cents)::bigint AS cents FROM audit_invoices i WHERE i.doc_day BETWEEN ?1::date AND ?2::date AND i.doc_day IN (SELECT f.day FROM audit_files f WHERE f.kind='invoices') GROUP BY 1,2,3",
+  "SELECT count(*)::int AS n FROM audit_slips WHERE status='review' AND dup_of IS NULL AND (day IS NULL OR day BETWEEN ?1::date AND ?2::date)"];
+ const [settings,terms,b]=await Promise.all([auditSettings(),db.prepare("SELECT id,cashboxes FROM audit_terminals").all<{id:string,cashboxes:string[]|null}>(),db.batch(q.map(sql=>db.prepare(sql).bind(from,to)))]);
+ const rows=(n:number)=>b[n].results as unknown[];
+ const files=new Map<string,FileKind[]>();for(const f of rows(1) as {day:string,kind:FileKind}[])files.set(f.day,[...(files.get(f.day)||[]),f.kind]);
+ const iss=rows(2) as (IssueRow&{house:string|null})[];
+ return {from,to,first,last,more:iss.length>LIMIT,
+  days:(rows(0) as {day:string,status:"open"|"closed",detail:DayDetail|null}[]).map(d=>({day:d.day,status:d.status,files:files.get(d.day)||[],cells:d.detail?.cells||[],cash:d.detail?.cash||[],tpa:d.detail?.tpa||[]})),
+  issues:iss.slice(0,LIMIT).map(i=>({...issueOf(i),house:i.house||""})),payouts:(rows(3) as Parameters<typeof payoutOf>[0][]).map(payoutOf),
+  billed:(rows(4) as {day:string,method:string,house:string,cents:number}[]).map(r=>({day:r.day,group:groupOf(settings,r.method),house:r.house,cents:Number(r.cents)})),
+  review:(rows(5) as {n:number}[])[0]?.n||0,boxes:Object.fromEntries(terms.results.map(t=>[t.id,t.cashboxes||[]]))};
 }
 
 /** Visto (ou retirado) por quem confirmou o dinheiro no banco. Guarda sempre quem e quando. */
@@ -336,7 +363,8 @@ export async function saveConfig(access:Access,p:{settings:AuditSettings,termina
  const db=database(),now=await auditSettings();if(now.version!==p.settings.version)return fail(409,"A configuração foi alterada por outra pessoa. Recarrega a página.");
  const payload={...p.settings,methods:Object.fromEntries(Object.entries(p.settings.methods).filter(([,g])=>(GROUPS as readonly string[]).includes(g))),version:now.version+1};
  await db.batch([db.prepare("INSERT INTO audit_settings(id,payload,updated_by) VALUES('main',?::jsonb,?) ON CONFLICT (id) DO UPDATE SET payload=EXCLUDED.payload,updated_by=EXCLUDED.updated_by,updated_at=now()").bind(J(payload),access.email),
-  db.prepare("DELETE FROM audit_terminals"),db.prepare("INSERT INTO audit_terminals(id,name,cashboxes) SELECT DISTINCT ON (id) id,name,cashboxes FROM jsonb_to_recordset(?::jsonb) AS t(id text,name text,cashboxes jsonb)").bind(J(p.terminals)),logRow(db,access,null,"Alterou a configuração da Auditoria"),
+  // O Supabase recusa apagar sem WHERE.
+  db.prepare("DELETE FROM audit_terminals WHERE true"),db.prepare("INSERT INTO audit_terminals(id,name,cashboxes) SELECT DISTINCT ON (id) id,name,cashboxes FROM jsonb_to_recordset(?::jsonb) AS t(id text,name text,cashboxes jsonb)").bind(J(p.terminals)),logRow(db,access,null,"Alterou a configuração da Auditoria"),
   // Os prazos podem ter mudado: as reservas em aberto voltam a ser avaliadas.
   db.prepare("UPDATE audit_stays SET settled=false WHERE checkout>=(SELECT max(day)-60 FROM audit_files)")]);
  const {results}=await db.prepare("SELECT day::text AS day FROM audit_days WHERE status='open' ORDER BY day DESC LIMIT 60").all<{day:string}>();
